@@ -1891,6 +1891,8 @@ button,input,textarea,select{font-family:inherit}
  .catalog-categories .department[aria-pressed=false]:hover:before{background:#b5b8bc}
  .catalog-categories .department[aria-pressed=false]:hover :is(strong,.i){color:#871812}
 }
+/* Старый шаблон главной всё ещё содержит автоматические переносы. */
+.category .category-name{-webkit-hyphens:none;hyphens:none}
 @media(max-width:960px){
  .catalog-categories{--department-tip:13px}
 }
