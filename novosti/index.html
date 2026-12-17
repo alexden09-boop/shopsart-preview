@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+
+<html lang="ru"><head>
+<link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/183e1517573419a7.woff2" rel="preload" type="font/woff2"/><link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/cac2255f51dd84da.woff2" rel="preload" type="font/woff2"/><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="no-referrer" name="referrer"/><meta content="noindex,nofollow,noarchive" name="robots"/>
+<title>Новости от компании “Искусство интерьеров” — Искусство интерьеров</title>
+<link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
+
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
+(()=>{
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const key='shopsart.section';
+ let next=null,timer=0,guard=0,fromDialog=null;
+ const stop=()=>{
+  clearTimeout(timer);clearTimeout(guard);
+  next=null;
+  if(fromDialog?.open)fromDialog.close();
+  fromDialog=null;
+  root.classList.remove('section-leaving','section-entering','section-full');
+ };
+ // Включаем вход до первого кадра только для ссылки из этой же вкладки.
+ try{
+  const memo=JSON.parse(sessionStorage.getItem(key));
+  sessionStorage.removeItem(key);
+  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
+  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
+     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
+   root.classList.toggle('section-full',!!memo.full);
+   root.classList.add('section-entering');
+   guard=setTimeout(stop,950);
+  }
+ }catch{}
+ document.addEventListener('animationend',e=>{
+  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
+ });
+ function go(){
+  if(!next)return;
+  const url=next;
+  next=null;
+  try{
+   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
+    time:Date.now(),full:root.classList.contains('section-full')}));
+  }catch{}
+  // При отмене перехода в самом браузере страница должна остаться доступной.
+  guard=setTimeout(stop,800);
+  location.assign(url.href);
+ }
+ function choose(e){
+  const a=e.target.closest?.('a[href]');
+  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
+     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
+     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
+     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
+  stop();
+  next=new URL(a.href);
+  e.preventDefault();
+  fromDialog=a.closest('dialog[open]');
+  if(fromDialog)e.stopPropagation();
+  const bar=document.querySelector('.site-header');
+  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
+  root.classList.add('section-leaving');
+  timer=setTimeout(go,128);
+ }
+ // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
+ document.addEventListener('click',e=>{
+  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
+ },true);
+ window.addEventListener('click',choose);
+ window.addEventListener('pagehide',stop);
+ window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
+ window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
+ window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
+ reduced.addEventListener?.('change',()=>{if(next)go();stop()});
+})();
+
+// The browser still navigates immediately. On arrival the native compositor
+// animates just the two photo frames, never a frozen copy of the full document.
+(()=>{
+ if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
+    !CSS.supports('view-transition-name: sa-selected-shot'))return;
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const selector='a.piece:is([data-project],[data-photo-link])';
+ const key='shopsart.photo.v1';
+ let picked=null,release=null;
+ function matches(a){
+  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
+    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
+ }
+ // If storage is unavailable, the existing project link fallback remains active.
+ try{sessionStorage.getItem(key)}catch{return}
+ window.shopsartNativePhoto={matches};
+ window.addEventListener('click',e=>{
+  const a=e.target.closest?.(selector);
+  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
+   !e.altKey&&!reduced.matches?a:null;
+ });
+ const cards=()=>Array.from(document.querySelectorAll(selector));
+ const detail=()=>document.querySelector('main .detail-main');
+ const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
+ function read(){
+  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
+  return Array.isArray(state.pairs)?state:{pairs:[]};
+ }
+ function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
+ function capture(box){
+  const img=box?.querySelector('img');
+  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
+  const r=box.getBoundingClientRect();
+  if(!visible(r))return;
+  const rect=img.getBoundingClientRect();
+  const css=getComputedStyle(img);
+  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
+   position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
+   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
+ }
+ function swap(event){
+  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
+  if(!to||!from?.key||reduced.matches)return;
+  const state=read();
+  let pair,back=false,box;
+  if(a.navigationType==='traverse'){
+   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
+   // and the same project visited from two different cards in a single tab.
+   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
+   if(!pair)return;
+   back=to.key===pair.list;
+   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
+  }else if(picked&&picked.href===to.url&&matches(picked)){
+   const index=cards().indexOf(picked);
+   if(index<0)return;
+   pair={list:from.key,index,url:to.url,src:location.href,
+         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
+         query:document.querySelector('#list-query')?.value||''};
+   box=picked.querySelector('.sketch');
+  }else return;
+  if(to.url&&to.url!==(back?pair.src:pair.url))return;
+  const frame=capture(box);
+  if(!frame)return;
+  state.next={pair,back,time:Date.now(),frame};
+  save(state);
+ }
+ function restore(pair){
+  const input=document.querySelector('#list-query');
+  const buttons=Array.from(document.querySelectorAll('.filters button'));
+  if(pair.query&&input)input.value=pair.query;
+  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
+  if(pair.query||pair.filter)window.applyList?.();
+  const link=cards()[pair.index];
+  if(link?.href===pair.url)return link.querySelector('.sketch');
+ }
+ function fly({frame,back},box){
+  const img=box?.querySelector('img');
+  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
+     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
+  const controller=new AbortController(),signal=controller.signal;
+  const ghost=document.createElement('span'),copy=new Image();
+  let vt;
+  function clear(){
+   if(signal.aborted)return;
+   controller.abort();
+   clearTimeout(deadline);
+   ghost.remove();
+   box.removeAttribute('data-sa-shot');
+   box.removeAttribute('data-sa-waiting');
+   delete root.dataset.saTravel;
+   release=null;
+  }
+  release=()=>{vt?.skipTransition();clear()};
+  const deadline=setTimeout(release,160);
+  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
+   window.addEventListener(name,release,{signal,passive:true,capture:true});
+  }
+  // Mobile Chromium also fires resize while committing its initial viewport.
+  const width=innerWidth,height=innerHeight;
+  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
+  window.addEventListener('resize',resized,{signal,passive:true});
+  reduced.addEventListener('change',release,{signal});
+  ghost.className='sa-photo-source';
+  ghost.setAttribute('aria-hidden','true');
+  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
+  copy.alt='';
+  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
+   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
+  copy.style.scale=String(frame.zoom);
+  copy.src=frame.src;
+  ghost.append(copy);
+  // Avoid late flights and empty snapshots on a slow connection. While decoding
+  // both images the real page keeps its normal loading and focus behaviour.
+  Promise.all([img.decode(),copy.decode()]).then(()=>{
+   if(signal.aborted)return;
+   requestAnimationFrame(()=>{
+    if(signal.aborted)return;
+    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
+    clearTimeout(deadline);
+    root.dataset.saTravel=back?'back':'open';
+    box.setAttribute('data-sa-waiting','');
+    ghost.setAttribute('data-sa-shot','');
+    document.body.append(ghost);
+    try{
+     vt=document.startViewTransition(()=>{
+      if(signal.aborted)return;
+      ghost.remove();
+      box.removeAttribute('data-sa-waiting');
+      box.setAttribute('data-sa-shot','');
+     });
+     vt.ready.catch(clear);
+     vt.finished.then(clear,clear);
+    }catch{clear()}
+   });
+  },clear);
+ }
+ function reveal(){
+  const state=read(),next=state.next;
+  if(!next)return;
+  delete state.next;
+  save(state);
+  const {pair,back,time}=next;
+  const entry=navigation.currentEntry;
+  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
+     navigation.activation?.navigationType==='reload'||!entry?.key)return;
+  const origin=navigation.activation?.from?.key;
+  if(origin&&origin!==(back?pair.detail:pair.list))return;
+  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
+  if(!back){
+   pair.detail=entry.key;
+   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
+   save(state);
+  }
+  fly(next,back?restore(pair):detail());
+ }
+ const arrive=()=>{try{reveal()}catch{release?.()}};
+ window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
+ window.addEventListener('pagehide',()=>{picked=null;release?.()});
+ window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
+ document.addEventListener('DOMContentLoaded',arrive,{once:true});
+})();
+
+</script><script>
+/* Allow an offline copy to lose a high-resolution asset without losing the picture. */
+document.addEventListener('error',function(e){
+ const img=e.target;
+ if(img instanceof HTMLImageElement && img.hasAttribute('data-hd') && img.hasAttribute('srcset') && !img.naturalWidth){
+  img.removeAttribute('srcset');
+ }
+},true);
+</script>
+</head><body class="inner inner-company" id="start">
+<a class="skip" href="#main">К содержанию</a>
+<header class="site-header">
+<div class="site-mast">
+<div class="mast-info">
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
+<a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
+<div class="mast-phones">
+<a href="tel:+74957784559">+7 (495) 778-45-59</a>
+<a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<span>(мы в мессенджерах)</span>
+</div>
+<div class="mast-mail">Напишите нам:<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+</div>
+<button aria-haspopup="dialog" class="order-call" data-open="callback" type="button">Заказать звонок</button>
+<div class="mast-menu">
+<button aria-haspopup="dialog" aria-label="Открыть меню" class="browse" data-open="menu" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"></path></svg>Меню</button>
+<nav aria-label="Основное меню" class="site-nav">
+<div class="nav-unit nav-catalog"><a href="/shopsart-preview/catalog/">Каталог</a></div>
+<div class="nav-unit nav-group nav-planning">
+<button aria-controls="links-planning" aria-expanded="false" class="nav-toggle" type="button">Проектирование магазинов<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-planning"><a href="/shopsart-preview/dizajn-proekty-2/">Разработка дизайн-проекта</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Разработка дизайна интерьера</a></div>
+</div>
+<div class="nav-unit nav-design"><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a></div>
+<div class="nav-unit nav-projects"><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a></div>
+<div class="nav-unit nav-home"><a href="/shopsart-preview/homesart/">Мебель для дома</a></div>
+<div class="nav-unit nav-offer"><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция!</a></div>
+<div class="nav-unit nav-group nav-company selected">
+<button aria-controls="links-company" aria-expanded="false" class="nav-toggle" type="button">О компании<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-company"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div>
+</div>
+<div class="nav-unit nav-contacts"><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+</nav>
+<button aria-haspopup="dialog" aria-label="Поиск по сайту" class="site-search" data-open="find" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"></path></svg></button>
+</div>
+</div>
+</header>
+<main id="main"><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none">
+ <defs>
+  <filter id="sa-print-edges" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
+   <feConvolveMatrix order="3" kernelMatrix="0 -0.10 0 -0.10 1.40 -0.10 0 -0.10 0" divisor="1" edgeMode="duplicate" preserveAlpha="true"/>
+  </filter>
+ </defs>
+</svg>
+<section class="split-shell"><div class="wrap split-intro">
+ <div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a> <b>/</b> <a href="/shopsart-preview/blog/">Блог ShopsArt</a></div><h1>Новости от компании “Искусство интерьеров”</h1><p>Новости от компании “Искусство интерьеров”: новые коллекции торгового оборудования, фотографии из открытых магазинов с нашей торговой мебелью, создание дизайн-проектов, создание 3D визуализаций для магазинов.</p><div class="actions"><a class="primary" href="#selection">Читать журнал <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><a class="txt" href="/shopsart-preview/stati/">Статьи <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div>
+ <span class="sketch opening" style="--mobile-frame:1.415330"><img fetchpriority="high" src="/shopsart-preview/media/posts/99a9d9333a00c114.webp" alt="Орнаментальный золотистый прилавок в ювелирном магазине Кремлёвское золото" data-photo-view="print"></span></div></section><section class="wrap collection" id="selection"><div class="sec-head"><h2>Новости</h2><div class="project-search"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"/></svg><input type="search" id="list-query" placeholder="Поиск по публикациям" aria-label="Поиск по публикациям"></div></div><div class="filters" role="group" aria-label="Фильтр по году публикации"><button aria-pressed="true" data-filter="">Все</button><button aria-pressed="false" data-filter="2026">2026</button><button aria-pressed="false" data-filter="2025">2025</button><button aria-pressed="false" data-filter="2024">2024</button><button aria-pressed="false" data-filter="2023">2023</button><button aria-pressed="false" data-filter="2022">2022</button><button aria-pressed="false" data-filter="2021">2021</button><button aria-pressed="false" data-filter="2019">2019</button><button aria-pressed="false" data-filter="2018">2018</button><button aria-pressed="false" data-filter="2017">2017</button><button aria-pressed="false" data-filter="2016">2016</button><button aria-pressed="false" data-filter="2015">2015</button><button aria-pressed="false" data-filter="2014">2014</button></div><div class="samples"><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novye-fotografii-kremlevskoe-zoloto-zolotistye-vitriny/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/99a9d9333a00c114.webp" alt="Орнаментальный золотистый прилавок в ювелирном магазине Кремлёвское золото" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-12-13">13 Дек 2026</time></small>
+          <strong>Фотографии КРЕМЛЁВСКОЕ ЗОЛОТО с золотистыми витринами</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novye-fotografii-kremlevskoe-zoloto-bordovye-vitriny/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/journal/news0.webp" alt="Фронтальный вид бордового прилавка в ювелирном магазине Кремлёвское золото" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-12-12">12 Дек 2026</time></small>
+          <strong>Фотографии КРЕМЛЁВСКОЕ ЗОЛОТО с бордовыми витринами</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novyj-dizajn-yuvelirnogo-magazina-kremlevskoe-zoloto/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/journal/news1.webp" alt="Центральный орнаментальный прилавок в дизайне интерьера ювелирного магазина Кремлёвское золото" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-12-11">11 Дек 2026</time></small>
+          <strong>Новый дизайн ювелирного магазина Кремлёвское золото</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/obnovlena-kollekciya-kremlevskoe-zoloto-dlya-yuvelirnyh-magazinov/" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/journal/d8df1cc4e9569f7c3ca2.webp" alt="Интерьер ювелирного магазина Кремлёвское золото с белыми и бордовыми витринами и орнаментальным прилавком"></span>
+          <span class="sample-caption"><small><time datetime="2026-12-10">10 Дек 2026</time></small>
+          <strong>КРЕМЛЁВСКОЕ ЗОЛОТО — обновлённая коллекция для ювелирных магазинов</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novyj-dizajn-yuvelirnogo-magazina-zelenye-steny-korichnevaya-klassika/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/journal/news3.webp" alt="Общий вид с прилавком и зоной кресел в дизайне интерьера ювелирного магазина на основе коллекции КОРИЧНЕВАЯ КЛАССИКА" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-12-09">09 Дек 2026</time></small>
+          <strong>Новый дизайн ювелирного магазина с зелёными стенами</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novyj-dizajn-yuvelirnogo-magazina-jewelry-korichnevaya-klassika/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/journal/news4.webp" alt="Прямой прилавок и ступенчатая группа витрин в дизайне интерьера ювелирного магазина JEWELRY на основе коллекции КОРИЧНЕВАЯ КЛАССИКА" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-12-08">08 Дек 2026</time></small>
+          <strong>Новый дизайн ювелирного магазина JEWELRY на основе КОРИЧНЕВОЙ КЛАССИКИ</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/obnovlen-dizajn-yuvelirnogo-magazina-belaya-klassika/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/journal/news5.webp" alt="Дизайн интерьера ювелирного магазина БЕЛАЯ КЛАССИКА: белые витрины, центральные прилавки, овальная люстра, касса и стол с двумя креслами" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-12-07">07 Дек 2026</time></small>
+          <strong>Обновлён дизайн интерьера ювелирного магазина — БЕЛАЯ КЛАССИКА</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/dizajn-antikvarnogo-magazina-korichnevaya-klassika/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/journal/news6.webp" alt="Пристенные шкафы по обеим сторонам зала, стол с вазой и люстра в интерьере антикварного магазина" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-12-06">06 Дек 2026</time></small>
+          <strong>Дизайн антикварного магазина на основе КОРИЧНЕВОЙ КЛАССИКИ</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/dizajn-magazina-podarkov-dlya-doma-korichnevaya-klassika/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/journal/news7.webp" alt="Два ряда коричневых торговых шкафов, зелёный кассовый прилавок и стол с чайной посудой в интерьере магазина подарков для дома" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-12-05">05 Дек 2026</time></small>
+          <strong>Дизайн магазина подарков для дома на основе КОРИЧНЕВОЙ КЛАССИКИ</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novyj-dizajn-magazina-podarkov-mars-aerodar/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/journal/news8.webp" alt="Красные островные стеллажи, пристенные полки и фигурный световой контур под потолком в интерьере Mars" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-12-04">04 Дек 2026</time></small>
+          <strong>Новый дизайн магазина подарков Mars на основе коллекции АЭРОДАР</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novyj-dizajn-magazina-podarkov-youpiter-aerodar/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/journal/news9.webp" alt="Красный островной стол с украшениями, касса с геометрическим рисунком и платки на панели в интерьере YOUPITER" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-12-03">03 Дек 2026</time></small>
+          <strong>Новый дизайн магазина подарков YOUPITER на основе коллекции АЭРОДАР</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/torgovoe-oborudovanie-aerodar-dlya-aeroportov-i-vokzalov/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/696a6c1962689544.webp" alt="Прямой вид торгового зала с оборудованием АЭРОДАР, пристенными секциями, экспозиционным столом и красной кассовой зоной" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-12-02">02 Дек 2026</time></small>
+          <strong>Торговое оборудование АЭРОДАР для аэропортов и вокзалов</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novyj-dizajn-magazina-podarkov-podarki-dlya-vas-belyj-stil/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/eddc2b238c482b12.webp" alt="Овальный стол с подарками, белые подсвеченные стеллажи БЕЛЫЙ СТИЛЬ и остеклённый вход магазина Подарки для вас" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-12-02">02 Дек 2026</time></small>
+          <strong>Новый дизайн магазина подарков Подарки для вас — БЕЛЫЙ СТИЛЬ</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novyj-dizajn-interera-magazina-podarkov-fixzone-dar/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/8684fd9d80a8d35d.webp" alt="Три островных стеллажа ДАР с кофемашинами, чайниками и блендерами в интерьере магазина FIXZONE" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-12-01">01 Дек 2026</time></small>
+          <strong>Новый дизайн магазина подарков FIXZONE на основе коллекции ДАР</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novye-vizualizacii-magazina-podarkov-podarki-zdes-dar/" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/0389beab4e49cafe.webp" alt="Новогодняя выкладка на островном стеллаже и пристенных полках, магазин Подарки здесь, коллекция ДАР" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-12-01">01 Дек 2026</time></small>
+          <strong>Подарки здесь — визуализации интерьера: подарки по поводам</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novye-vizualizacii-magazina-podarkov-kupi-slona-dar/" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/d345a1cfeefeb288.webp" alt="Общий вид прохода, островных стеллажей и стены с домашним декором, магазин Купи слона, коллекция ДАР" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-30">30 Ноя 2026</time></small>
+          <strong>Купи слона — новый дизайн интерьера магазина подарков</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novaya-kollekciya-torgovogo-oborudovaniya-dar/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/da5497476a39fdea.webp" alt="Торговое оборудование ДАР в магазине подарков и сувениров с островными и пристенными стеллажами" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-30">30 Ноя 2026</time></small>
+          <strong>ДАР — новая коллекция торгового оборудования для подарков и сувениров</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novaya-stojka-dlya-prodazhi-suvenirnoj-produkcii-v-aeroportu/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/d64fd95acde71c8b.webp" alt="Стойка для продажи сувенирной продукции в зале аэропорта с прозрачными полками" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-29">29 Ноя 2026</time></small>
+          <strong>Новая стойка для продажи сувенирной продукции в зале аэропорта</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/ostrovnaya-stojka-dlya-suvenirov-telezhki-s-navesom/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/50ff8244dfc879a0.webp" alt="Островные стойки для сувениров с зелёными и кремовыми корпусами в аэропорту" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-29">29 Ноя 2026</time></small>
+          <strong>Островная стойка для сувениров: тележки с полосатым навесом</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/ostrovnoj-magazin-suvenirov-v-aeroportu-novyj-proekt/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/06f96b8ce11f1bc1.webp" alt="Островной магазин сувениров в аэропорту — стойка с красной аркой и зелёным основанием" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-28">28 Ноя 2026</time></small>
+          <strong>Островной магазин сувениров в аэропорту: новый проект</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novaya-podborka-ostrovnyh-stoek-dlya-suvenirov-i-podarkov/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/journal/stories0.webp" alt="Островные стойки для сувениров с зелёным корпусом и полосатым навесом" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-28">28 Ноя 2026</time></small>
+          <strong>Островные стойки для сувениров и подарков: новая подборка</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novyj-dizajn-detskogo-magazina-malyshnya-oazis/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/fe1fe9da90c01b2b.webp" alt="Дизайн детского магазина МАЛЫШНЯ с перфорированными стойками ОАЗИС" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-27">27 Ноя 2026</time></small>
+          <strong>Новый дизайн детского магазина игрушек МАЛЫШНЯ на основе коллекции ОАЗИС</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novyj-dizajn-magazina-kosmetiki-pastel-oazis/" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/4d838c0e3172211b.webp" alt="Дизайн магазина косметики Пастель с перфорированными панелями ОАЗИС" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-27">27 Ноя 2026</time></small>
+          <strong>Новый дизайн магазина косметики Пастель на основе коллекции ОАЗИС</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novye-fotografii-shouruma-suvenirnoj-kompanii-oazis/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/0dd1a569ca5d4553.webp" alt="Шоурум сувенирной компании с торговым оборудованием коллекции ОАЗИС" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-26">26 Ноя 2026</time></small>
+          <strong>Шоурум сувенирной компании: 12 фотографий коллекции ОАЗИС</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novaya-kollekciya-oazis-dlya-magazinov-podarkov/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/7e246a3fa9dca7cf.webp" alt="Торговое оборудование ОАЗИС для магазинов подарков и сувениров" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-26">26 Ноя 2026</time></small>
+          <strong>Новая коллекция ОАЗИС для магазинов подарков и сувениров</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novye-fotografii-yuvelirnogo-magazina-russkie-remesla-korall/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/e0444a6d62f89c78.webp" alt="Ювелирный зал с закруглённой островной витриной ювелирного магазина Русские Ремесла" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-25">25 Ноя 2026</time></small>
+          <strong>Ювелирный магазин Русские Ремесла: фотографии коллекции КОРАЛЛ</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novye-fotografii-magazina-obuvi-riverton-sinij-veter/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/fbfc7f74506d3201.webp" alt="Круглый двухъярусный стол и кассовая зона магазина обуви RIVERTON коллекция СИНИЙ ВЕТЕР" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-25">25 Ноя 2026</time></small>
+          <strong>Магазин обуви RIVERTON: фотографии коллекции СИНИЙ ВЕТЕР</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novye-fotografii-magazina-detskoj-odezhdy-kids-golubaya-laguna/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/b412054d9c08bd64.webp" alt="Островные стойки круглый стол и кассовая зона магазина детской одежды KIDS коллекция ГОЛУБАЯ ЛАГУНА" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-24">24 Ноя 2026</time></small>
+          <strong>Магазин детской одежды KIDS: фотографии коллекции ГОЛУБАЯ ЛАГУНА</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novye-fotografii-magazina-one-love-isabel/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/bf5140901b286c60.webp" alt="Общий вид торгового зала магазина женской одежды ONE LOVE коллекция ИСАБЕЛЬ" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-23">23 Ноя 2026</time></small>
+          <strong>ONE LOVE: коллекция ИСАБЕЛЬ в магазине женской одежды</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novye-fotografii-magazina-riverton-golubaya-laguna/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/4975f2c410d376d2.webp" alt="Общий вид торгового зала магазина мужской одежды RIVERTON коллекция ГОЛУБАЯ ЛАГУНА" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-22">22 Ноя 2026</time></small>
+          <strong>Фотографии магазина RIVERTON коллекция ГОЛУБАЯ ЛАГУНА</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novye-fotografii-magazina-ermak-muzhskoj-stil/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/fad213a6b1b6180c.webp" alt="Общий вид торгового зала магазина мужской одежды Ермак коллекция МУЖСКОЙ СТИЛЬ" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-21">21 Ноя 2026</time></small>
+          <strong>Новая фотоподборка магазина Ермак на основе коллекции МУЖСКОЙ СТИЛЬ</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novye-fotografii-butika-muzhskoj-odezhdy-klassicheskij-loft/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/c348ce4d5e24bc75.webp" alt="Общий вид бутика мужской одежды коллекция КЛАССИЧЕСКИЙ ЛОФТ" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-20">20 Ноя 2026</time></small>
+          <strong>Новые фотографии бутика мужской одежды на основе коллекции КЛАССИЧЕСКИЙ ЛОФТ</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/vinnyj-butik-vinnyj-blyuz-kollekciya-torgovogo-oborudovaniya-bordo/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/797e125a5a12fee5.webp" alt="Островные винные стеллажи бутика Винный блюз, коллекция торгового оборудования БОРДО" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-19">19 Ноя 2026</time></small>
+          <strong>Винный бутик Винный блюз коллекция торгового оборудования БОРДО</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/vinnyj-butik-more-vin-kollekciya-torgovogo-oborudovaniya-bordo/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/833295e303fa963c.webp" alt="Кассовая стойка и винные стеллажи бутика Море Вин, коллекция торгового оборудования БОРДО" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-18">18 Ноя 2026</time></small>
+          <strong>Винный бутик Море Вин коллекция торгового оборудования БОРДО</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/bar-za-pivom-i-za-dymom-moskva-mebel-loft/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/d3b5fbef60f3cdb2.webp" alt="Деревянная барная стойка и высокие стулья в баре За пивом и за дымом" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-17">17 Ноя 2026</time></small>
+          <strong>Бар За пивом и за дымом в Москве коллекция мебели ЛОФТ</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/dizajn-proekt-magazina-posudy-leana-planirovka-45-m2/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/9f8693c787071b7f.webp" alt="Титульный лист магазина посуды ЛЕАНА, лист 01" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-16">16 Ноя 2026</time></small>
+          <strong>Дизайн-проект магазина посуды «ЛЕАНА»: планировка 45 м² и торговая мебель</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/pane-e-dolci-fotografii-torgovogo-ostrovka-dlya-kofe-i-vypechki/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/09a2d73e9ea806af.webp" alt="Торговый островок Pane e Dolci: витрина с выпечкой и кофемашина" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-13">13 Ноя 2026</time></small>
+          <strong>Pane e Dolci: фотографии торгового островка для кофе и выпечки</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/pekarnya-bon-appetit-fotografii-hlebnyh-stellazhej-vitriny-i-zala/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/ae892ca1554a1a1a.webp" alt="Торговая мебель пекарни Бон аппетит: стойка и гостевая зона" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-12">12 Ноя 2026</time></small>
+          <strong>Пекарня Бон аппетит: фотографии хлебных стеллажей, витрины и зала</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/kafe-gruziny-zdes-v-columbus-fotografii-stojki-i-gostevoj-zony/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/d9d987f7932aa6f4.webp" alt="Торговая мебель кафе Грузины здесь: стойка и витрина с выпечкой" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-11">11 Ноя 2026</time></small>
+          <strong>Кафе Грузины здесь в Columbus: фотографии стойки и гостевой зоны</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/gastrobutik-s-kafe-zonoj-fotografii-vitrin-i-torgovoj-mebeli/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/7d4fdc2a2f325062.webp" alt="Общий вид зала гастробутика с торговой мебелью и столиками" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-10">10 Ноя 2026</time></small>
+          <strong>Гастробутик с кафе-зоной: фотографии витрин и торговой мебели</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novyj-razdel-fotografii-mebeli-dlya-kafe-barov-i-restoranov/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/7d4fdc2a2f325062.webp" alt="Общий вид зала гастробутика с торговой мебелью и столиками" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-09">09 Ноя 2026</time></small>
+          <strong>Новый раздел: фотографии мебели для кафе, баров и ресторанов</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/magazin-posudy-sezony-kollekciya-mebeli-bogemiya/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/a35cfb4df4e89f46.webp" alt="Покупатели у островных столов и стеллажей с посудой в магазине Сезоны Фото 01" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-06">06 Ноя 2026</time></small>
+          <strong>Магазин посуды «Сезоны» — коллекция мебели «БОГЕМИЯ»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/bele-postel-ekspoziciya-belya-mebel-bogemiya/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/2004727dbdd409f8.webp" alt="Островной круглый стол с бельём и текстилем в магазине Беле Постель. Фото 01" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-05">05 Ноя 2026</time></small>
+          <strong>«Беле Постель» — экспозиция белья на мебели «БОГЕМИЯ»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/tekstil-dlya-doma-torgovyj-zal-mebel-bogemiya/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/ee3089e86299ba9b.webp" alt="Кассовая зона и торговые стеллажи магазина Текстиль для дома. Фото 01" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-04">04 Ноя 2026</time></small>
+          <strong>«Текстиль для дома» — торговый зал с мебелью «БОГЕМИЯ»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/magazin-domashnih-tovarov-oborudovanie-bogemiya/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/fc1aa67372d14baa.webp" alt="Общий вид магазина домашних товаров: пристенные стеллажи, островной стол и экспозиция постельного белья. Фото 01" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-03">03 Ноя 2026</time></small>
+          <strong>Магазин домашних товаров с оборудованием «БОГЕМИЯ»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/puh-pero-mebel-bogemiya-magazin-postelnogo-belya/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/5109694d2dd4c472.webp" alt="Торговое оборудование магазина постельного белья Пух перо коллекции БОГЕМИЯ Фото 01" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-11-02">02 Ноя 2026</time></small>
+          <strong>«Пух перо» — мебель «БОГЕМИЯ» для магазина постельного белья</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/obuvnaya-ekspoziciya-palermo-elit-stil/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/d256b04079cd0a42.webp" alt="Линейная подсветка под серой полкой и вдоль ряда обуви в магазине Палермо коллекция ЭЛИТ СТИЛЬ" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-10-30">30 Окт 2026</time></small>
+          <strong>Обувная экспозиция «Палермо» — коллекция «ЭЛИТ СТИЛЬ»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/magazin-odezhdy-palermo-torgovaya-mebel-zara/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/b4951b509bb71967.webp" alt="Пристенная система с одеждой, сумками и обувью и отдельное вешало в магазине Палермо коллекция ZARA" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-10-29">29 Окт 2026</time></small>
+          <strong>Магазин одежды «Палермо» — торговая мебель коллекции ZARA</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/kartiny-dlya-interera-novyj-razdel-bars-restorany/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/e3fb368bab34130b.webp" alt="Картины для интерьера — красная иконка с картиной в раме" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-10-28">28 Окт 2026</time></small>
+          <strong>Открыт раздел Картины для интерьера</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/dizajn-interera-fynch-hatton-evropolis-kollekciya-prestizh/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/e752ce2d95746e98.webp" alt="Дизайн интерьера магазина одежды FYNCH HATTON в ТРК ЕВРОПОЛИС торговое оборудование ПРЕСТИЖ Дизайн 01" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-10-27">27 Окт 2026</time></small>
+          <strong>Интерьер FYNCH HATTON в ТРК «Европолис Ростокино»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novaya-kollekciya-torgovogo-oborudovaniya-prestizh/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/2a78fc7f45eae3d9.webp" alt="Торговое оборудование ПРЕСТИЖ для магазинов одежды и аксессуаров" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-10-26">26 Окт 2026</time></small>
+          <strong>Новая коллекция ПРЕСТИЖ для магазинов мужской одежды</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/magazin-karamel-kolchugino-torgovoe-oborudovanie-zara/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/7d01ebdaa61f4a0a.jpg" alt="Торговое оборудование магазина одежды KARAMEL коллекция ZARA Фото 01" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-10-23">23 Окт 2026</time></small>
+          <strong>Магазин KARAMEL в Кольчугино: торговое оборудование ZARA</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/torgovoe-oborudovanie-magazina-odezhdy-i-aksessuarov-zara/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/3cdbe3f94895ea8c.jpg" alt="Торговое оборудование магазина одежды ZARA коллекция ZARA Фото 01" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-10-22">22 Окт 2026</time></small>
+          <strong>Торговое оборудование магазина одежды и аксессуаров ZARA</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/magazin-mayorgo-moskva-torgovoe-oborudovanie-zara/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/d0eea0a1c7adc872.jpg" alt="Торговое оборудование магазина одежды MAYORGO ТРЦ Город коллекция ZARA Фото 01" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-10-21">21 Окт 2026</time></small>
+          <strong>Магазин MAYORGO в Москве: торговое оборудование ZARA</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/kollekciya-torgovogo-oborudovaniya-zara-dlya-magazinov-odezhdy/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/2f614aff1bb5cf74.jpg" alt="Угловые пристенные стеллажи торговое оборудование ZARA" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-10-20">20 Окт 2026</time></small>
+          <strong>Коллекция торгового оборудования ZARA для магазинов одежды</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/magazin-acco-autlet-sheremetevo-kollekciya-modnyj-shopping/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/8137844ffa9e6090.jpg" alt="Торговое оборудование магазина одежды AC&amp;co Аутлет Шереметьево коллекция МОДНЫЙ ШОПИНГ Фото 01" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-10-19">19 Окт 2026</time></small>
+          <strong>Магазин мужской одежды AC&amp;Co. — коллекция «Модный шоппинг»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novyj-magazin-basasport-kollekciya-modnyj-shopping/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/14fb49d48321f7c0.webp" alt="Торговое оборудование и торговая мебель БАСАСПОРТ коллекция Модный шоппинг" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-10-16">16 Окт 2026</time></small>
+          <strong>Новый магазин БАСАСПОРТ — коллекция «Модный шоппинг»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novyj-magazin-sport-spirit-kollekciya-modnyj-shopping/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/009100657b467976.webp" alt="Торговое оборудование и торговая мебель SPORT SPIRIT коллекция Модный шоппинг" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-10-15">15 Окт 2026</time></small>
+          <strong>Новый магазин SPORT SPIRIT — коллекция «Модный шоппинг»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2026">
+          <a class="piece" href="/shopsart-preview/novaya-kollekciya-torgovogo-oborudovaniya-modnyj-shopping/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/c94906b418fa1a1f.jpg" alt="Коллекция Модный шоппинг: торговое оборудование для магазинов одежды" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2026-10-13">13 Окт 2026</time></small>
+          <strong>Торговое оборудование для магазинов одежды МОДНЫЙ ШОППИНГ</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2025">
+          <a class="piece" href="/shopsart-preview/novyj-dizajn-interera-dlya-detskogo-kafe/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/114e21fd883d010c.jpg" alt="Дизайн интерьера для детского кафе" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2025-09-20">20 Сен 2025</time></small>
+          <strong>Новый дизайн интерьера для детского кафе</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2025">
+          <a class="piece" href="/shopsart-preview/novyj-dizajn-interera-ofisa-v-stile-loft/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/c5f721fb99acbee9.jpg" alt="Дизайн офиса в стиле ЛОФТ" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2025-06-18">18 Июн 2025</time></small>
+          <strong>Новый дизайн интерьера офиса в стиле ЛОФТ</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2025">
+          <a class="piece" href="/shopsart-preview/otkrylsya-magazin-zhenskoj-odezhdy-bolshix-razmerov-odni-plyusy-v-tule/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/83ef33f33efd1612.jpg" alt="Торговое оборудование для магазина женской одежды Одни Плюсы коллекция ЗОЛОТАЯ ЛИНИЯ Фото" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2025-06-03">03 Июн 2025</time></small>
+          <strong>Открылся магазин женской одежды больших размеров Одни Плюсы в Туле</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2025">
+          <a class="piece" href="/shopsart-preview/vizualizaciya-sportivnogo-magazina-na-osnove-kollekcii-torgovogo-oborudovaniya-sport/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/3503c8d704cc96e7.jpg" alt="Дизайн интерьера спортивного магазина торговое оборудование СПОРТ" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2025-05-19">19 Май 2025</time></small>
+          <strong>Визуализация спортивного магазина на основе коллекции торгового оборудования СПОРТ</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2025">
+          <a class="piece" href="/shopsart-preview/torgovoe-oborudovanie-dlya-sportivnyx-magazinov-sport/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/68f9ff23a7520fca.jpg" alt="Торговая мебель для спортивных магазинов СПОРТ" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2025-05-10">10 Май 2025</time></small>
+          <strong>Торговое оборудование для спортивных магазинов СПОРТ</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2025">
+          <a class="piece" href="/shopsart-preview/otkrylsya-magazin-odezhdy-duty-free-russkie-sezony-v-aeroportu-pulkovo-kollekciya-zolotaya-liniya/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/448c04bd45fb90ad.jpg" alt="Торговое оборудование для магазина одежды РУССКИЕ СЕЗОНЫ аэропорт Пулково коллекция ЗОЛОТАЯ ЛИНИЯ Фото" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2025-04-29">29 Апр 2025</time></small>
+          <strong>Открылся магазин одежды DUTY FREE РУССКИЕ СЕЗОНЫ в аэропорту Пулково коллекция ЗОЛОТАЯ ЛИНИЯ</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2025">
+          <a class="piece" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy-zolotaya-liniya/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/0717f40ed7b75cff.jpg" alt="Торговое оборудование ЗОЛОТАЯ ЛИНИЯ для магазинов одежды и аксессуаров" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2025-04-21">21 Апр 2025</time></small>
+          <strong>Торговое оборудование для магазинов одежды ЗОЛОТАЯ ЛИНИЯ</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2025">
+          <a class="piece" href="/shopsart-preview/vizualizaciya-magazina-na-osnove-torgovogo-oborudovaniya-1000-melochej/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/6725753700713b9f.jpg" alt="Дизайн интерьера магазина торговое оборудование 1000 МЕЛОЧЕЙ" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2025-04-15">15 Апр 2025</time></small>
+          <strong>Визуализация магазина на основе торгового оборудования 1000 МЕЛОЧЕЙ</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2025">
+          <a class="piece" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-tovarov-dlya-doma-1000-melochej/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/350edb11e4c4ff9e.jpg" alt="Торговое оборудование 1000 МЕЛОЧЕЙ для магазина" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2025-04-09">09 Апр 2025</time></small>
+          <strong>Торговое оборудование для магазинов товаров для дома 1000 МЕЛОЧЕЙ</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2024">
+          <a class="piece" href="/shopsart-preview/otkrylsya-magazin-odezhdy-tornado-v-trc-afimoll-siti-moskva-s-torgovym-oborudovaniem-klassicheskij-loft/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/7108d56cb86d8a25.jpg" alt="Торговое оборудование магазина одежды TORNADO ТРЦ Афимолл Сити коллекция КЛАССИЧЕСКИЙ ЛОФТ Фото 08" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2024-12-18">18 Дек 2024</time></small>
+          <strong>Открылся магазин одежды TORNADO ТРЦ Афимолл Сити Москва с торговым оборудованием КЛАССИЧЕСКИЙ ЛОФТ</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2024">
+          <a class="piece" href="/shopsart-preview/otkrylsya-magazin-odezhdy-vip-style-v-trc-erevan-plaza-moskva-s-novym-torgovym-oborudovaniem-zara/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/e2de2ede8134f821.jpg" alt="Торговое оборудование магазина одежды VIP STYLE ТРЦ Ереван Плаза коллекция ZARA Фото 01" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2024-12-14">14 Дек 2024</time></small>
+          <strong>Открылся магазин одежды VIP STYLE ТРЦ Ереван Плаза Москва с новым торговым оборудованием ZARA</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2023">
+          <a class="piece" href="/shopsart-preview/otkrylsya-magazin-odezhdy-mayorgo-s-novym-torgovym-oborudovaniem-zara/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/d0eea0a1c7adc872.jpg" alt="Торговое оборудование магазина одежды MAYORGO ТРЦ Город коллекция ZARA Фото 01" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2023-11-29">29 Ноя 2023</time></small>
+          <strong>Открылся магазин MAYORGO с новой мебелью ZARA</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2023">
+          <a class="piece" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy-kollekcii-zara-news/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/2f614aff1bb5cf74.jpg" alt="Угловые пристенные стеллажи торговое оборудование ZARA" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2023-10-23">23 Окт 2023</time></small>
+          <strong>Торговое оборудование для магазинов одежды коллекции ZARA</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2023">
+          <a class="piece" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-zhenskoj-odezhdy-maxtrend-balakovo-kollekciya-loft-news/" data-project><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/f1add552b98fd4f4.png" alt="" data-photo-view="whole"></span>
+          <span class="sample-caption"><small><time datetime="2023-07-11">11 Июл 2023</time></small>
+          <strong>Фотографии торгового оборудования магазина женской одежды MaxTrend Балаково коллекция Лофт</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2023">
+          <a class="piece" href="/shopsart-preview/otkrylsya-novyj-magazin-odezhdy-odni-plyusy-s-torgovym-oborudovaniem-isabel/" data-project><span class="sketch " style="--mobile-frame:1.001783"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/43fab65c617e8088.png" alt="" data-photo-view="whole"></span>
+          <span class="sample-caption"><small><time datetime="2023-05-15">15 Май 2023</time></small>
+          <strong>Открылся новый магазин одежды Одни Плюсы с торговым оборудованием ИСАБЕЛЬ</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2023">
+          <a class="piece" href="/shopsart-preview/otkrylsya-novyj-magazin-odezhdy-limpopo-s-torgovym-oborudovaniem-chyorno-belaya-klassika/" data-project><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/32013be5c90527de.png" alt="" data-photo-view="whole"></span>
+          <span class="sample-caption"><small><time datetime="2023-02-08">08 Фев 2023</time></small>
+          <strong>Открылся новый магазин одежды LIMPOPO с торговым оборудованием ЧEРНО-БЕЛАЯ КЛАССИКА</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2023">
+          <a class="piece" href="/shopsart-preview/otkrylsya-novyj-magazin-domashnej-odezhdy-dyuma-s-torgovym-oborudovaniem-klassicheskij-loft/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/8fc62c8c15ac8ac7.jpg" alt="Торговое оборудование магазина домашней одежды Дюма КЛАССИЧЕСКИЙ ЛОФТ Фото 02" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2023-02-02">02 Фев 2023</time></small>
+          <strong>Открылся новый магазин домашней одежды Дюма с торговым оборудованием КЛАССИЧЕСКИЙ ЛОФТ</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2022">
+          <a class="piece" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-detskogo-magazina-filius-iz-kollekcii-mamin-dom/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/4b612b3ffa60a1c3.jpg" alt="Торговое оборудование детского магазина Филиус ТРК Гранд Каньон коллекция МАМИН ДОМ Фото 8" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2022-12-05">05 Дек 2022</time></small>
+          <strong>Фото открытого детского магазина Филиус в ТРК Гранд Каньон Санкт-Петербург</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2022">
+          <a class="piece" href="/shopsart-preview/dizajn-proekt-detskogo-magazina-filius-na-osnove-kollekcii-mamin-dom/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/28a2473a6ff29fb1.jpg" alt="Дизайн проект детского магазина Филиус ТРК Гранд Каньон торговое оборудование МАМИН ДОМ Лист 01" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2022-11-29">29 Ноя 2022</time></small>
+          <strong>Дизайн-проект магазина Филиус на основе коллекции МАМИН ДОМ</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2021">
+          <a class="piece" href="/shopsart-preview/dizajn-interera-detskogo-magazina-na-osnove-torgovogo-oborudovaniya-mamin-dom-news/" data-photo-link><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/ae8134b27e071c31.jpg" alt="Дизайн интерьера детского магазина на основе торгового оборудования МАМИН ДОМ" data-photo-view="whole" data-limit="283" style="--source-width:283px"></span>
+          <span class="sample-caption"><small><time datetime="2021-07-31">31 Июл 2021</time></small>
+          <strong>Дизайн интерьера детского магазина на основе торгового оборудования МАМИН ДОМ</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2021">
+          <a class="piece" href="/shopsart-preview/torgovoe-oborudovanie-dlya-detskix-magazinov-kollekcii-mamin-dom-news/" data-photo-link><span class="sketch " style="--mobile-frame:1.038869"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/009bff5f154f13f6.jpg" alt="Торговое оборудование для детских магазинов коллекции МАМИН ДОМ" data-photo-view="whole" data-limit="294" style="--source-width:294px"></span>
+          <span class="sample-caption"><small><time datetime="2021-07-31">31 Июл 2021</time></small>
+          <strong>Торговое оборудование для детских магазинов коллекции МАМИН ДОМ</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2021">
+          <a class="piece" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-sumok-kollekcii-tiffani_news/" data-project><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/aafb6880031c8af2.jpg" alt="" data-photo-view="whole"></span>
+          <span class="sample-caption"><small><time datetime="2021-03-30">30 Мар 2021</time></small>
+          <strong>Торговое оборудование для магазинов сумок коллекции ТИФФАНИ</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2021">
+          <a class="piece" href="/shopsart-preview/dizajn-interera-tiffani-dlya-magazina-sumok/" data-project><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/99b1091009a49630.jpg" alt="" data-photo-view="whole"></span>
+          <span class="sample-caption"><small><time datetime="2021-03-27">27 Мар 2021</time></small>
+          <strong>Дизайн магазина сумок с торговой мебелью ТИФФАНИ</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2021">
+          <a class="piece" href="/shopsart-preview/oborudovanie-dlya-magazina-seti-kapika-v-krasnodare/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/c1af9511cbc0cf7b.jpg" alt="Торговый зал детской обуви с белыми пристенными полками и островными стойками" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2021-02-02">02 Фев 2021</time></small>
+          <strong>Торговое оборудование для сети магазинов Капика в Краснодаре</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2021">
+          <a class="piece" href="/shopsart-preview/torgovaya-mebel-belaya-klassika-v-otkrytom-magazine-dear-baby/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/c50707947f12fd0a.jpg" alt="Белая стойка обслуживания и пристенные стеллажи с детскими товарами" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2021-01-11">11 Янв 2021</time></small>
+          <strong>Торговая мебель БЕЛАЯ КЛАССИКА в открытом магазине Dear Baby</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2019">
+          <a class="piece" href="/shopsart-preview/funky-dunky-novyj-vzglyad-na-privychnye-veshhi/" data-project><span class="sketch " style="--mobile-frame:1.381513"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/a2594bd3cc9d7baf.jpg" alt="" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2019-12-20">20 Дек 2019</time></small>
+          <strong>FUNKY DUNKY новый взгляд на привычные вещи</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2019">
+          <a class="piece" href="/shopsart-preview/loft-izyskanno-udobno-konceptualno/" data-project><span class="sketch " style="--mobile-frame:1.400353"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/aa5a44599ab86583.jpg" alt="Визуализация магазина одежды с пристенными стеллажами и стойкой в центре" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2019-12-20">20 Дек 2019</time></small>
+          <strong>ЛОФТ изысканно удобно концептуально</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2019">
+          <a class="piece" href="/shopsart-preview/kompaniya-teper-rabotaet-i-v-stile-loft/" data-project><span class="sketch " style="--mobile-frame:1.473098"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/83b5eb6b085b1e0b.jpg" alt="" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2019-10-17">17 Окт 2019</time></small>
+          <strong>Компания Искусство интерьеров производит мебель в стиле ЛОФТ</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2019">
+          <a class="piece" href="/shopsart-preview/iskusstvo-intererov-predlagaet-mebel-v-stile-loft/" data-project><span class="sketch " style="--mobile-frame:1.473098"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/ab448307dac12413.jpg" alt="" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2019-10-17">17 Окт 2019</time></small>
+          <strong>Компания Искусство интерьеров предлагает мебель в стиле ЛОФТ для баров</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2018">
+          <a class="piece" href="/shopsart-preview/torgovoe-oborudovanie-raduga/" data-project><span class="sketch " style="--mobile-frame:1.400353"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/b3cc21bbe5a70603.jpg" alt="" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2018-09-18">18 Сен 2018</time></small>
+          <strong>Новая коллекция торгового оборудования РАДУГА для детских магазинов</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2018">
+          <a class="piece" href="/shopsart-preview/foto-magazina-na-osnove-kollekcii-raduga/" data-photo-link><span class="sketch " style="--mobile-frame:1.655172"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/68fb94abc2697c49.jpg" alt="Фото магазина на основе коллекции РАДУГА" data-photo-view="whole" data-limit="240" style="--source-width:240px"></span>
+          <span class="sample-caption"><small><time datetime="2018-09-18">18 Сен 2018</time></small>
+          <strong>Фото магазина на основе коллекции РАДУГА</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2018">
+          <a class="piece" href="/shopsart-preview/otkrytie-detskogo-magazina-obuvi-volshebnaya-progulka-kollekcii-akvareli/" data-photo-link><span class="sketch " style="--mobile-frame:1.655172"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/5486e28dbe0eac31.jpg" alt="Открытие детского магазина обуви Волшебная прогулка коллекции АКВАРЕЛИ" data-photo-view="whole" data-limit="240" style="--source-width:240px"></span>
+          <span class="sample-caption"><small><time datetime="2018-08-20">20 Авг 2018</time></small>
+          <strong>Открытие детского магазина обуви Волшебная прогулка коллекции АКВАРЕЛИ</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2018">
+          <a class="piece" href="/shopsart-preview/otkrytie-detskogo-magazina-emelya-na-osnove-kollekcii-karamel/" data-photo-link><span class="sketch " style="--mobile-frame:1.655172"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/8a720141ebcfa78d.jpg" alt="Открытие детского магазина Емеля на основе коллекции Карамель" data-photo-view="whole" data-limit="240" style="--source-width:240px"></span>
+          <span class="sample-caption"><small><time datetime="2018-06-08">08 Июн 2018</time></small>
+          <strong>Открытие детского магазина Емеля на основе коллекции Карамель</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2018">
+          <a class="piece" href="/shopsart-preview/novaya-kollekciya-black-star-na-nashem-sajte/" data-project><span class="sketch " style="--mobile-frame:1.610979"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/6a2c3276ddf74937.jpg" alt="Торговое оборудование BLACK STAR для магазинов одежды"></span>
+          <span class="sample-caption"><small><time datetime="2018-03-25">25 Мар 2018</time></small>
+          <strong>Новая коллекция торгового оборудования для магазинов одежды Black Star</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2018">
+          <a class="piece" href="/shopsart-preview/otkrylsya-detskij-magazin-malyshnya-g-moskva-v-mkr-caricyno-na-osnove-kollekcii-akvareli/" data-project><span class="sketch " style="--mobile-frame:1.400353"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/ccc2b2843fc252be.jpg" alt="Фотографии открытого детского магазина Малышня г. Москва в мкр. Царицыно на основе коллекции АКВАРЕЛИ 3" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2018-03-06">06 Мар 2018</time></small>
+          <strong>Открылся детский магазин Малышня Москва Царицыно на основе коллекции АКВАРЕЛИ</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2018">
+          <a class="piece" href="/shopsart-preview/na-nashem-sajte-poyavilsya-novyj-razdel-primery-rasstanovki-torgovogo-oborudovaniya/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/8f6cb4bc2c7d1a20.jpg" alt="Дизайн интерьера детского магазина Пешеходик ТРЦ Рига Молл коллекция КАРАМЕЛЬ Дизайн 11" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2018-03-05">05 Мар 2018</time></small>
+          <strong>Примеры расстановки торгового оборудования и дизайн интерьера в магазине</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2018">
+          <a class="piece" href="/shopsart-preview/fotografii-magazina-oruzhiya-hunter-house-kollekcii-rondo/" data-project><span class="sketch " style="--mobile-frame:1.473098"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/a11cef40839f826f.jpg" alt="Торговое оборудование РОНДО для оружия Hunter House Фото 07" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2018-02-07">07 Фев 2018</time></small>
+          <strong>Фотографии магазина оружия Hunter House коллекции РОНДО</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2017">
+          <a class="piece" href="/shopsart-preview/otkrylsya-salon-yantarya-td-amber-g-moskva-na-osnove-kollekcii-korichnevaya-klassika/" data-project><span class="sketch " style="--mobile-frame:1.492481"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/a30545778e986ae9.jpg" alt="Фотографии открытого салона янтаря ТД “Амбер” г. Москва, на основе коллекции “КОРИЧНЕВАЯ КЛАССИКА”" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2017-09-05">05 Сен 2017</time></small>
+          <strong>Открылся салон янтаря ТД Амбер Москва на основе коллекции КОРИЧНЕВАЯ КЛАССИКА</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2017">
+          <a class="piece" href="/shopsart-preview/otkryt-novyj-detskij-magazin-peshexodik/" data-project><span class="sketch " style="--mobile-frame:1.481343"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/5673086c20c25cbd.jpg" alt="Фотографии детского магазина обуви “Пешеходик” на основе коллекции “Карамель” в ТЦ “Рига Молл”" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2017-07-17">17 Июл 2017</time></small>
+          <strong>Открыт новый детский магазин Пешеходик</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2017">
+          <a class="piece" href="/shopsart-preview/kollekciya-21-vek-dlya-magazinov-odezhdy-news/" data-project><span class="sketch " style="--mobile-frame:1.334454"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/38f97cfae262d4e7.jpg" alt="" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2017-04-05">05 Апр 2017</time></small>
+          <strong>Новая коллекция торгового оборудования для магазинов одежды 21 ВЕК</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2017">
+          <a class="piece" href="/shopsart-preview/novaya-kollekciya-dlya-magazinov-odezhdy-xaj-tek/" data-photo-link><span class="sketch " style="--mobile-frame:1.339286"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/d27050414e064868.jpg" alt="Новая коллекция торгового оборудования для магазинов одежды ХАЙ-ТЕК" data-photo-view="whole" data-limit="300" style="--source-width:300px"></span>
+          <span class="sample-caption"><small><time datetime="2017-03-08">08 Мар 2017</time></small>
+          <strong>Новая коллекция торгового оборудования для магазинов одежды ХАЙ-ТЕК</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2017">
+          <a class="piece" href="/shopsart-preview/novaya-kollekciya-minimalizm/" data-photo-link><span class="sketch " style="--mobile-frame:1.401869"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/c5555387084513a3.jpg" alt="Новая коллекция торгового оборудования для магазинов одежды МИНИМАЛИЗМ" data-photo-view="whole" data-limit="300" style="--source-width:300px"></span>
+          <span class="sample-caption"><small><time datetime="2017-03-03">03 Мар 2017</time></small>
+          <strong>Новая коллекция торгового оборудования для магазинов одежды МИНИМАЛИЗМ</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2017">
+          <a class="piece" href="/shopsart-preview/novaya-kollekciya-oxota-i-rybalka/" data-project><span class="sketch " style="--mobile-frame:1.333333"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/3815df7d0737d8f8.jpg" alt="Визуализация коллекции Охота и Рыбалка" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2017-01-17">17 Янв 2017</time></small>
+          <strong>Новая коллекция торгового оборудования ОХОТА И РЫБАЛКА</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2016">
+          <a class="piece" href="/shopsart-preview/magazin-obuvi-14-banana-shuz-zal-2/" data-project><span class="sketch " style="--mobile-frame:1.400353"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/9e92c2d901f2fca1.jpg" alt="" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2016-10-18">18 Окт 2016</time></small>
+          <strong>Магазин обуви БАНАНА ШУЗ Зал 2</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2016">
+          <a class="piece" href="/shopsart-preview/magazin-obuvi-13-zal-1/" data-project><span class="sketch " style="--mobile-frame:1.400353"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/637e9c06128845c9.jpg" alt="" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2016-10-18">18 Окт 2016</time></small>
+          <strong>Магазин обуви БАНАНА ШУЗ Зал 1</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2016">
+          <a class="piece" href="/shopsart-preview/otkrytie-magazina-muzej-yantarya-2/" data-project><span class="sketch " style="--mobile-frame:1.332661"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/928d237f8c4de9eb.jpg" alt="" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2016-10-06">06 Окт 2016</time></small>
+          <strong>Открытие ювелирного магазина янтаря Зал 2</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2016">
+          <a class="piece" href="/shopsart-preview/otkrytie-magazina-chasov/" data-project><span class="sketch " style="--mobile-frame:0.750000"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/3b3c7098ce05ab63.jpg" alt="" data-photo-view="whole"></span>
+          <span class="sample-caption"><small><time datetime="2016-10-06">06 Окт 2016</time></small>
+          <strong>Открытие отдела часов в ювелирном магазине Октябрь</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2016">
+          <a class="piece" href="/shopsart-preview/kollekciya-karamel-dlya-magazinov-obuvi/" data-project><span class="sketch " style="--mobile-frame:1.400353"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/946935068771329a.jpg" alt="Торговое оборудование для детских магазинов коллекции КАРАМЕЛЬ" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2016-09-05">05 Сен 2016</time></small>
+          <strong>Коллекция торгового оборудования КАРАМЕЛЬ для детских магазинов обуви</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2016">
+          <a class="piece" href="/shopsart-preview/otkrylsya-novyj-magazin-muzej-yantarya/" data-project><span class="sketch " style="--mobile-frame:1.473098"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/f131d665c63594fa.jpg" alt="" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2016-08-12">12 Авг 2016</time></small>
+          <strong>Открытие ювелирного магазина янтаря Зал 1</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2016">
+          <a class="piece" href="/shopsart-preview/stellazhi-s-setchatymi-zadnimi-stenkami/" data-photo-link><span class="sketch " style="--mobile-frame:0.800000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/journal/8c0bae26d8d89a857694.jpg" alt="Стеллажи с сетчатыми задними стенками"></span>
+          <span class="sample-caption"><small><time datetime="2016-08-11">11 Авг 2016</time></small>
+          <strong>Стеллажи с сетчатыми задними стенками</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2016">
+          <a class="piece" href="/shopsart-preview/polnostyu-obnovlena-stranica-sajta-o-kompanii/" data-project><span class="sketch " style="--mobile-frame:3.166220"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/abae514187b5a8ff.png" alt="" data-photo-view="whole"></span>
+          <span class="sample-caption"><small><time datetime="2016-03-01">01 Мар 2016</time></small>
+          <strong>Полностью обновлена страница сайта О КОМПАНИИ</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2015">
+          <a class="piece" href="/shopsart-preview/nasha-kompaniya-ooo-iskusstvo-intererov-udostoilas-chesti-byt-nagrazhdennoj-vserossijskoj-premiej-nacionalnaya-marka-kachestva-2015-s-prisuzhdeniem-predpriyatiyu-vysokogo-zvaniya-vysokij-sta/" data-project><span class="sketch " style="--mobile-frame:0.735294"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/91737a9b8049e12e.png" alt="Наградной документ компании «Искусство интерьеров», 2015 год" data-photo-view="whole"></span>
+          <span class="sample-caption"><small><time datetime="2015-12-08">08 Дек 2015</time></small>
+          <strong>Искусство интерьеров удостоено Всероссийской премии Национальная марка качества 2015</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2015">
+          <a class="piece" href="/shopsart-preview/otkrylsya-novyj-magazin-peredvizhnik-magazin-dlya-xudozhnikov-i-lyubitelej-porisovat/" data-project><span class="sketch " style="--mobile-frame:1.506024"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/5b113d66d8848f6e.jpg" alt=""></span>
+          <span class="sample-caption"><small><time datetime="2015-08-27">27 Авг 2015</time></small>
+          <strong>Открылся новый магазин Передвижник – магазин для художников и любителей порисовать</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2015">
+          <a class="piece" href="/shopsart-preview/otkrytie-salona-tkanej-donna-na-maloj-nikitskoj-33/" data-project><span class="sketch " style="--mobile-frame:1.400353"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/ffbb954542c11228.jpg" alt="" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2015-06-10">10 Июн 2015</time></small>
+          <strong>Открытие салона тканей Donna на Малой Никитской 33</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2015">
+          <a class="piece" href="/shopsart-preview/akciya-rasstanovka-torgovogo-oborudovaniya-v-3d-besplatno/" data-project><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/90844f6a6f073fa1.jpg" alt="Дизайн интерьера магазина обуви Sbalo ТРЦ Гринвич торговое оборудование ЧЕРНОЕ И БЕЛОЕ Дизайн 17" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2015-03-01">01 Мар 2015</time></small>
+          <strong>АКЦИЯ! РАССТАНОВКА ТОРГОВОГО ОБОРУДОВАНИЯ В 3D – БЕСПЛАТНО!</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2015">
+          <a class="piece" href="/shopsart-preview/sozdana-novaya-kollekciya/" data-project><span class="sketch " style="--mobile-frame:0.750265"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/03d29762ebb4027f.jpg" alt="" data-photo-view="whole"></span>
+          <span class="sample-caption"><small><time datetime="2015-02-10">10 Фев 2015</time></small>
+          <strong>Открытие нового магазина спортивных товаров и спортивного питания</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article><article class="sample" data-group="2014">
+          <a class="piece" href="/shopsart-preview/otkrytie-novogo-magazina-voentorg/" data-project><span class="sketch " style="--mobile-frame:1.332863"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/da49ece9f2c50de5.jpg" alt="" data-photo-view="print"></span>
+          <span class="sample-caption"><small><time datetime="2014-12-20">20 Дек 2014</time></small>
+          <strong>Открытие нового магазина Военторг</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+        </article></div><div hidden class="no-projects"><p>По вашему запросу ничего не найдено.</p><button class="under" data-reset>Сбросить фильтры</button></div></section></main>
+<footer id="contacts"><div class="wrap">
+<div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
+<div class="bottom">
+<div><a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a><a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+<div><span>Московская область, пос. Нагорное,<br/>ул. Полковника Романова, 11</span><span>Пн–пт, 10:00–18:00</span><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Как добраться <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></div>
+<div><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/garantijnoe-obsluzhivanie/">Гарантия</a><a href="/shopsart-preview/homesart/">Мебель для дома <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/predlozhenie-sotrudnichestva/">Сотрудничество</a><a href="/shopsart-preview/otkrytie-roznichnoj-seti-magazinov/">Открытие розничной сети</a></div></div>
+<div class="end"><span>Искусство интерьеров · Концепция главной страницы</span><a href="#start">Наверх ↑</a></div></div>
+</footer>
+<dialog aria-labelledby="search-title" id="find"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="search-title">Поиск по сайту</h2><label for="q">Магазин, оборудование или коллекция</label><input aria-controls="results" autocomplete="off" autofocus="" enterkeyhint="search" id="q" maxlength="120" placeholder="Например, стеллажи для обуви" type="search"/><p aria-atomic="true" aria-live="polite" id="count"></p><div id="results"></div><button class="txt" hidden="" id="more">Показать ещё <svg aria-hidden="true" class="i i-down" focusable="false" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></button></dialog>
+<dialog aria-labelledby="all-title" id="catalog-all"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2 id="all-title">Все направления</h2><div class="all directory-list"><section><h3>Оборудование для магазинов</h3><a class="small-link" href="/shopsart-preview/detskie-magaziny-2/">Для детских магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">Для магазинов одежды<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-obuvi/">Для магазинов обуви<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/yuvelirnyj-magaziny/">Для ювелирных магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-sumok/">Для магазинов сумок<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/magaziny-podarki-to/">Для магазинов подарков<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki/">Для магазинов косметики<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-bizhuterii/">Для магазинов бижутерии<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-oruzhiya-i-rybalki/">Для магазинов оружия и рыбалки<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-v-magaziny-posudy/">Для магазинов посуды и постельного белья<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-cvetov/">Для магазинов цветов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-knizhnyx-magazinov-kollekcii-knigolyub/">Для магазинов книг<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-vina-kollekcii-bordo/">Для магазинов вина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovye-stellazhi/">Стеллажи торговые металлические<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kassovye-stoly-resepshn-dlya-magazinov-i-ofisov/">Кассовые столы и стойки ресепшн<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/steklyannye-vitriny/">Стеклянные витрины для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Мебель для бизнеса</h3><a class="small-link" href="/shopsart-preview/mebel-dlya-kafe-barov-restoranov-kollekcii-loft/">Для кафе, баров, ресторанов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-salonov-krasoty-parikmaxerskix-barbershopov/">Для салонов красоты, барбершопов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-avtosalonov-avtotovarov-avtozapchastej/">Для автосалонов, автотоваров<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-ofisov/">Мебель для офисов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/resepshny-dlya-ofisa/">Ресепшн для офиса<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-garderobnyx/">Мебель для гардеробных<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-muzeev/">Мебель для музеев<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Торговые системы</h3><a class="small-link" href="/shopsart-preview/vertikalnye-perforirovannye-sistemy/">Вертикальные перфорированные торговые системы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/zerkala-dlya-magazinov/">Зеркала для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/pufiki-banketki-divany-dlya-magazinov/">Пуфики, банкетки, диваны для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Свет и оформление</h3><a class="small-link" href="/shopsart-preview/osveshhenie-dlya-magazinov/">Освещение для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kartiny-dlya-interera/">Картины для интерьера<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/reklamnoe-oformlenie-magazinov/">Рекламное оформление магазина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/manekeny-torsy/">Торговые манекены, торсы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Материалы для мебели</h3><a class="small-link" href="/shopsart-preview/cvetovaya-gamma-panelej-ldsp-dlya-proizvodstva-torgovogo-oborudovaniya/">Цветовая гамма панелей ЛДСП<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/vysokoglyancevye-paneli-mdf-dlya-proizvodstva-torgovogo-oborudovaniya/">Высокоглянцевые панели МДФ<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/elementy-iz-naturalnogo-dereva-dlya-proizvodstva-torgovogo-oborudovaniya/">Элементы из массива дерева<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/metallizirovannyj-plastik-dlya-otdelki-torgovogo-oborudovaniya/">Металлизированный пластик<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section></div></dialog>
+<dialog aria-label="Меню" id="menu"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2>Меню</h2><button aria-label="Поиск по сайту" class="find-link" data-open="find"><svg aria-hidden="true" class="i i-search" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 1 1 17 0"></path></svg>Поиск по сайту</button><div class="menulinks"><a href="/shopsart-preview/">Главная</a><a href="/shopsart-preview/catalog/">Каталог</a><a href="/shopsart-preview/dizajn-proekty-2/">Проектирование магазинов</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн интерьера</a><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a><a href="/shopsart-preview/homesart/">Мебель для дома</a><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция! Бесплатная расстановка в 3D</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+<details class="other-links"><summary>Услуги и компания <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M5 9l7 7 7-7"></path></svg></summary><div class="menulinks"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div></details>
+<div class="menucontacts"><span>ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</span>
+<a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></dialog>
+<template id="result-icon"><svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></template><dialog aria-labelledby="callback-title" id="callback">
+<button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="callback-title">Заказать звонок</h2>
+<form id="callback-form">
+<label for="callback-name">Ваше имя</label>
+<input autocomplete="name" autofocus="" id="callback-name" maxlength="80" required="" type="text"/>
+<label for="callback-phone">Ваш телефон</label>
+<input autocomplete="tel" id="callback-phone" maxlength="32" placeholder="+7 (___) ___-__-__" required="" type="tel"/>
+<label class="callback-consent"><input required="" type="checkbox"/>
+<span>Соглашаюсь на обработку персональных данных в соответствии с <a href="/shopsart-preview/politika-konfidencialnosti/">политикой конфиденциальности</a>.</span>
+</label>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Отправьте его в почтовой программе, чтобы заказать звонок.</p>
+</form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a>
+</dialog>
+<dialog aria-labelledby="qt" id="quote"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<div class="eyebrow"><i></i>Искусство интерьеров</div><h2 id="qt">Расчёт проекта</h2>
+<p id="quote-note">Опишите задачу. Если есть план с размерами, приложите его к письму в почтовой программе.</p>
+<form id="request"><label for="kind">Что нужно рассчитать</label><select id="kind"><option>Оборудование для магазина</option><option>Бесплатная 3D-расстановка</option><option>Дизайн-проект</option><option>Отдельная мебель</option><option>Мебель для дома</option></select>
+<label for="brief">Расскажите о задаче</label><textarea id="brief" maxlength="850" placeholder="Город, размеры помещения и ваши пожелания" rows="3"></textarea>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Проверьте текст и отправьте его из почтовой программы.</p></form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a></dialog>
+<template id="font-license">Copyright 2021 The Onest Project Authors (https://github.com/simpals/onest)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+</template>
+<template id="search-source"><script id="data" src="/shopsart-preview/shared/search.js"></script></template><script src="/shopsart-preview/shared/sections.js"></script>
+</body></html>

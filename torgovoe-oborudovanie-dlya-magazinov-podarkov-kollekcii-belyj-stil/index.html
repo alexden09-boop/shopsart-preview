@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+
+<html lang="ru"><head>
+<link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/183e1517573419a7.woff2" rel="preload" type="font/woff2"/><link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/cac2255f51dd84da.woff2" rel="preload" type="font/woff2"/><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="no-referrer" name="referrer"/><meta content="noindex,nofollow,noarchive" name="robots"/>
+<title>Белый стиль — Искусство интерьеров</title>
+<link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
+
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
+(()=>{
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const key='shopsart.section';
+ let next=null,timer=0,guard=0,fromDialog=null;
+ const stop=()=>{
+  clearTimeout(timer);clearTimeout(guard);
+  next=null;
+  if(fromDialog?.open)fromDialog.close();
+  fromDialog=null;
+  root.classList.remove('section-leaving','section-entering','section-full');
+ };
+ // Включаем вход до первого кадра только для ссылки из этой же вкладки.
+ try{
+  const memo=JSON.parse(sessionStorage.getItem(key));
+  sessionStorage.removeItem(key);
+  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
+  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
+     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
+   root.classList.toggle('section-full',!!memo.full);
+   root.classList.add('section-entering');
+   guard=setTimeout(stop,950);
+  }
+ }catch{}
+ document.addEventListener('animationend',e=>{
+  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
+ });
+ function go(){
+  if(!next)return;
+  const url=next;
+  next=null;
+  try{
+   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
+    time:Date.now(),full:root.classList.contains('section-full')}));
+  }catch{}
+  // При отмене перехода в самом браузере страница должна остаться доступной.
+  guard=setTimeout(stop,800);
+  location.assign(url.href);
+ }
+ function choose(e){
+  const a=e.target.closest?.('a[href]');
+  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
+     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
+     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
+     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
+  stop();
+  next=new URL(a.href);
+  e.preventDefault();
+  fromDialog=a.closest('dialog[open]');
+  if(fromDialog)e.stopPropagation();
+  const bar=document.querySelector('.site-header');
+  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
+  root.classList.add('section-leaving');
+  timer=setTimeout(go,128);
+ }
+ // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
+ document.addEventListener('click',e=>{
+  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
+ },true);
+ window.addEventListener('click',choose);
+ window.addEventListener('pagehide',stop);
+ window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
+ window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
+ window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
+ reduced.addEventListener?.('change',()=>{if(next)go();stop()});
+})();
+
+// The browser still navigates immediately. On arrival the native compositor
+// animates just the two photo frames, never a frozen copy of the full document.
+(()=>{
+ if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
+    !CSS.supports('view-transition-name: sa-selected-shot'))return;
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const selector='a.piece:is([data-project],[data-photo-link])';
+ const key='shopsart.photo.v1';
+ let picked=null,release=null;
+ function matches(a){
+  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
+    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
+ }
+ // If storage is unavailable, the existing project link fallback remains active.
+ try{sessionStorage.getItem(key)}catch{return}
+ window.shopsartNativePhoto={matches};
+ window.addEventListener('click',e=>{
+  const a=e.target.closest?.(selector);
+  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
+   !e.altKey&&!reduced.matches?a:null;
+ });
+ const cards=()=>Array.from(document.querySelectorAll(selector));
+ const detail=()=>document.querySelector('main .detail-main');
+ const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
+ function read(){
+  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
+  return Array.isArray(state.pairs)?state:{pairs:[]};
+ }
+ function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
+ function capture(box){
+  const img=box?.querySelector('img');
+  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
+  const r=box.getBoundingClientRect();
+  if(!visible(r))return;
+  const rect=img.getBoundingClientRect();
+  const css=getComputedStyle(img);
+  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
+   position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
+   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
+ }
+ function swap(event){
+  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
+  if(!to||!from?.key||reduced.matches)return;
+  const state=read();
+  let pair,back=false,box;
+  if(a.navigationType==='traverse'){
+   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
+   // and the same project visited from two different cards in a single tab.
+   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
+   if(!pair)return;
+   back=to.key===pair.list;
+   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
+  }else if(picked&&picked.href===to.url&&matches(picked)){
+   const index=cards().indexOf(picked);
+   if(index<0)return;
+   pair={list:from.key,index,url:to.url,src:location.href,
+         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
+         query:document.querySelector('#list-query')?.value||''};
+   box=picked.querySelector('.sketch');
+  }else return;
+  if(to.url&&to.url!==(back?pair.src:pair.url))return;
+  const frame=capture(box);
+  if(!frame)return;
+  state.next={pair,back,time:Date.now(),frame};
+  save(state);
+ }
+ function restore(pair){
+  const input=document.querySelector('#list-query');
+  const buttons=Array.from(document.querySelectorAll('.filters button'));
+  if(pair.query&&input)input.value=pair.query;
+  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
+  if(pair.query||pair.filter)window.applyList?.();
+  const link=cards()[pair.index];
+  if(link?.href===pair.url)return link.querySelector('.sketch');
+ }
+ function fly({frame,back},box){
+  const img=box?.querySelector('img');
+  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
+     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
+  const controller=new AbortController(),signal=controller.signal;
+  const ghost=document.createElement('span'),copy=new Image();
+  let vt;
+  function clear(){
+   if(signal.aborted)return;
+   controller.abort();
+   clearTimeout(deadline);
+   ghost.remove();
+   box.removeAttribute('data-sa-shot');
+   box.removeAttribute('data-sa-waiting');
+   delete root.dataset.saTravel;
+   release=null;
+  }
+  release=()=>{vt?.skipTransition();clear()};
+  const deadline=setTimeout(release,160);
+  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
+   window.addEventListener(name,release,{signal,passive:true,capture:true});
+  }
+  // Mobile Chromium also fires resize while committing its initial viewport.
+  const width=innerWidth,height=innerHeight;
+  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
+  window.addEventListener('resize',resized,{signal,passive:true});
+  reduced.addEventListener('change',release,{signal});
+  ghost.className='sa-photo-source';
+  ghost.setAttribute('aria-hidden','true');
+  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
+  copy.alt='';
+  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
+   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
+  copy.style.scale=String(frame.zoom);
+  copy.src=frame.src;
+  ghost.append(copy);
+  // Avoid late flights and empty snapshots on a slow connection. While decoding
+  // both images the real page keeps its normal loading and focus behaviour.
+  Promise.all([img.decode(),copy.decode()]).then(()=>{
+   if(signal.aborted)return;
+   requestAnimationFrame(()=>{
+    if(signal.aborted)return;
+    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
+    clearTimeout(deadline);
+    root.dataset.saTravel=back?'back':'open';
+    box.setAttribute('data-sa-waiting','');
+    ghost.setAttribute('data-sa-shot','');
+    document.body.append(ghost);
+    try{
+     vt=document.startViewTransition(()=>{
+      if(signal.aborted)return;
+      ghost.remove();
+      box.removeAttribute('data-sa-waiting');
+      box.setAttribute('data-sa-shot','');
+     });
+     vt.ready.catch(clear);
+     vt.finished.then(clear,clear);
+    }catch{clear()}
+   });
+  },clear);
+ }
+ function reveal(){
+  const state=read(),next=state.next;
+  if(!next)return;
+  delete state.next;
+  save(state);
+  const {pair,back,time}=next;
+  const entry=navigation.currentEntry;
+  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
+     navigation.activation?.navigationType==='reload'||!entry?.key)return;
+  const origin=navigation.activation?.from?.key;
+  if(origin&&origin!==(back?pair.detail:pair.list))return;
+  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
+  if(!back){
+   pair.detail=entry.key;
+   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
+   save(state);
+  }
+  fly(next,back?restore(pair):detail());
+ }
+ const arrive=()=>{try{reveal()}catch{release?.()}};
+ window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
+ window.addEventListener('pagehide',()=>{picked=null;release?.()});
+ window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
+ document.addEventListener('DOMContentLoaded',arrive,{once:true});
+})();
+
+</script><script>
+/* Allow an offline copy to lose a high-resolution asset without losing the picture. */
+document.addEventListener('error',function(e){
+ const img=e.target;
+ if(img instanceof HTMLImageElement && img.hasAttribute('data-hd') && img.hasAttribute('srcset') && !img.naturalWidth){
+  img.removeAttribute('srcset');
+ }
+},true);
+</script>
+</head><body class="inner inner-catalog" id="start">
+<a class="skip" href="#main">К содержанию</a>
+<header class="site-header">
+<div class="site-mast">
+<div class="mast-info">
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
+<a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
+<div class="mast-phones">
+<a href="tel:+74957784559">+7 (495) 778-45-59</a>
+<a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<span>(мы в мессенджерах)</span>
+</div>
+<div class="mast-mail">Напишите нам:<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+</div>
+<button aria-haspopup="dialog" class="order-call" data-open="callback" type="button">Заказать звонок</button>
+<div class="mast-menu">
+<button aria-haspopup="dialog" aria-label="Открыть меню" class="browse" data-open="menu" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"></path></svg>Меню</button>
+<nav aria-label="Основное меню" class="site-nav">
+<div class="nav-unit nav-catalog selected"><a href="/shopsart-preview/catalog/">Каталог</a></div>
+<div class="nav-unit nav-group nav-planning">
+<button aria-controls="links-planning" aria-expanded="false" class="nav-toggle" type="button">Проектирование магазинов<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-planning"><a href="/shopsart-preview/dizajn-proekty-2/">Разработка дизайн-проекта</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Разработка дизайна интерьера</a></div>
+</div>
+<div class="nav-unit nav-design"><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a></div>
+<div class="nav-unit nav-projects"><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a></div>
+<div class="nav-unit nav-home"><a href="/shopsart-preview/homesart/">Мебель для дома</a></div>
+<div class="nav-unit nav-offer"><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция!</a></div>
+<div class="nav-unit nav-group nav-company">
+<button aria-controls="links-company" aria-expanded="false" class="nav-toggle" type="button">О компании<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-company"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div>
+</div>
+<div class="nav-unit nav-contacts"><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+</nav>
+<button aria-haspopup="dialog" aria-label="Поиск по сайту" class="site-search" data-open="find" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"></path></svg></button>
+</div>
+</div>
+</header>
+<main id="main"><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none">
+ <defs>
+  <filter id="sa-print-edges" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
+   <feConvolveMatrix order="3" kernelMatrix="0 -0.10 0 -0.10 1.40 -0.10 0 -0.10 0" divisor="1" edgeMode="duplicate" preserveAlpha="true"/>
+  </filter>
+ </defs>
+</svg>
+<section class="split-shell"><div class="wrap split-intro detail-intro"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/magaziny-podarki-to/">Магазины подарков</a></div><div class="eyebrow"><i></i>Коллекция</div><h1>Белый стиль</h1><p>Торговое оборудование для магазинов подарков коллекции БЕЛЫЙ СТИЛЬ</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/magaziny-podarki-to/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.415330"><img fetchpriority="high" src="/shopsart-photos/media/archive/fab1a9d2eb375cb57a.webp" alt="Белый стиль" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/fab1a9d2eb375cb57a.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption="БСТ 01. Торговый прилавок со стеклянным колпаком. Размер: 1100(h)х800х582мм. Корпус изготавливается из белого ЛДСП или глянцевого МДФ, декоративные элементы — из массива дуба. Стеклянный колпак выполнен из стекла 8 мм с УФ-склейкой, распашными дверками и замком. Замки и петли золотистые. Ножки регулируются по высоте, цоколь покрыт пластиком цвета золота."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/244140b1e24b38fc05.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption="БСТ 02. Угловой радиусный прилавок. Размер: 1100(h)х582х582мм. Корпус изготавливается из белого ЛДСП или глянцевого МДФ, декоративные элементы — из массива дуба. Радиусный колпак из стекла 8 мм собран УФ-склейкой и оснащён распашными дверками с замком. Замки и петли золотистые. Ножки регулируются по высоте, цоколь покрыт пластиком цвета золота."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/46a446e207623e0e66.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption="БСТ 03. Крайний витринный куб для кассовой линии. Размер: 1620(h)х582х582мм. Крайний модуль для линии прилавков оформлен декоративными колоннами. Высокий стеклянный колпак выполнен из стекла 8 мм с УФ-склейкой. Предусмотрены распашные дверки, замки и петли золотистого цвета. Основание — белый ЛДСП, ножки регулируются по высоте."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/7c1c35ae2c6ed2e2e4.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption="БСТ 04. Островной витринный куб с колоннами. Размер: 1620(h)х582х582мм. Островной модуль оформлен декоративными колоннами со всех сторон. Высокий стеклянный колпак выполнен из стекла 8 мм с УФ-склейкой. Предусмотрены распашные дверки, замки и петли золотистого цвета. Основание — белый ЛДСП, ножки регулируются по высоте."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/087f7b29fca8659444.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption="БСТ 05. Демонстрационный стол с выдвижными ящиками. Размер: 800(h)х1400х600мм. Стол показан со стороны продавца. В центральной части столешницы расположен стеклянный прилавок для демонстрации небольших подарков и украшений. Под столешницей и в боковых тумбах находятся выдвижные ящики с золотистыми ручками. Белые фасады оформлены декоративными рамками."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/cb6ff8713fb8f88b27.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 7" aria-pressed="false" data-select="6" data-photo-caption="БСТ 06. Стол со встроенной стеклянной витриной. Размер: 800(h)х1400х600мм. Стол показан со стороны покупателя. В центре столешницы расположен стеклянный прилавок для демонстрации небольших подарков и украшений. Со стороны продавца предусмотрены выдвижные ящики. Белая лицевая панель оформлена декоративными рамками, внизу выделены золотистые основания."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/d525c270843b3c9f9b.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 8" aria-pressed="false" data-select="7" data-photo-caption="БСТ 07. Калитка для прохода за линию прилавков. Размер: 1200(h)х600х582мм. Калитка из белого ЛДСП предназначена для прохода персонала за торговую линию. Предусмотрены распашная часть и откидная верхняя панель. Лицевая сторона оформлена прямоугольной декоративной рамкой в общей стилистике белых прилавков коллекции."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/710ba7d6a50f6faccd.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 9" aria-pressed="false" data-select="8" data-photo-caption="БСТ 08. Кассовый стол с двумя декоративными панелями. Размер: 1200(h)х1500х582мм. Кассовый стол выполнен из белого ЛДСП. Декоративные элементы из массива дуба окрашены в белый цвет. Лицевая сторона с двумя прямоугольными панелями обрамлена колоннами, над ней расположена высокая кассовая надстройка. Ножки регулируются по высоте, цоколь изготовлен из ЛДСП."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/d14de64200dad6a8ee.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 10" aria-pressed="false" data-select="9" data-photo-caption="БСТ 09. Компактный кассовый стол с декоративными колоннами. Размер: 1200(h)х1000х582мм. Кассовый стол выполнен из белого ЛДСП. Декоративные элементы из массива дуба окрашены в белый цвет. Компактная лицевая панель оформлена прямоугольной рамкой и боковыми колоннами, сверху установлена высокая кассовая надстройка. Ножки регулируются по высоте, цоколь изготовлен из ЛДСП."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/4307d79496d4d5deea.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 11" aria-pressed="false" data-select="10" data-photo-caption="БСТ 10. Кассовый стол с тремя декоративными панелями. Размер: 1200(h)х2200х582мм. Кассовый стол выполнен из белого ЛДСП. Декоративные элементы из массива дуба окрашены в белый цвет. Широкая лицевая часть разделена на три прямоугольные панели и обрамлена колоннами, сверху установлена высокая кассовая надстройка. Ножки регулируются по высоте, цоколь изготовлен из ЛДСП."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/5b8b7e8d16f3509e5f.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 12" aria-pressed="false" data-select="11" data-photo-caption="БСТ 11. Линия прилавков с высокими крайними витринами. Размер: 1100(h)х800х582мм. (одного низкого прилавка). Линия объединяет низкие прилавки и высокие крайние витрины. Корпуса выполнены из белого ЛДСП с декоративными элементами из массива дуба. Стеклянные колпаки — из стекла 8 мм с УФ-склейкой, распашными дверками, золотистыми замками и петлями. Ножки прилавков регулируются по высоте."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/6ad3155190b1ccb60f.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 13" aria-pressed="false" data-select="12" data-photo-caption="БСТ 12. Парные прилавки для подарков и украшений. Размер: 1100(h)х800х582мм. (одного прилавка). Два прилавка показаны в единой торговой линии. Корпуса выполнены из белого ЛДСП с декоративными элементами из массива дуба. Стеклянные колпаки — из стекла 8 мм с УФ-склейкой, распашными дверками, золотистыми замками и петлями. Ножки прилавков регулируются по высоте."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/bb5c38175defcd717a.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 14" aria-pressed="false" data-select="13" data-photo-caption="БСТ 13. Витрина с радиусными стёклами и боковыми секциями. Размер: 2200(h)х2200х400мм. Верхняя витрина сочетает прямую центральную часть и радиусные боковые секции. Стеклянные полки имеют толщину 8 мм, задние стенки обтянуты искусственной кожей. Предусмотрены распашные дверки с замками и золотистой фурнитурой, нижний накопитель с распашной дверкой. Цоколь — ЛДСП, ножки регулируемые. Белые колонны обрамляют витрину, верхнюю часть завершает широкий карниз."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/387ab5ea4aad1aaae3.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 15" aria-pressed="false" data-select="14" data-photo-caption="БСТ 14. Двойная витрина с боковой тумбой. Размер: 2000(h)х2200х360мм. (витрина); размер боковой тумбы уточняется. Двойная витрина выполнена из белого ЛДСП с декором из массива дуба. Стекло — 6 мм, распашные зеркальные дверки оклеены защитной плёнкой, замки и петли золотистые. По бокам стоят деревянные колонны, карниз выступает с четырёх сторон по 50 мм. Ножки регулируемые, цоколь — металлизированный пластик. Рядом показана боковая тумба."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/77e6008e3f40764b61.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 16" aria-pressed="false" data-select="15" data-photo-caption="БСТ 15. Внутренняя угловая витрина трапециевидной формы. Размер: 1600(h)х583х583мм. Витрина трапециевидной формы предназначена для внутреннего угла торговой линии. Корпус и полки изготовлены из ЛДСП. В экспозиционной части предусмотрены стеклянные распашные дверки с золотистыми замками и петлями. Нижняя часть закрыта фасадом с декоративной рамкой. Ножки регулируются по высоте."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/62f9fff385c4de3f98.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 17" aria-pressed="false" data-select="16" data-photo-caption="БСТ 16. Угловая радиусная витрина с гнутым стеклом. Размер: 2114(h)х300х300мм. Угловая витрина выполнена из белого ЛДСП с полками из ЛДСП и элементами из пластика. Радиусная экспозиционная часть закрыта гнутыми стеклянными распашными дверками. Замки и петли золотистые, ножки регулируются по высоте. Округлое гладкое основание продолжает линию экспозиции."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/d01208924c54a668f5.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 18" aria-pressed="false" data-select="17" data-photo-caption="БСТ 17. Радиусная угловая витрина с декоративными колоннами. Размер: 2114(h)х300х300мм. Белая витрина из ЛДСП дополнена карнизом и двумя декоративными колоннами с элементами из массива дуба. Полки изготовлены из ЛДСП, в отделке используется пластик. Гнутые стеклянные дверки открываются распашным способом. Замки и петли золотистые, ножки регулируются по высоте."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/40afa58ca666b8362f.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 19" aria-pressed="false" data-select="18" data-photo-caption="БСТ 18. Тумба с зеркалом и декоративной раскладкой. Размер: 857(h)х1000х250мм. (тумба); 1150(h)х1000мм. (зеркало). Тумба выполнена из белого ЛДСП с декоративной раскладкой из массива дуба. Над ней расположено прямоугольное зеркало в белом обрамлении с вертикальными декоративными элементами. Тумба имеет два фасада с рамочным оформлением; нижняя часть выделена золотистым цоколем."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/b92e9a78de1efd62ea.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 20" aria-pressed="false" data-select="19" data-photo-caption="БСТ 19. Низкая прямая витрина-шкаф. Размер: 1600(h)х590х300мм. Корпус и полки витрины изготовлены из ЛДСП белого и бежевого цветов. В экспозиционной части предусмотрена стеклянная распашная дверка с золотистыми замком и петлями. Под ней расположен закрытый нижний фасад с декоративной рамкой. Ножки регулируются по высоте. Цоколь имеет золотистую отделку."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/82443e736a06b12c79.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 21" aria-pressed="false" data-select="20" data-photo-caption="БСТ 20. Высокая витрина с карнизом и колоннами. Размер: 2114(h)х670х417мм. Корпус и полки витрины изготовлены из ЛДСП белого и бежевого цветов. Стеклянные распашные дверки снабжены золотистыми замками и петлями. Две колонны с элементами из массива дуба обрамляют витрину и поддерживают карниз. Ножки регулируются по высоте, цоколь отделан металлизированным пластиком."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/0bc27ffd1e0b2e3939.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 22" aria-pressed="false" data-select="21" data-photo-caption="БСТ 21. Классическая витрина с радиусными боковыми секциями. Размер: 2200(h)х2200х400мм. Центральная двойная витрина дополнена радиусными боковыми секциями и нижним накопителем с распашной дверкой. Экспозиционные дверки закрываются на замки, фурнитура золотистая. Стеклянные полки имеют толщину 8 мм, задние стенки обтянуты искусственной кожей. Цоколь изготовлен из ЛДСП, ножки регулируемые."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/ee1d547d589b53bc74.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 23" aria-pressed="false" data-select="22" data-photo-caption="БСТ 22. Витрина с радиусными секциями и накопителями. Размер: 2200(h)х2200х400мм. Центральная двойная витрина дополнена радиусными боковыми секциями и нижними накопителями с распашными дверками. Экспозиционные дверки закрываются на замки, фурнитура золотистая. Стеклянные полки имеют толщину 8 мм, задние стенки обтянуты искусственной кожей. Цоколь изготовлен из ЛДСП, ножки регулируемые."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/120b2b3f638dd58b9f.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 24" aria-pressed="false" data-select="23" data-photo-caption="БСТ 23. Композиция витрин с высокими боковыми шкафами. Размер: 1600(h)х590х300мм. или 2000(h)х590х300мм. (одного шкафа). Три шкафа образуют композицию с высокими боковыми и более низкой центральной секцией. Корпуса и полки изготовлены из ЛДСП белого и бежевого цветов. Стеклянные распашные дверки снабжены золотистыми замками и петлями. Ножки регулируются по высоте. Нижние фасады дополнены золотистыми цоколями."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/ad5dfa2134cfc1a372.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 25" aria-pressed="false" data-select="24" data-photo-caption="БСТ 24. Композиция витрин с высокими боковыми шкафами. Размер: 1600(h)х590х300мм. или 2000(h)х590х300мм. (одного шкафа). Три шкафа образуют композицию с высокими боковыми и более низкой центральной секцией. Корпуса и полки изготовлены из ЛДСП белого и бежевого цветов. Стеклянные распашные дверки снабжены золотистыми замками и петлями. Ножки регулируются по высоте. Нижние фасады и цоколи выполнены в белой отделке."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/be2a781e662343a03b.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 26" aria-pressed="false" data-select="25" data-photo-caption="БСТ 25. Композиция витрин с высоким центральным шкафом. Размер: 1600(h)х590х300мм. или 2000(h)х590х300мм. (одного шкафа). Три шкафа образуют композицию с высокой центральной и более низкими боковыми секциями. Корпуса и полки изготовлены из ЛДСП белого и бежевого цветов. Стеклянные распашные дверки снабжены золотистыми замками и петлями. Ножки регулируются по высоте. Нижние фасады дополнены золотистыми цоколями."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/3bd8b12216d1cdb138.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 27" aria-pressed="false" data-select="26" data-photo-caption="БСТ 26. Композиция витрин с высоким центральным шкафом. Размер: 1600(h)х590х300мм. или 2000(h)х590х300мм. (одного шкафа). Три шкафа образуют композицию с высокой центральной и более низкими боковыми секциями. Корпуса и полки изготовлены из ЛДСП белого и бежевого цветов. Стеклянные распашные дверки снабжены золотистыми замками и петлями. Ножки регулируются по высоте. Нижние фасады и цоколи выполнены в белой отделке."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/af951b8eb88d590dd6.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 28" aria-pressed="false" data-select="27" data-photo-caption="БСТ 27. Двойная витрина с колоннами и золотистым цоколем. Размер: 2000(h)х2200х360мм. Двойная витрина выполнена из белого ЛДСП с декоративными элементами из массива дуба. Стекло — 6 мм, распашные зеркальные дверки оклеены защитной плёнкой, замки и петли золотистые. По бокам расположены деревянные колонны, карниз выступает с трёх сторон по 50 мм. Ножки регулируемые, цоколь — металлизированный пластик."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/f00c96b16b04d4d7be.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 29" aria-pressed="false" data-select="28" data-photo-caption="БСТ 28. Двойная белая витрина с декоративными колоннами. Размер: 2000(h)х2200х360мм. Двойная витрина выполнена из белого ЛДСП с декоративными элементами из массива дуба. Стекло — 6 мм, распашные зеркальные дверки оклеены защитной плёнкой, замки и петли золотистые. По бокам расположены деревянные колонны, карниз выступает с трёх сторон по 50 мм. Ножки регулируемые. Цоколь имеет белую отделку."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/e9f90455382eb00b9f.webp" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 29</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (29)</button></div></div></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>Витрины для сувениров, прилавки для сувениров и другое оборудование для сувениров на основе коллекций торговой мебели, разработала и поставила компания “Искусство интерьеров”.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><h3>Торговая мебель для магазинов подарков коллекции БЕЛЫЙ СТИЛЬ</h3><p>В магазине подарков соседствуют фарфоровые фигурки, часы, посуда, сувениры и украшения. Коллекция торгового оборудования «БЕЛЫЙ СТИЛЬ» помогает собрать их экспозицию в светлом классическом оформлении. Белые корпуса, колонны, рамочные фасады и золотистые детали объединяют разные модели в один интерьер. В коллекции 28 позиций: прилавки, витринные кубы, столы, кассовые модули и шкафы. Рассмотрим, как подобрать их под ассортимент магазина подарков и сувениров и повседневную работу торгового зала.</p><h3>Ассортимент и оформление магазина подарков</h3><h3>Сначала определить, что и как будет показано</h3><p>Подбор оборудования стоит начать со списка товаров. Разделите ассортимент на крупные предметы, небольшие сувениры, подарочные наборы и изделия, которые продавец показывает лично. Запишите размеры самых высоких ваз, широких коробок и глубоких блюд. Учитывайте упаковку: подходящий для отдельной чашки участок полки может оказаться тесным для того же изделия в подарочной коробке. Такой перечень позволяет выбирать модели по их назначению, а затем объединять их по оформлению.</p><p>Небольшому ценному подарку можно выделить отдельное место, а серию посуды показать вместе. Сезонные наборы удобно собрать на самостоятельном участке. Решите, какой товар покупатель берёт сам, а какой выдаёт сотрудник: от этого зависят выбор открытой выкладки, положение дверец и подход продавца.</p><h3>Белая мебель в классическом интерьере</h3><p>В коллекции «БЕЛЫЙ СТИЛЬ» прямые линии сочетаются с колоннами, карнизами и декоративными рамками. В ряде моделей белый корпус дополнен золотистым цоколем и фурнитурой. Светлая поверхность не требует заполнять каждую полку: свободное пространство вокруг предмета помогает рассмотреть его силуэт. На таком фоне можно показывать цветной фарфор, прозрачное стекло, часы и небольшие подарочные композиции, сохраняя общую последовательность оформления.</p><p>Классическая торговая мебель подходит для подробного просмотра товара и личной консультации. На этапе подбора оцените доступ к запасу, уборку и место для упаковки: выразительный интерьер должен оставаться удобным в ежедневной работе.</p><h3>Прилавки и островные витрины для подарков</h3><h3>Прямой прилавок и поворот торговой линии</h3><p>Модель БСТ 01 — прямой торговый прилавок со стеклянным колпаком. В описании указан размер 1100(h)х800х582 мм. Корпус предусматривает исполнение из белого ЛДСП или глянцевого МДФ, декоративные элементы — из массива дуба. Стеклянный колпак выполнен из стекла 8 мм, предусмотрены распашные дверки и замок. Такая конструкция подходит для показа небольших предметов, которые покупатель рассматривает через стекло, а сотрудник достаёт для более подробного знакомства.</p><p>Для поворота линии предусмотрен угловой радиусный прилавок БСТ 02. При подборе вместе с прямыми модулями проверьте стыки и рабочую зону: продавцу нужно открывать дверцы, доставать предметы и переходить к соседним секциям. Плавный поворот оценивают вместе с подходом со стороны покупателя.</p><h3>Высокие кубы и небольшие самостоятельные экспозиции</h3><p>Витринные кубы БСТ 03 и БСТ 04 имеют высокий стеклянный колпак и разные варианты оформления основания. Крайний модуль помогает завершить линию прилавков, а островной куб оформлен колоннами со всех сторон. Для отдельной установки нужно оценить не только лицевой ракурс. Покупатель может подходить к острову с разных направлений, поэтому товар, дверцы и место обслуживания рассматривают на общем плане зала.</p><p>В кубе можно выделить часы, декоративную фигурку или подарочный набор. Размер экспозиции сопоставляют с внутренним пространством витрины. Внешний размер оборудования не равен полезному размеру колпака: часть пространства занимают основание и конструктивные детали. Внутренние размеры уточняют до заказа.</p><h3>Готовые линии и демонстрационные столы</h3><p>БСТ 11 показывает линию низких прилавков с высокими крайними витринами, а БСТ 12 — парные прилавки. Эти изображения помогают представить общую композицию. В подписи размер относится к одному низкому прилавку, поэтому его нельзя принимать за длину всей линии. Для проекта сначала определяют количество модулей, затем проверяют полный размер комплекта и его расположение относительно стен, входа и соседней мебели.</p><p>Демонстрационные столы БСТ 05 и БСТ 06 показаны с двух рабочих сторон. В центральной части столешницы находится стеклянный прилавок, со стороны продавца предусмотрены выдвижные ящики. Здесь можно рассматривать небольшие подарки и украшения, оставляя сотруднику доступ к рабочему наполнению. При размещении стола учитывайте выдвижение ящиков и место человека перед ними. Проход оценивают при открытом рабочем модуле, а не только по контуру закрытой мебели.</p><h3>Пристенные шкафы и витринные композиции</h3><h3>Разделить товар по высоте и масштабу</h3><p>Пристенная экспозиция позволяет собрать подарки в понятные товарные группы. Невысоким предметам нужны полки, на которых их не заслоняют соседние изделия; крупным вазам и высоким фигуркам — достаточное пространство по высоте. Для каждой группы подготовьте пример наполнения и проверьте его в выбранной модели. Если поставить мелкие сувениры слишком тесно, белый фон перестанет помогать восприятию: покупатель будет видеть сплошной ряд, а не отдельные вещи.</p><p>В коллекции есть низкая прямая витрина-шкаф БСТ 19 и высокая витрина БСТ 20. Модели различаются пропорциями и оформлением. Сопоставляйте их с высотой товаров и доступным участком стены, а не только с количеством полок на изображении. Верхние ярусы удобно использовать для экспозиции, которую сотрудник показывает по просьбе покупателя. Предметы, требующие частого доступа, лучше размещать с учётом роста и рабочих движений персонала.</p><h3>Радиусные секции и крупные композиции</h3><p>Витрина БСТ 13 объединяет прямую центральную часть и радиусные боковые секции. Для этой модели подтверждён размер 2200(h)х2200х400 мм. Такой же размер указан для БСТ 21 и БСТ 22; состав и устройство моделей нужно сравнивать по их отдельным описаниям. Боковые радиусные части помогают оформить завершение композиции, но выступы и открывание дверец всё равно необходимо учитывать на плане.</p><p>БСТ 14 представляет двойную витрину с боковой тумбой. В подписи приведён размер самой витрины, а размер боковой тумбы требует уточнения. Это существенная оговорка при выборе места: нельзя считать указанную ширину габаритом всего показанного комплекта. Аналогично у композиций БСТ 23–БСТ 26 размеры отдельных шкафов нужно отличать от полного размера ряда. До изготовления составляют спецификацию с количеством и расположением секций.</p><h3>Угловые модели и завершение ряда</h3><p>Внутренняя угловая витрина БСТ 15, радиусные угловые модели БСТ 16 и БСТ 17 позволяют рассмотреть разные решения для сопряжения участков экспозиции. При выборе важно понять, какой именно угол требуется оформить и с какой стороны сотрудник получает доступ к товару. На плане отметьте стены, плинтусы, колонны и другие выступы помещения. Изображение отдельной витрины не показывает все условия её будущей установки.</p><p>Двойные витрины БСТ 27 и БСТ 28 завершают перечень оборудования. Сравните исполнение цоколя и декора, а выбранную отделку запишите в спецификации: это поможет собрать отдельные модели в последовательный комплект.</p><h3>Кассовая зона и удобство обслуживания</h3><h3>Организовать покупку и упаковку подарка</h3><p>Кассовое место в магазине подарков часто выполняет несколько задач: расчёт, проверку комплекта, упаковку и передачу покупки. Для этого в коллекции представлены столы БСТ 08, БСТ 09 и БСТ 10 с разной шириной и декоративными панелями. Выбирайте их под фактическое рабочее оборудование. На плане нужно разместить кассу, терминал и необходимые принадлежности, оставив свободный участок для товара и упаковочных материалов.</p><p>Проверьте работу с самой крупной покупкой из обычного ассортимента. Коробка должна помещаться на рабочей поверхности, а сотруднику нужно место, чтобы повернуть её, уложить бумагу и передать пакет. Запас упаковки желательно учитывать одновременно с расстановкой мебели. Если искать ему место после установки оборудования, рабочая зона может оказаться загромождённой, хотя на первоначальном плане выглядела свободной.</p><h3>Предусмотреть проход для сотрудника</h3><p>Калитка БСТ 07 предназначена для прохода за линию прилавков. Для неё подтверждён размер 1200(h)х600х582 мм; предусмотрены распашная часть и откидная верхняя панель. Место калитки выбирают с учётом рабочего маршрута. Сотрудник должен иметь возможность выйти в зал, подойти к шкафам и вернуться к кассе. Открытая створка не должна создавать препятствие в том месте, где ожидают покупатели.</p><p>Проверьте маршрут обслуживания: достать предмет, показать его, передать на упаковку и оформить покупку. Для каждого действия понадобится пространство. Ширину прохода определяют по планировке и условиям помещения; назначать её по одной фотографии нельзя. Такая проверка помогает обнаружить тесные места до изготовления мебели.</p><h3>Свет, материалы и обновление экспозиции</h3><h3>Проверить освещение на реальных предметах</h3><p>Белые фасады и стеклянные поверхности требуют внимательного выбора света. Проверьте блики, видимость мелких деталей и светлых предметов на светлом фоне. Используйте реальные образцы: графин, глазурованную чашку, часы и матовую коробку. Они по-разному отражают свет, поэтому пустая витрина не заменяет проверку наполнения.</p><p>Не следует считать любую подсвеченную модель на изображении подтверждением одинаковой комплектации всех шкафов. Состав освещения, размещение оборудования и подвод питания согласовывают для выбранных позиций. При этом важно сохранить доступ к обслуживаемым элементам и продумать, где пройдут провода. В торговом зале технические решения должны поддерживать экспозицию и рабочий процесс, а не становиться заметными препятствиями для покупателя.</p><h3>Сохранить аккуратный вид мебели</h3><p>Материалы и устройство моделей различаются. В описаниях встречаются ЛДСП, глянцевый МДФ, декоративные элементы из массива дуба, стекло разной толщины и различные варианты отделки цоколя. При заказе фиксируйте исполнение каждой позиции отдельно. Возможность изготовления оборудования по индивидуальному проекту не означает, что любое изменение автоматически входит в показанную комплектацию: размеры, материалы и детали нужно согласовать в спецификации.</p><p>Для ухода используйте рекомендации к фактическим материалам и фурнитуре, предварительно уточнив совместимость чистящего средства с покрытием. При сезонном обновлении выкладки можно очистить пустые полки и проверить работу дверец, замков и ящиков. Обнаруженные рабочие замечания полезно устранять своевременно.</p><h3>Подготовка проекта и расчёта оборудования</h3><h3>Собрать исходные данные для вашего магазина</h3><p>Для расчёта подготовьте план с размерами, входом, окнами и выступами помещения, список товаров и примеры упаковки. Укажите модели БСТ и количество, отметьте вопросы по комплектации. Обозначьте кассу, запас упаковочных материалов и место для консультации. По этим данным можно обсуждать расстановку и состав мебели.</p><p>Сопоставьте позиции на плане в одном масштабе, проверив длину рядов, повороты и открывание створок. У составных моделей уточните, к какому элементу относится размер. Для установки вплотную между стенами или рядом с колонной нужен точный обмер. Окончательные размеры фиксируют в согласованном проекте.</p><h3>Собрать единый комплект БЕЛЫЙ СТИЛЬ</h3><p>Магазин не обязательно оснащать всеми моделями коллекции. Одному ассортименту нужна компактная линия, другому — протяжённая пристенная композиция. При подборе сохраняйте понятное разделение товаров и удобное место для консультации.</p><p>Компания «Искусство интерьеров» разрабатывает и изготавливает торговую мебель под задачи магазина. Чтобы заказать оборудование для подарочного магазина в светлой классике, подготовьте план и перечень моделей «БЕЛЫЙ СТИЛЬ». После проверки ассортимента, размеров и рабочих маршрутов можно согласовать состав комплекта и отделку. Так оформление будет связано с тем, как покупатель выбирает подарок, а сотрудник показывает товар и оформляет покупку.</p></div></details><details class="more-info"><summary>Описание фотографий и характеристики<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>БСТ 01. Торговый прилавок со стеклянным колпаком. Размер: 1100(h)х800х582мм. Корпус изготавливается из белого ЛДСП или глянцевого МДФ, декоративные элементы — из массива дуба. Стеклянный колпак выполнен из стекла 8 мм с УФ-склейкой, распашными дверками и замком. Замки и петли золотистые. Ножки регулируются по высоте, цоколь покрыт пластиком цвета золота.</p><p>БСТ 02. Угловой радиусный прилавок. Размер: 1100(h)х582х582мм. Корпус изготавливается из белого ЛДСП или глянцевого МДФ, декоративные элементы — из массива дуба. Радиусный колпак из стекла 8 мм собран УФ-склейкой и оснащён распашными дверками с замком. Замки и петли золотистые. Ножки регулируются по высоте, цоколь покрыт пластиком цвета золота.</p><p>БСТ 03. Крайний витринный куб для кассовой линии. Размер: 1620(h)х582х582мм. Крайний модуль для линии прилавков оформлен декоративными колоннами. Высокий стеклянный колпак выполнен из стекла 8 мм с УФ-склейкой. Предусмотрены распашные дверки, замки и петли золотистого цвета. Основание — белый ЛДСП, ножки регулируются по высоте.</p><p>БСТ 04. Островной витринный куб с колоннами. Размер: 1620(h)х582х582мм. Островной модуль оформлен декоративными колоннами со всех сторон. Высокий стеклянный колпак выполнен из стекла 8 мм с УФ-склейкой. Предусмотрены распашные дверки, замки и петли золотистого цвета. Основание — белый ЛДСП, ножки регулируются по высоте.</p><p>БСТ 05. Демонстрационный стол с выдвижными ящиками. Размер: 800(h)х1400х600мм. Стол показан со стороны продавца. В центральной части столешницы расположен стеклянный прилавок для демонстрации небольших подарков и украшений. Под столешницей и в боковых тумбах находятся выдвижные ящики с золотистыми ручками. Белые фасады оформлены декоративными рамками.</p><p>БСТ 06. Стол со встроенной стеклянной витриной. Размер: 800(h)х1400х600мм. Стол показан со стороны покупателя. В центре столешницы расположен стеклянный прилавок для демонстрации небольших подарков и украшений. Со стороны продавца предусмотрены выдвижные ящики. Белая лицевая панель оформлена декоративными рамками, внизу выделены золотистые основания.</p><p>БСТ 07. Калитка для прохода за линию прилавков. Размер: 1200(h)х600х582мм. Калитка из белого ЛДСП предназначена для прохода персонала за торговую линию. Предусмотрены распашная часть и откидная верхняя панель. Лицевая сторона оформлена прямоугольной декоративной рамкой в общей стилистике белых прилавков коллекции.</p><p>БСТ 08. Кассовый стол с двумя декоративными панелями. Размер: 1200(h)х1500х582мм. Кассовый стол выполнен из белого ЛДСП. Декоративные элементы из массива дуба окрашены в белый цвет. Лицевая сторона с двумя прямоугольными панелями обрамлена колоннами, над ней расположена высокая кассовая надстройка. Ножки регулируются по высоте, цоколь изготовлен из ЛДСП.</p><p>БСТ 09. Компактный кассовый стол с декоративными колоннами. Размер: 1200(h)х1000х582мм. Кассовый стол выполнен из белого ЛДСП. Декоративные элементы из массива дуба окрашены в белый цвет. Компактная лицевая панель оформлена прямоугольной рамкой и боковыми колоннами, сверху установлена высокая кассовая надстройка. Ножки регулируются по высоте, цоколь изготовлен из ЛДСП.</p><p>БСТ 10. Кассовый стол с тремя декоративными панелями. Размер: 1200(h)х2200х582мм. Кассовый стол выполнен из белого ЛДСП. Декоративные элементы из массива дуба окрашены в белый цвет. Широкая лицевая часть разделена на три прямоугольные панели и обрамлена колоннами, сверху установлена высокая кассовая надстройка. Ножки регулируются по высоте, цоколь изготовлен из ЛДСП.</p><p>БСТ 11. Линия прилавков с высокими крайними витринами. Размер: 1100(h)х800х582мм. (одного низкого прилавка). Линия объединяет низкие прилавки и высокие крайние витрины. Корпуса выполнены из белого ЛДСП с декоративными элементами из массива дуба. Стеклянные колпаки — из стекла 8 мм с УФ-склейкой, распашными дверками, золотистыми замками и петлями. Ножки прилавков регулируются по высоте.</p><p>БСТ 12. Парные прилавки для подарков и украшений. Размер: 1100(h)х800х582мм. (одного прилавка). Два прилавка показаны в единой торговой линии. Корпуса выполнены из белого ЛДСП с декоративными элементами из массива дуба. Стеклянные колпаки — из стекла 8 мм с УФ-склейкой, распашными дверками, золотистыми замками и петлями. Ножки прилавков регулируются по высоте.</p><p>БСТ 13. Витрина с радиусными стёклами и боковыми секциями. Размер: 2200(h)х2200х400мм. Верхняя витрина сочетает прямую центральную часть и радиусные боковые секции. Стеклянные полки имеют толщину 8 мм, задние стенки обтянуты искусственной кожей. Предусмотрены распашные дверки с замками и золотистой фурнитурой, нижний накопитель с распашной дверкой. Цоколь — ЛДСП, ножки регулируемые. Белые колонны обрамляют витрину, верхнюю часть завершает широкий карниз.</p><p>БСТ 14. Двойная витрина с боковой тумбой. Размер: 2000(h)х2200х360мм. (витрина); размер боковой тумбы уточняется. Двойная витрина выполнена из белого ЛДСП с декором из массива дуба. Стекло — 6 мм, распашные зеркальные дверки оклеены защитной плёнкой, замки и петли золотистые. По бокам стоят деревянные колонны, карниз выступает с четырёх сторон по 50 мм. Ножки регулируемые, цоколь — металлизированный пластик. Рядом показана боковая тумба.</p><p>БСТ 15. Внутренняя угловая витрина трапециевидной формы. Размер: 1600(h)х583х583мм. Витрина трапециевидной формы предназначена для внутреннего угла торговой линии. Корпус и полки изготовлены из ЛДСП. В экспозиционной части предусмотрены стеклянные распашные дверки с золотистыми замками и петлями. Нижняя часть закрыта фасадом с декоративной рамкой. Ножки регулируются по высоте.</p><p>БСТ 16. Угловая радиусная витрина с гнутым стеклом. Размер: 2114(h)х300х300мм. Угловая витрина выполнена из белого ЛДСП с полками из ЛДСП и элементами из пластика. Радиусная экспозиционная часть закрыта гнутыми стеклянными распашными дверками. Замки и петли золотистые, ножки регулируются по высоте. Округлое гладкое основание продолжает линию экспозиции.</p><p>БСТ 17. Радиусная угловая витрина с декоративными колоннами. Размер: 2114(h)х300х300мм. Белая витрина из ЛДСП дополнена карнизом и двумя декоративными колоннами с элементами из массива дуба. Полки изготовлены из ЛДСП, в отделке используется пластик. Гнутые стеклянные дверки открываются распашным способом. Замки и петли золотистые, ножки регулируются по высоте.</p><p>БСТ 18. Тумба с зеркалом и декоративной раскладкой. Размер: 857(h)х1000х250мм. (тумба); 1150(h)х1000мм. (зеркало). Тумба выполнена из белого ЛДСП с декоративной раскладкой из массива дуба. Над ней расположено прямоугольное зеркало в белом обрамлении с вертикальными декоративными элементами. Тумба имеет два фасада с рамочным оформлением; нижняя часть выделена золотистым цоколем.</p><p>БСТ 19. Низкая прямая витрина-шкаф. Размер: 1600(h)х590х300мм. Корпус и полки витрины изготовлены из ЛДСП белого и бежевого цветов. В экспозиционной части предусмотрена стеклянная распашная дверка с золотистыми замком и петлями. Под ней расположен закрытый нижний фасад с декоративной рамкой. Ножки регулируются по высоте. Цоколь имеет золотистую отделку.</p><p>БСТ 20. Высокая витрина с карнизом и колоннами. Размер: 2114(h)х670х417мм. Корпус и полки витрины изготовлены из ЛДСП белого и бежевого цветов. Стеклянные распашные дверки снабжены золотистыми замками и петлями. Две колонны с элементами из массива дуба обрамляют витрину и поддерживают карниз. Ножки регулируются по высоте, цоколь отделан металлизированным пластиком.</p><p>БСТ 21. Классическая витрина с радиусными боковыми секциями. Размер: 2200(h)х2200х400мм. Центральная двойная витрина дополнена радиусными боковыми секциями и нижним накопителем с распашной дверкой. Экспозиционные дверки закрываются на замки, фурнитура золотистая. Стеклянные полки имеют толщину 8 мм, задние стенки обтянуты искусственной кожей. Цоколь изготовлен из ЛДСП, ножки регулируемые.</p><p>БСТ 22. Витрина с радиусными секциями и накопителями. Размер: 2200(h)х2200х400мм. Центральная двойная витрина дополнена радиусными боковыми секциями и нижними накопителями с распашными дверками. Экспозиционные дверки закрываются на замки, фурнитура золотистая. Стеклянные полки имеют толщину 8 мм, задние стенки обтянуты искусственной кожей. Цоколь изготовлен из ЛДСП, ножки регулируемые.</p><p>БСТ 23. Композиция витрин с высокими боковыми шкафами. Размер: 1600(h)х590х300мм. или 2000(h)х590х300мм. (одного шкафа). Три шкафа образуют композицию с высокими боковыми и более низкой центральной секцией. Корпуса и полки изготовлены из ЛДСП белого и бежевого цветов. Стеклянные распашные дверки снабжены золотистыми замками и петлями. Ножки регулируются по высоте. Нижние фасады дополнены золотистыми цоколями.</p><p>БСТ 24. Композиция витрин с высокими боковыми шкафами. Размер: 1600(h)х590х300мм. или 2000(h)х590х300мм. (одного шкафа). Три шкафа образуют композицию с высокими боковыми и более низкой центральной секцией. Корпуса и полки изготовлены из ЛДСП белого и бежевого цветов. Стеклянные распашные дверки снабжены золотистыми замками и петлями. Ножки регулируются по высоте. Нижние фасады и цоколи выполнены в белой отделке.</p><p>БСТ 25. Композиция витрин с высоким центральным шкафом. Размер: 1600(h)х590х300мм. или 2000(h)х590х300мм. (одного шкафа). Три шкафа образуют композицию с высокой центральной и более низкими боковыми секциями. Корпуса и полки изготовлены из ЛДСП белого и бежевого цветов. Стеклянные распашные дверки снабжены золотистыми замками и петлями. Ножки регулируются по высоте. Нижние фасады дополнены золотистыми цоколями.</p><p>БСТ 26. Композиция витрин с высоким центральным шкафом. Размер: 1600(h)х590х300мм. или 2000(h)х590х300мм. (одного шкафа). Три шкафа образуют композицию с высокой центральной и более низкими боковыми секциями. Корпуса и полки изготовлены из ЛДСП белого и бежевого цветов. Стеклянные распашные дверки снабжены золотистыми замками и петлями. Ножки регулируются по высоте. Нижние фасады и цоколи выполнены в белой отделке.</p><p>БСТ 27. Двойная витрина с колоннами и золотистым цоколем. Размер: 2000(h)х2200х360мм. Двойная витрина выполнена из белого ЛДСП с декоративными элементами из массива дуба. Стекло — 6 мм, распашные зеркальные дверки оклеены защитной плёнкой, замки и петли золотистые. По бокам расположены деревянные колонны, карниз выступает с трёх сторон по 50 мм. Ножки регулируемые, цоколь — металлизированный пластик.</p><p>БСТ 28. Двойная белая витрина с декоративными колоннами. Размер: 2000(h)х2200х360мм. Двойная витрина выполнена из белого ЛДСП с декоративными элементами из массива дуба. Стекло — 6 мм, распашные зеркальные дверки оклеены защитной плёнкой, замки и петли золотистые. По бокам расположены деревянные колонны, карниз выступает с трёх сторон по 50 мм. Ножки регулируемые. Цоколь имеет белую отделку.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/magaziny-podarki-to/">На страницу торгового оборудования для магазинов подарков <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/vizualizacii-magazinov-podarkov/">На страницу дизайна интерьера магазинов подарков <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-podarkov/">На страницу фотографий магазинов подарков <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-podarkov-podarki-dlya-vas-kollekciya-belyj-stil/">Дизайн интерьера магазина подарков «Подарки для вас» на основе коллекции торгового оборудования «БЕЛЫЙ СТИЛЬ» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-podarkov-v-tc-yunimoll-kollekciya-belyj-stil/">Фотографии торгового оборудования в открытом островном магазине подарков и сувениров в ТЦ “Юнимолл”, Новорижское шоссе, на основе коллекции “БЕЛЫЙ СТИЛЬ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-podarkov-v-gostinice-radisson-slavyanskaya-kollekciya-belyj-stil/">Фотографии торгового оборудования в открытом магазине подарков и сувениров в гостинице “Radisson Slavyanskaya”, г. Москва, пл. Европы, д. 2, на основе коллекции “БЕЛЫЙ СТИЛЬ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<footer id="contacts"><div class="wrap">
+<div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
+<div class="bottom">
+<div><a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a><a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+<div><span>Московская область, пос. Нагорное,<br/>ул. Полковника Романова, 11</span><span>Пн–пт, 10:00–18:00</span><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Как добраться <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></div>
+<div><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/garantijnoe-obsluzhivanie/">Гарантия</a><a href="/shopsart-preview/homesart/">Мебель для дома <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/predlozhenie-sotrudnichestva/">Сотрудничество</a><a href="/shopsart-preview/otkrytie-roznichnoj-seti-magazinov/">Открытие розничной сети</a></div></div>
+<div class="end"><span>Искусство интерьеров · Концепция главной страницы</span><a href="#start">Наверх ↑</a></div></div>
+</footer>
+<dialog aria-labelledby="search-title" id="find"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="search-title">Поиск по сайту</h2><label for="q">Магазин, оборудование или коллекция</label><input aria-controls="results" autocomplete="off" autofocus="" enterkeyhint="search" id="q" maxlength="120" placeholder="Например, стеллажи для обуви" type="search"/><p aria-atomic="true" aria-live="polite" id="count"></p><div id="results"></div><button class="txt" hidden="" id="more">Показать ещё <svg aria-hidden="true" class="i i-down" focusable="false" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></button></dialog>
+<dialog aria-labelledby="all-title" id="catalog-all"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2 id="all-title">Все направления</h2><div class="all directory-list"><section><h3>Оборудование для магазинов</h3><a class="small-link" href="/shopsart-preview/detskie-magaziny-2/">Для детских магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">Для магазинов одежды<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-obuvi/">Для магазинов обуви<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/yuvelirnyj-magaziny/">Для ювелирных магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-sumok/">Для магазинов сумок<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/magaziny-podarki-to/">Для магазинов подарков<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki/">Для магазинов косметики<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-bizhuterii/">Для магазинов бижутерии<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-oruzhiya-i-rybalki/">Для магазинов оружия и рыбалки<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-v-magaziny-posudy/">Для магазинов посуды и постельного белья<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-cvetov/">Для магазинов цветов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-knizhnyx-magazinov-kollekcii-knigolyub/">Для магазинов книг<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-vina-kollekcii-bordo/">Для магазинов вина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovye-stellazhi/">Стеллажи торговые металлические<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kassovye-stoly-resepshn-dlya-magazinov-i-ofisov/">Кассовые столы и стойки ресепшн<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/steklyannye-vitriny/">Стеклянные витрины для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Мебель для бизнеса</h3><a class="small-link" href="/shopsart-preview/mebel-dlya-kafe-barov-restoranov-kollekcii-loft/">Для кафе, баров, ресторанов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-salonov-krasoty-parikmaxerskix-barbershopov/">Для салонов красоты, барбершопов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-avtosalonov-avtotovarov-avtozapchastej/">Для автосалонов, автотоваров<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-ofisov/">Мебель для офисов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/resepshny-dlya-ofisa/">Ресепшн для офиса<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-garderobnyx/">Мебель для гардеробных<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-muzeev/">Мебель для музеев<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Торговые системы</h3><a class="small-link" href="/shopsart-preview/vertikalnye-perforirovannye-sistemy/">Вертикальные перфорированные торговые системы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/zerkala-dlya-magazinov/">Зеркала для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/pufiki-banketki-divany-dlya-magazinov/">Пуфики, банкетки, диваны для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Свет и оформление</h3><a class="small-link" href="/shopsart-preview/osveshhenie-dlya-magazinov/">Освещение для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kartiny-dlya-interera/">Картины для интерьера<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/reklamnoe-oformlenie-magazinov/">Рекламное оформление магазина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/manekeny-torsy/">Торговые манекены, торсы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Материалы для мебели</h3><a class="small-link" href="/shopsart-preview/cvetovaya-gamma-panelej-ldsp-dlya-proizvodstva-torgovogo-oborudovaniya/">Цветовая гамма панелей ЛДСП<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/vysokoglyancevye-paneli-mdf-dlya-proizvodstva-torgovogo-oborudovaniya/">Высокоглянцевые панели МДФ<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/elementy-iz-naturalnogo-dereva-dlya-proizvodstva-torgovogo-oborudovaniya/">Элементы из массива дерева<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/metallizirovannyj-plastik-dlya-otdelki-torgovogo-oborudovaniya/">Металлизированный пластик<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section></div></dialog>
+<dialog aria-label="Меню" id="menu"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2>Меню</h2><button aria-label="Поиск по сайту" class="find-link" data-open="find"><svg aria-hidden="true" class="i i-search" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 1 1 17 0"></path></svg>Поиск по сайту</button><div class="menulinks"><a href="/shopsart-preview/">Главная</a><a href="/shopsart-preview/catalog/">Каталог</a><a href="/shopsart-preview/dizajn-proekty-2/">Проектирование магазинов</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн интерьера</a><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a><a href="/shopsart-preview/homesart/">Мебель для дома</a><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция! Бесплатная расстановка в 3D</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+<details class="other-links"><summary>Услуги и компания <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M5 9l7 7 7-7"></path></svg></summary><div class="menulinks"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div></details>
+<div class="menucontacts"><span>ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</span>
+<a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></dialog>
+<template id="result-icon"><svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></template><dialog aria-labelledby="callback-title" id="callback">
+<button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="callback-title">Заказать звонок</h2>
+<form id="callback-form">
+<label for="callback-name">Ваше имя</label>
+<input autocomplete="name" autofocus="" id="callback-name" maxlength="80" required="" type="text"/>
+<label for="callback-phone">Ваш телефон</label>
+<input autocomplete="tel" id="callback-phone" maxlength="32" placeholder="+7 (___) ___-__-__" required="" type="tel"/>
+<label class="callback-consent"><input required="" type="checkbox"/>
+<span>Соглашаюсь на обработку персональных данных в соответствии с <a href="/shopsart-preview/politika-konfidencialnosti/">политикой конфиденциальности</a>.</span>
+</label>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Отправьте его в почтовой программе, чтобы заказать звонок.</p>
+</form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a>
+</dialog>
+<dialog aria-labelledby="qt" id="quote"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<div class="eyebrow"><i></i>Искусство интерьеров</div><h2 id="qt">Расчёт проекта</h2>
+<p id="quote-note">Опишите задачу. Если есть план с размерами, приложите его к письму в почтовой программе.</p>
+<form id="request"><label for="kind">Что нужно рассчитать</label><select id="kind"><option>Оборудование для магазина</option><option>Бесплатная 3D-расстановка</option><option>Дизайн-проект</option><option>Отдельная мебель</option><option>Мебель для дома</option></select>
+<label for="brief">Расскажите о задаче</label><textarea id="brief" maxlength="850" placeholder="Город, размеры помещения и ваши пожелания" rows="3"></textarea>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Проверьте текст и отправьте его из почтовой программы.</p></form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a></dialog>
+<template id="font-license">Copyright 2021 The Onest Project Authors (https://github.com/simpals/onest)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+</template>
+<template id="search-source"><script id="data" src="/shopsart-preview/shared/search.js"></script></template><script src="/shopsart-preview/shared/sections.js"></script>
+</body></html>

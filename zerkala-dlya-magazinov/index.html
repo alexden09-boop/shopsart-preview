@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+
+<html lang="ru"><head>
+<link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/183e1517573419a7.woff2" rel="preload" type="font/woff2"/><link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/cac2255f51dd84da.woff2" rel="preload" type="font/woff2"/><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="no-referrer" name="referrer"/><meta content="noindex,nofollow,noarchive" name="robots"/>
+<title>Зеркала для магазинов — Искусство интерьеров</title>
+<link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
+
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
+(()=>{
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const key='shopsart.section';
+ let next=null,timer=0,guard=0,fromDialog=null;
+ const stop=()=>{
+  clearTimeout(timer);clearTimeout(guard);
+  next=null;
+  if(fromDialog?.open)fromDialog.close();
+  fromDialog=null;
+  root.classList.remove('section-leaving','section-entering','section-full');
+ };
+ // Включаем вход до первого кадра только для ссылки из этой же вкладки.
+ try{
+  const memo=JSON.parse(sessionStorage.getItem(key));
+  sessionStorage.removeItem(key);
+  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
+  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
+     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
+   root.classList.toggle('section-full',!!memo.full);
+   root.classList.add('section-entering');
+   guard=setTimeout(stop,950);
+  }
+ }catch{}
+ document.addEventListener('animationend',e=>{
+  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
+ });
+ function go(){
+  if(!next)return;
+  const url=next;
+  next=null;
+  try{
+   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
+    time:Date.now(),full:root.classList.contains('section-full')}));
+  }catch{}
+  // При отмене перехода в самом браузере страница должна остаться доступной.
+  guard=setTimeout(stop,800);
+  location.assign(url.href);
+ }
+ function choose(e){
+  const a=e.target.closest?.('a[href]');
+  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
+     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
+     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
+     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
+  stop();
+  next=new URL(a.href);
+  e.preventDefault();
+  fromDialog=a.closest('dialog[open]');
+  if(fromDialog)e.stopPropagation();
+  const bar=document.querySelector('.site-header');
+  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
+  root.classList.add('section-leaving');
+  timer=setTimeout(go,128);
+ }
+ // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
+ document.addEventListener('click',e=>{
+  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
+ },true);
+ window.addEventListener('click',choose);
+ window.addEventListener('pagehide',stop);
+ window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
+ window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
+ window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
+ reduced.addEventListener?.('change',()=>{if(next)go();stop()});
+})();
+
+// The browser still navigates immediately. On arrival the native compositor
+// animates just the two photo frames, never a frozen copy of the full document.
+(()=>{
+ if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
+    !CSS.supports('view-transition-name: sa-selected-shot'))return;
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const selector='a.piece:is([data-project],[data-photo-link])';
+ const key='shopsart.photo.v1';
+ let picked=null,release=null;
+ function matches(a){
+  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
+    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
+ }
+ // If storage is unavailable, the existing project link fallback remains active.
+ try{sessionStorage.getItem(key)}catch{return}
+ window.shopsartNativePhoto={matches};
+ window.addEventListener('click',e=>{
+  const a=e.target.closest?.(selector);
+  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
+   !e.altKey&&!reduced.matches?a:null;
+ });
+ const cards=()=>Array.from(document.querySelectorAll(selector));
+ const detail=()=>document.querySelector('main .detail-main');
+ const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
+ function read(){
+  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
+  return Array.isArray(state.pairs)?state:{pairs:[]};
+ }
+ function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
+ function capture(box){
+  const img=box?.querySelector('img');
+  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
+  const r=box.getBoundingClientRect();
+  if(!visible(r))return;
+  const rect=img.getBoundingClientRect();
+  const css=getComputedStyle(img);
+  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
+   position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
+   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
+ }
+ function swap(event){
+  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
+  if(!to||!from?.key||reduced.matches)return;
+  const state=read();
+  let pair,back=false,box;
+  if(a.navigationType==='traverse'){
+   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
+   // and the same project visited from two different cards in a single tab.
+   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
+   if(!pair)return;
+   back=to.key===pair.list;
+   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
+  }else if(picked&&picked.href===to.url&&matches(picked)){
+   const index=cards().indexOf(picked);
+   if(index<0)return;
+   pair={list:from.key,index,url:to.url,src:location.href,
+         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
+         query:document.querySelector('#list-query')?.value||''};
+   box=picked.querySelector('.sketch');
+  }else return;
+  if(to.url&&to.url!==(back?pair.src:pair.url))return;
+  const frame=capture(box);
+  if(!frame)return;
+  state.next={pair,back,time:Date.now(),frame};
+  save(state);
+ }
+ function restore(pair){
+  const input=document.querySelector('#list-query');
+  const buttons=Array.from(document.querySelectorAll('.filters button'));
+  if(pair.query&&input)input.value=pair.query;
+  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
+  if(pair.query||pair.filter)window.applyList?.();
+  const link=cards()[pair.index];
+  if(link?.href===pair.url)return link.querySelector('.sketch');
+ }
+ function fly({frame,back},box){
+  const img=box?.querySelector('img');
+  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
+     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
+  const controller=new AbortController(),signal=controller.signal;
+  const ghost=document.createElement('span'),copy=new Image();
+  let vt;
+  function clear(){
+   if(signal.aborted)return;
+   controller.abort();
+   clearTimeout(deadline);
+   ghost.remove();
+   box.removeAttribute('data-sa-shot');
+   box.removeAttribute('data-sa-waiting');
+   delete root.dataset.saTravel;
+   release=null;
+  }
+  release=()=>{vt?.skipTransition();clear()};
+  const deadline=setTimeout(release,160);
+  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
+   window.addEventListener(name,release,{signal,passive:true,capture:true});
+  }
+  // Mobile Chromium also fires resize while committing its initial viewport.
+  const width=innerWidth,height=innerHeight;
+  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
+  window.addEventListener('resize',resized,{signal,passive:true});
+  reduced.addEventListener('change',release,{signal});
+  ghost.className='sa-photo-source';
+  ghost.setAttribute('aria-hidden','true');
+  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
+  copy.alt='';
+  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
+   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
+  copy.style.scale=String(frame.zoom);
+  copy.src=frame.src;
+  ghost.append(copy);
+  // Avoid late flights and empty snapshots on a slow connection. While decoding
+  // both images the real page keeps its normal loading and focus behaviour.
+  Promise.all([img.decode(),copy.decode()]).then(()=>{
+   if(signal.aborted)return;
+   requestAnimationFrame(()=>{
+    if(signal.aborted)return;
+    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
+    clearTimeout(deadline);
+    root.dataset.saTravel=back?'back':'open';
+    box.setAttribute('data-sa-waiting','');
+    ghost.setAttribute('data-sa-shot','');
+    document.body.append(ghost);
+    try{
+     vt=document.startViewTransition(()=>{
+      if(signal.aborted)return;
+      ghost.remove();
+      box.removeAttribute('data-sa-waiting');
+      box.setAttribute('data-sa-shot','');
+     });
+     vt.ready.catch(clear);
+     vt.finished.then(clear,clear);
+    }catch{clear()}
+   });
+  },clear);
+ }
+ function reveal(){
+  const state=read(),next=state.next;
+  if(!next)return;
+  delete state.next;
+  save(state);
+  const {pair,back,time}=next;
+  const entry=navigation.currentEntry;
+  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
+     navigation.activation?.navigationType==='reload'||!entry?.key)return;
+  const origin=navigation.activation?.from?.key;
+  if(origin&&origin!==(back?pair.detail:pair.list))return;
+  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
+  if(!back){
+   pair.detail=entry.key;
+   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
+   save(state);
+  }
+  fly(next,back?restore(pair):detail());
+ }
+ const arrive=()=>{try{reveal()}catch{release?.()}};
+ window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
+ window.addEventListener('pagehide',()=>{picked=null;release?.()});
+ window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
+ document.addEventListener('DOMContentLoaded',arrive,{once:true});
+})();
+
+</script><script>
+/* Allow an offline copy to lose a high-resolution asset without losing the picture. */
+document.addEventListener('error',function(e){
+ const img=e.target;
+ if(img instanceof HTMLImageElement && img.hasAttribute('data-hd') && img.hasAttribute('srcset') && !img.naturalWidth){
+  img.removeAttribute('srcset');
+ }
+},true);
+</script>
+</head><body class="inner inner-catalog" id="start">
+<a class="skip" href="#main">К содержанию</a>
+<header class="site-header">
+<div class="site-mast">
+<div class="mast-info">
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
+<a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
+<div class="mast-phones">
+<a href="tel:+74957784559">+7 (495) 778-45-59</a>
+<a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<span>(мы в мессенджерах)</span>
+</div>
+<div class="mast-mail">Напишите нам:<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+</div>
+<button aria-haspopup="dialog" class="order-call" data-open="callback" type="button">Заказать звонок</button>
+<div class="mast-menu">
+<button aria-haspopup="dialog" aria-label="Открыть меню" class="browse" data-open="menu" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"></path></svg>Меню</button>
+<nav aria-label="Основное меню" class="site-nav">
+<div class="nav-unit nav-catalog selected"><a href="/shopsart-preview/catalog/">Каталог</a></div>
+<div class="nav-unit nav-group nav-planning">
+<button aria-controls="links-planning" aria-expanded="false" class="nav-toggle" type="button">Проектирование магазинов<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-planning"><a href="/shopsart-preview/dizajn-proekty-2/">Разработка дизайн-проекта</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Разработка дизайна интерьера</a></div>
+</div>
+<div class="nav-unit nav-design"><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a></div>
+<div class="nav-unit nav-projects"><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a></div>
+<div class="nav-unit nav-home"><a href="/shopsart-preview/homesart/">Мебель для дома</a></div>
+<div class="nav-unit nav-offer"><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция!</a></div>
+<div class="nav-unit nav-group nav-company">
+<button aria-controls="links-company" aria-expanded="false" class="nav-toggle" type="button">О компании<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-company"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div>
+</div>
+<div class="nav-unit nav-contacts"><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+</nav>
+<button aria-haspopup="dialog" aria-label="Поиск по сайту" class="site-search" data-open="find" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"></path></svg></button>
+</div>
+</div>
+</header>
+<main id="main"><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none">
+ <defs>
+  <filter id="sa-print-edges" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
+   <feConvolveMatrix order="3" kernelMatrix="0 -0.10 0 -0.10 1.40 -0.10 0 -0.10 0" divisor="1" edgeMode="duplicate" preserveAlpha="true"/>
+  </filter>
+ </defs>
+</svg>
+<section class="split-shell"><div class="wrap split-intro">
+ <div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a> <b>/</b> <a href="/shopsart-preview/catalog/">Каталог</a></div><h1>Зеркала для магазинов</h1><p>Зеркала необходимы при оснащении торгового зала магазина и примерочных в них, салона красоты, свадебного салона, ресторана или бара, везде необходимы зеркала.</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="#selection">Смотреть варианты <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div>
+ <span class="sketch opening" style="--mobile-frame:1.473098"><img fetchpriority="high" src="/shopsart-preview/media/cat/42c9afcdffb69682.jpg" alt="Дизайн интерьера с зеркалами. Дизайн 06." data-photo-view="print"></span></div></section><div id="selection" class="wrap collection catalog-groups"><div class="catalog-tools"><div class="project-search"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"/></svg><input type="search" id="list-query" placeholder="Поиск по разделу" aria-label="Поиск по разделу"></div>
+        <details class="catalog-filter"><summary aria-label="Выбрать раздел" title="Выбрать раздел"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0"/></svg></summary>
+          <div class="filters" role="group" aria-label="Разделы каталога"><button type="button" aria-pressed="true" data-filter="">Все разделы</button><button type="button" data-filter="Зеркала" aria-pressed="false">Зеркала<span>31</span></button><button type="button" data-filter="Интерьеры" aria-pressed="false">Дизайн интерьера<span>21</span></button></div>
+        </details></div>
+      <section class="catalog-band" aria-labelledby="catalog-heading-1" data-section="Зеркала">
+          <div class="sec-head"><h2 id="catalog-heading-1">Зеркала</h2></div>
+          <div class="samples products"><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/3cc68d435e6ee2ea.jpg" alt="001. Зеркало “Мариачи” настенное, в серой раме. Высота: 2000мм. Ширина: 800мм. Зеркало “Мариачи”, настенное в широкой серой раме с каретной стяжкой." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало «Мариачи» настенное, в серой раме</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 001 · 2000 × 800 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/8b6d1dfa63fe0088.jpg" alt="002. Зеркало “Мариачи” настенное, в красной раме. Высота: 2000мм. Ширина: 800мм. Зеркало “Мариачи”, настенное в широкой красной раме с каретной стяжкой." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало «Мариачи» настенное, в красной раме</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 002 · 2000 × 800 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/036118dfcab4362d.jpg" alt="003. Зеркало “Мариачи” напольное, в бежевой раме. Высота: 2000мм. Ширина: 800мм. Зеркало “Мариачи”, напольное в широкой раме бежевого цвета с каретной стяжкой." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало «Мариачи» напольное, в бежевой раме</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 003 · 2000 × 800 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/2864cb60ef3b27f5.jpg" alt="004. Зеркало “Мариачи” напольное, в белой раме. Высота: 2000мм. Ширина: 800мм. Зеркало “Мариачи”, напольное в широкой раме белого цвета с каретной стяжкой." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало «Мариачи» напольное, в белой раме</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 004 · 2000 × 800 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/7f982ff4422777de.jpg" alt="005. Зеркало “Мариачи” напольное с золотой короной. Высота: 2000мм. Ширина: 800мм. Зеркало “Мариачи” напольное, в широкой раме бежевого цвета с каретной стяжкой. В верхней части рамы устанавливается золотая корона." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало «Мариачи» напольное с золотой короной</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 005 · 2000 × 800 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/7a947a48856bb892.jpg" alt="006. Зеркало “Мариачи” настенное с серебряной короной. Высота: 2000мм. Ширина: 800мм. Зеркало “Мариачи” настенное, в широкой раме бежевого цвета. Рама обтягивается каретной стяжкой. В верхней части рамы монтируется серебряная корона." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало «Мариачи» настенное с серебряной короной</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 006 · 2000 × 800 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/6e108f7ac961400e.jpg" alt="007. Зеркало “Мариачи” с опорой на пол. Высота: 2000мм. Ширина: 800мм. Зеркало “Мариачи” с опорой на пол, в белой стеганой раме." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало «Мариачи» с опорой на пол</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 007 · 2000 × 800 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/059da46a892ca869.jpg" alt="008. Зеркало “Мариачи” настенное, малое. Высота: 1000мм. Ширина: 800мм. Зеркало “Мариачи” настенное, малое в раме с каретной стяжкой." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало «Мариачи» настенное, малое</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 008 · 1000 × 800 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/3b8c2cb3758992c4.jpg" alt="009. Зеркало “Ферари” в серебряной раме. Высота: 2000мм. Ширина: 950мм. Зеркало “Ферари”, универсальное в жесткой широкой раме из полиуретана. Рама покрыта серебряной эмалью." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало «Ферари» в серебряной раме</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 009 · 2000 × 950 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/0a9f99b1dbcd777e.jpg" alt="010. Зеркало “Ферари” в золотой раме. Высота: 2000мм. Ширина: 950мм. Зеркало “Ферари” в резной золотой раме из полиуретана. Рама покрыта разными оттенками золота." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало «Ферари» в золотой раме</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 010 · 2000 × 950 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/b0ef73f1c546419e.jpg" alt="011. Зеркало “Ферари” в золотой, широкой раме. Высота: 2000мм. Ширина: 950мм. Зеркало “Ферари” в золотой, широкой раме из полиуретана, с резным крупный рисунком. Рама покрыта эмалью." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало «Ферари» в золотой, широкой раме</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 011 · 2000 × 950 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/11f8e2edf4175531.jpg" alt="012. Зеркало “Леопольда” в овальной раме. Высота: 1650мм. Ширина: 650мм. Зеркало “Леопольда”, напольное в овальной, фигурной, резной раме из композитного материала. Рама окрашена Итальянской эмалью, патинирована серебром." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало «Леопольда» в овальной раме</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 012 · 1650 × 650 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/914e59d5ebe73db9.jpg" alt="013. Зеркало “Леопольда” в декоративной раме. Высота: 1650мм. Ширина: 650мм. Зеркало “Леопольда” в овальной, декоративной раме с классическим рисунком. Рама цветом “Слоновая кость” патинированная золотом." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало «Леопольда» в декоративной раме</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 013 · 1650 × 650 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/ab07f021f14e7e0d.jpg" alt="014. Зеркало “Леопольда” в черной раме. Высота: 1650мм. Ширина: 650мм. Зеркало “Леопольда” в овальной, черной, глянцевой раме с серебряной отделкой." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало «Леопольда» в черной раме</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 014 · 1650 × 650 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/3e7996c806798298.jpg" alt="015. Зеркало “Лофт” в раме. Высота: 2200мм. Ширина: 950мм. Напольное зеркало “Лофт” в прямоугольной раме. Возможна установка на стену. Выполнено из ЛДСП." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало «Лофт» в раме</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 015 · 2200 × 950 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/51016b46c2a861d2.jpg" alt="016. Зеркало “Лофт” с подсветкой. Высота: 2200мм. Ширина: 950мм. Напольное зеркало “Лофт” в прямоугольной раме с подсветкой. Возможна установка на стену. Выполнено из ЛДСП со встроенной светодиодной подсветкой." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало «Лофт» с подсветкой</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 016 · 2200 × 950 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/78522d79bb1646c2.jpg" alt="017. Зеркало “Лофт” в широкой раме. Высота: 2200мм. Ширина: 1250мм. Большое зеркало “Лофт” в широкой раме для примерочных и салонов красоты. Выполнено из ЛДСП." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало «Лофт» в широкой раме</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 017 · 2200 × 1250 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/5ecebc1ac6927abc.jpg" alt="018. Зеркало “Вилла”, настенное. Высота: 850мм. Ширина: 1000мм. Настенное зеркало “Вилла” в фигурной раме из композитного материала. Рама окрашена эмалью цветом “Слоновая кость”." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало «Вилла», настенное</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 018 · 850 × 1000 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/3603cc696149c27e.jpg" alt="019. Зеркало “Стефани”, круглое. Высота: 950мм. Ширина: 950мм. Настенное зеркало “Стефани” в золотой, круглой, фигурной раме." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало «Стефани», круглое</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 019 · 950 × 950 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/688f65f048d78b13.jpg" alt="020. Зеркало “Ферари” в горизонтальной, золотой раме. Высота: 800мм. Ширина: 1000мм. Горизонтальное, настенное зеркало “Ферари” в ажурной, золотой раме из полиуретана." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало «Ферари» в горизонтальной, золотой раме</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 020 · 800 × 1000 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/5e4d605179dfc565.jpg" alt="021. Зеркало “Ферари” в горизонтальной, серебристой раме. Высота: 800мм. Ширина: 1000мм. Горизонтальное, настенное зеркало “Ферари” в широкой, серебристой раме." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало «Ферари» в горизонтальной, серебристой раме</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 021 · 800 × 1000 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/6abb571f0bcc8b21.jpg" alt="022. Зеркало “Ферари” в горизонтальной, черной раме. Высота: 800мм. Ширина: 1000мм. Горизонтальное, настенное зеркало “Ферари” в черной, глянцевой, резной раме." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало «Ферари» в горизонтальной, черной раме</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 022 · 800 × 1000 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/6459cdd47805f878.jpg" alt="023. Зеркало напольное, на ножках, белое. Высота: 1645мм. Ширина: 706мм. Глубина: 334мм. Зеркало напольное, на ножках, в металлической раме окрашенной в белый глянцевый цвет. Данное зеркало имеет возможность наклона." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало напольное, на ножках, белое</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 023 · 1645 × 706 × 334 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/22abecf711482411.jpg" alt="024. Зеркало напольное, на ножках, черное. Высота: 1645мм. Ширина: 706мм. Глубина: 334мм. Зеркало напольное, на ножках, в металлической раме окрашенной в черный глянцевый цвет. Данное зеркало имеет возможность наклона." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало напольное, на ножках, черное</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 024 · 1645 × 706 × 334 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/5e1fc2af48c3a86f.jpg" alt="025. Зеркало напольное, на опоре, белое. Высота: 1650мм. Ширина: 500мм. Глубина: 390мм. Зеркало напольное, на опоре, в металлической раме окрашенной в белый цвет." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало напольное, на опоре, белое</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 025 · 1650 × 500 × 390 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/68ac430e63b6cc82.jpg" alt="026. Зеркало напольное, на опоре, хром. Высота: 1650мм. Ширина: 500мм. Глубина: 390мм. Зеркало напольное, на опоре, в металлической хромированной раме." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало напольное, на опоре, хром</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 026 · 1650 × 500 × 390 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/6217a22f4c8997fa.jpg" alt="027. Зеркало напольное, на опоре, черное. Высота: 1650мм. Ширина: 500мм. Глубина: 390мм. Зеркало напольное, на опоре, в металлической раме окрашенной в черный цвет. Стиль “Лофт”." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало напольное, на опоре, черное</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 027 · 1650 × 500 × 390 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/e5afad6168d8772c.jpg" alt="028. Зеркало настенное, белое. Высота: 1605мм. Ширина: 570мм. Зеркало настенное, в металлической раме окрашенной в белый глянцевый цвет." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало настенное, белое</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 028 · 1605 × 570 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/0e51c0611b742764.jpg" alt="029. Зеркало настенное, хром. Высота: 1605мм. Ширина: 570мм. Зеркало настенное, в металлической хромированной раме." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало настенное, хром</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 029 · 1605 × 570 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/f0b6684ce83a88bb.jpg" alt="030. Зеркало “Лофт” настенное, черное. Высота: 1650мм. Ширина: 600мм. Зеркало настенное, в металлической раме окрашенной в черный глянцевый цвет. Навесное зеркало в стиле “Лофт”." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало «Лофт» настенное, черное</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 030 · 1650 × 600 мм</p>
+  </article><article class="sample" data-group="Зеркала">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.525046"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/1ee2ac4a3863b89f.jpg" alt="031. Зеркало настенное в широкой раме, хром. Высота: 1650мм. Ширина: 600мм. Зеркало настенное, в металлической широкой хромированной раме." data-photo-view="print"></span><span class="sample-caption"><strong>Зеркало настенное в широкой раме, хром</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Модель 031 · 1650 × 600 мм</p>
+  </article></div></section><section class="catalog-band" aria-labelledby="catalog-heading-2" data-section="Интерьеры">
+          <div class="sec-head"><h2 id="catalog-heading-2">Дизайн интерьера</h2></div>
+          <div class="samples products"><article class="sample" data-group="Интерьеры">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.473098"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/3336e93aae61ba5d.jpg" alt="Дизайн интерьера с зеркалами. Дизайн 01." data-photo-view="print"></span><span class="sample-caption"><strong>Интерьер № 01</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Зеркала</p>
+  </article><article class="sample" data-group="Интерьеры">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.473098"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/563fd4a6af9c002c.jpg" alt="Дизайн интерьера с зеркалами. Дизайн 02." data-photo-view="print"></span><span class="sample-caption"><strong>Интерьер № 02</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Зеркала</p>
+  </article><article class="sample" data-group="Интерьеры">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.473098"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/205e19077987624b.jpg" alt="Дизайн интерьера с зеркалами. Дизайн 03." data-photo-view="print"></span><span class="sample-caption"><strong>Интерьер № 03</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Зеркала</p>
+  </article><article class="sample" data-group="Интерьеры">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.473098"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/0c7a4710010dc7bb.jpg" alt="Дизайн интерьера с зеркалами. Дизайн 04." data-photo-view="print"></span><span class="sample-caption"><strong>Интерьер № 04</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Зеркала</p>
+  </article><article class="sample" data-group="Интерьеры">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.473098"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/46a2ad19a49be35f.jpg" alt="Дизайн интерьера с зеркалами. Дизайн 05." data-photo-view="print"></span><span class="sample-caption"><strong>Интерьер № 05</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Зеркала</p>
+  </article><article class="sample" data-group="Интерьеры">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.473098"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/42c9afcdffb69682.jpg" alt="Дизайн интерьера с зеркалами. Дизайн 06." data-photo-view="print"></span><span class="sample-caption"><strong>Интерьер № 06</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Зеркала</p>
+  </article><article class="sample" data-group="Интерьеры">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.473098"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/8e6f3470156d08a1.jpg" alt="Дизайн интерьера с зеркалами. Дизайн 07." data-photo-view="print"></span><span class="sample-caption"><strong>Интерьер № 07</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Зеркала</p>
+  </article><article class="sample" data-group="Интерьеры">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.473098"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/b1c258dcacaccab9.jpg" alt="Дизайн интерьера с зеркалами. Дизайн 08." data-photo-view="print"></span><span class="sample-caption"><strong>Интерьер № 08</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Зеркала</p>
+  </article><article class="sample" data-group="Интерьеры">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.473098"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/97651edb93aafbfb.jpg" alt="Дизайн интерьера с зеркалами. Дизайн 09." data-photo-view="print"></span><span class="sample-caption"><strong>Интерьер № 09</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Зеркала</p>
+  </article><article class="sample" data-group="Интерьеры">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.473098"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/d8fd1d7ccc049662.jpg" alt="Дизайн интерьера с зеркалами. Дизайн 10." data-photo-view="print"></span><span class="sample-caption"><strong>Интерьер № 10</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Зеркала</p>
+  </article><article class="sample" data-group="Интерьеры">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.473098"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/f8d061aded5deb2d.jpg" alt="Дизайн интерьера с зеркалами. Дизайн 11." data-photo-view="print"></span><span class="sample-caption"><strong>Интерьер № 11</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Зеркала</p>
+  </article><article class="sample" data-group="Интерьеры">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.473098"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/4b2f518aa0ebd5e4.jpg" alt="Дизайн интерьера с зеркалами. Дизайн 12." data-photo-view="print"></span><span class="sample-caption"><strong>Интерьер № 12</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Зеркала</p>
+  </article><article class="sample" data-group="Интерьеры">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.473098"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/f0fe63d50449036e.jpg" alt="Дизайн интерьера с зеркалами. Дизайн 13." data-photo-view="print"></span><span class="sample-caption"><strong>Интерьер № 13</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Зеркала</p>
+  </article><article class="sample" data-group="Интерьеры">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.473098"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/8e7d6cfd2b3ec796.jpg" alt="Дизайн интерьера с зеркалами. Дизайн 14." data-photo-view="print"></span><span class="sample-caption"><strong>Интерьер № 14</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Зеркала</p>
+  </article><article class="sample" data-group="Интерьеры">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.473098"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/b2fb5ea6e00a1feb.jpg" alt="Дизайн интерьера с зеркалами. Дизайн 15." data-photo-view="print"></span><span class="sample-caption"><strong>Интерьер № 15</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Зеркала</p>
+  </article><article class="sample" data-group="Интерьеры">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.473098"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/75def08ef3f92547.jpg" alt="Дизайн интерьера с зеркалами. Дизайн 16." data-photo-view="print"></span><span class="sample-caption"><strong>Интерьер № 16</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Зеркала</p>
+  </article><article class="sample" data-group="Интерьеры">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.473098"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/121860f498ad0984.jpg" alt="Дизайн интерьера с зеркалами. Дизайн 17." data-photo-view="print"></span><span class="sample-caption"><strong>Интерьер № 17</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Зеркала</p>
+  </article><article class="sample" data-group="Интерьеры">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.473098"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/a983383a5931cd95.jpg" alt="Дизайн интерьера с зеркалами. Дизайн 18." data-photo-view="print"></span><span class="sample-caption"><strong>Интерьер № 18</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Зеркала</p>
+  </article><article class="sample" data-group="Интерьеры">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.473098"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/f5fa33a071e1d5b7.jpg" alt="Дизайн интерьера с зеркалами. Дизайн 19." data-photo-view="print"></span><span class="sample-caption"><strong>Интерьер № 19</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Зеркала</p>
+  </article><article class="sample" data-group="Интерьеры">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.473098"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/85887f2dc2650cab.jpg" alt="Дизайн интерьера с зеркалами. Дизайн 20." data-photo-view="print"></span><span class="sample-caption"><strong>Интерьер № 20</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Зеркала</p>
+  </article><article class="sample" data-group="Интерьеры">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.473098"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/8752d9a026c6a61d.jpg" alt="Дизайн интерьера с зеркалами. Дизайн 21." data-photo-view="print"></span><span class="sample-caption"><strong>Интерьер № 21</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Зеркала</p>
+  </article></div></section><div hidden class="no-projects"><p>По вашему запросу ничего не найдено.</p><button class="under" data-reset>Сбросить фильтры</button></div></div><div class="wrap next-links"><a class="txt" href="/shopsart-preview/catalog/">Каталог <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="txt" href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Расстановка оборудования в 3D — бесплатно <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="txt" href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>Зеркала необходимы при оснащении торгового зала магазина и примерочных в них, салона красоты, свадебного салона, ресторана или бара, везде необходимы зеркала.</p><p>Зеркала бывают разные и устанавливаются в разные места, в зависимости от помещения которое мы оформляем.</p><p>В магазине одежды детской или взрослой, в модном бутике, в примерочной и возле нее – везде необходимо зеркало, для того, чтобы, покупатель смог рассмотреть себя и оценить достойно новый наряд. Увидев себя в отражении зеркала, обрамлённого красивой рамой, клиент наверняка захочет унести с собой понравившуюся одежду и воспоминание о своем отражении в красивом зеркале.</p><p>Зеркала нужны и для магазинов обуви, магазинов бижутерии, ювелирных магазинов. Любое украшение нужно примерить, а без зеркал тут не обойтись.</p><p>Зеркала для салонов красоты и парикмахерских нужны как нигде. В местах где создают красоту всегда хочется видеть необычное, большое зеркало в роскошной раме.</p><p>Зеркала для баров и ресторанов используются возле гардероба, в уборных и в залах. Считается, что отражение стола в зеркале приносит большую прибыль, т.к. пища на столе визуально увеличивается вдвое.</p><p>Зеркала в красивых рамах должны окружать нас везде, и конечно в каждом доме или квартире должно быть такое зеркало.</p><h3>Зеркала напольные и настенные для магазинов</h3><p>Без чего невозможно представить магазин одежды? Ну, конечно же, без зеркала! Лишь увидев свое отражение и оставшись довольным новым образом, покупатель решает приобрести ту или иную модель одежды. Для придания презентабельности интерьеру магазина рекомендуется развесить на стенах торгового зала зеркала в рамах.</p><p>Однако обеспечение условий для примерки одежды – не единственная функция данного предмета. Зеркала для магазинов выполняют еще одну важную роль. Они значительно улучшают обзор товаров в торговом зале. Предприниматели понимают это и стараются разместить как минимум несколько больших зеркал в магазине, если площадь помещения позволяет это.</p><p>Покупатели же охотно смотрятся в них, любуясь своим отражением в обновках. Именно зеркало помогает увидеть, как на фигуре сидит то или иное изделие спереди и сбоку. Стоит отметить, что люди смотрятся в него не только при примерке одежды. Многие женщины не обходятся без зеркала при выборе обуви и даже сумочки. Им важно увидеть, как смотрится каблук и не излишне ли громоздка и великовата сумочка на фоне всего образа. Одним словом, зеркала для магазинов купить предпринимателю не просто желательно. Это необходимо.</p><h3>Как разместить зеркала в магазине</h3><p>Грамотная расстановка зеркал играет немаловажную роль в создании притягательной атмосферы в торговом зале. Благодаря отражению их поверхностей возникает визуальная иллюзия расширения пространства в помещении. При расстановке зеркал следует учитывать схему освещения в магазине. Почему это важно? Когда свет поставлен правильно, отражение в зеркале бывает более четким и не искаженным.</p><p>Современные покупатели ценят эстетику в торговом интерьере. Однако в приоритете для них – комфорт. Поэтому важно, чтобы зеркала не мешали передвижению покупателей по территории торгового зала, но в то же время были установлены в удобных для них местах. Лучше использовать для оснащения магазина одежды зеркала разных размеров. К счастью, на отечественном рынке они представлены в большом разнообразии.</p><h3>Рекомендации по выбору зеркал</h3><p>Современные производители довольно щедры на предложения. Сегодня предприниматели могут заказать по индивидуальным размерам зеркало в багете или без него. Чаще всего при выборе этого вида торгового оборудования учитывается площадь помещения. Чем просторнее магазин – тем больше зеркал можно в нем установить.</p><p>Следует отметить, что в заведениях, реализующих одежду, это оснащение необходимо как в торговом зале, так и внутри примерочных. Также его нередко размещают вблизи стоек с аксессуарами. К примеру, если женщина хочет подобрать бижутерию или головной убор к новому платью, то зеркало ей понадобится там же, где представлены данные товары.</p><p>Стоит отметить, что это оборудование необходимо не только в магазине одежды. Так, зеркало для салона красоты требуется как целевой аудитории заведения, так и персоналу (стилистам, визажистам и т.д.). Данный предмет является важным инструментом, необходимым для правильного оказания бьюти-услуг. Очень эффектно будет смотреться дизайнерское зеркало. Его можно заказать по эксклюзивному проекту в компании «Искусство интерьеров». Мы производим разнотипное торговое оборудование.</p><p>Зеркала могут быть настенными или напольными ростовыми. Модели небольших размеров могут использоваться для примерки обуви, украшений, головных уборов. Нельзя не установить зеркало в примерочную, ведь в первую очередь покупатель хочет оценить себя в обновке, находясь в полном уединении.</p><p>Рамы, которые украшают оборудование данного типа, могут быть изготовлены из разных материалов. В частности, они бывают металлическими, пластмассовыми, деревянными, пластиковыми. Можно установить в заведении торговые зеркала без рам. В любом случае при выборе данного оснащения следует ориентироваться на общий стиль интерьера магазина и особенности реализуемых товаров. К примеру, в салоне мужской деловой одежды будет уместным зеркало в деревянной раме. Оно подчеркнет презентабельность и солидность классических костюмов, представленных на продажу. Зеркало в магазин одежды для детей может быть по краям украшено изображениями, иллюстрирующими мотивы из сказок или мультфильмов.</p><p>Маленькие модники и модницы с удовольствием будут красоваться перед ним. Выбирая зеркало для торгового центра, лучше отдать предпочтение конструкциям больших размеров. Для магазина молодежной одежды подойдет оборудование в современном стиле. Если у зеркала и будут рамки, то желательно, чтобы они были яркими. Можно и вовсе использовать конструкции без рам. Зеркало для ресторана лучше заказать по эксклюзивному дизайну, нежели покупать готовое изделие. В этом случае интерьер заведения будет смотреться более необычно и привлекательно.</p><h3>Почему стоит заказать зеркало у нас</h3><p>Если вы ищете качественное оснащение по приемлемым ценам, то вам следует обратиться в нашу компанию. Мы предлагаем разнообразное оборудование. В частности, у нас можно заказать зеркало в магазин обуви или одежды, а также в другие коммерческие заведения. Стильный дизайн производимых нами изделий поможет придать индивидуальность вашему торговому объекту и сделать его интерьер более привлекательным. Компания предлагает изготовление зеркал по индивидуальным размерам. Мы производим износостойкие долговечные конструкции. Для изготовления зеркал используется прочное стекло. Конструкции просты в монтаже, за ними легко ухаживать.</p><p>Пока ваши конкуренты спешат оборудовать торговые точки классическими зеркалами, вы можете заказать для оснащения своего заведения дизайнерское изделие, которое придаст изюминку интерьеру и привлечет внимание покупателей к магазину.</p><p>Наше торговое оборудование отличается практичностью и высокими прочностными свойствами. Заказчиков также порадуют цены на нашу продукцию.</p><p>Компания предлагает услуги по изготовлению следующих видов зеркал:</p><ul><li>настенные (в раме и без нее);</li><li>напольные;</li><li>обзорные;</li><li>зеркала для обувных магазинов.</li></ul><p>Данное оборудование по желанию заказчика обрамляется пластиковыми, металлическими или деревянными рамами. Зеркала могут оснащаться колесиками. Мы производим это оборудование в разных формах:</p><ul><li>прямоугольной;</li><li>закругленной;</li><li>квадратной</li></ul><p>и др. Если конструкцию заказывают для магазина обуви, то по желанию клиента компания дополнительно оборудует ее удобным сиденьем для примерки.</p><p>Благодаря нашим обзорным зеркалам у продавцов будет возможность следить одновременно за несколькими зонами в торговом зале, при этом не приближаясь к данным участкам. Установить такие конструкции уместно как на стенах, так и колонах и нишах.</p><p>Оформить заказ несложно. Вы можете связаться с менеджерами компании, используя контактные телефоны или адрес электронной почты. Эти данные указаны на сайте. Если у вас возникнут вопросы относительно нашей продукции, специалисты готовы ответить на них. Наша компания предлагает не только качественное оборудование по доступным ценам, но также удобные способы оплаты. По желанию заказчика осуществляется доставка оснащения по адресу торгового объекта.</p></div></details><details class="more-info"><summary>Описание фотографий и характеристики<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>001. Зеркало “Мариачи” настенное, в серой раме. Высота: 2000мм. Ширина: 800мм. Зеркало “Мариачи”, настенное в широкой серой раме с каретной стяжкой.</p><p>002. Зеркало “Мариачи” настенное, в красной раме. Высота: 2000мм. Ширина: 800мм. Зеркало “Мариачи”, настенное в широкой красной раме с каретной стяжкой.</p><p>003. Зеркало “Мариачи” напольное, в бежевой раме. Высота: 2000мм. Ширина: 800мм. Зеркало “Мариачи”, напольное в широкой раме бежевого цвета с каретной стяжкой.</p><p>004. Зеркало “Мариачи” напольное, в белой раме. Высота: 2000мм. Ширина: 800мм. Зеркало “Мариачи”, напольное в широкой раме белого цвета с каретной стяжкой.</p><p>005. Зеркало “Мариачи” напольное с золотой короной. Высота: 2000мм. Ширина: 800мм. Зеркало “Мариачи” напольное, в широкой раме бежевого цвета с каретной стяжкой. В верхней части рамы устанавливается золотая корона.</p><p>006. Зеркало “Мариачи” настенное с серебряной короной. Высота: 2000мм. Ширина: 800мм. Зеркало “Мариачи” настенное, в широкой раме бежевого цвета. Рама обтягивается каретной стяжкой. В верхней части рамы монтируется серебряная корона.</p><p>007. Зеркало “Мариачи” с опорой на пол. Высота: 2000мм. Ширина: 800мм. Зеркало “Мариачи” с опорой на пол, в белой стеганой раме.</p><p>008. Зеркало “Мариачи” настенное, малое. Высота: 1000мм. Ширина: 800мм. Зеркало “Мариачи” настенное, малое в раме с каретной стяжкой.</p><p>009. Зеркало “Ферари” в серебряной раме. Высота: 2000мм. Ширина: 950мм. Зеркало “Ферари”, универсальное в жесткой широкой раме из полиуретана. Рама покрыта серебряной эмалью.</p><p>010. Зеркало “Ферари” в золотой раме. Высота: 2000мм. Ширина: 950мм. Зеркало “Ферари” в резной золотой раме из полиуретана. Рама покрыта разными оттенками золота.</p><p>011. Зеркало “Ферари” в золотой, широкой раме. Высота: 2000мм. Ширина: 950мм. Зеркало “Ферари” в золотой, широкой раме из полиуретана, с резным крупный рисунком. Рама покрыта эмалью.</p><p>012. Зеркало “Леопольда” в овальной раме. Высота: 1650мм. Ширина: 650мм. Зеркало “Леопольда”, напольное в овальной, фигурной, резной раме из композитного материала. Рама окрашена Итальянской эмалью, патинирована серебром.</p><p>013. Зеркало “Леопольда” в декоративной раме. Высота: 1650мм. Ширина: 650мм. Зеркало “Леопольда” в овальной, декоративной раме с классическим рисунком. Рама цветом “Слоновая кость” патинированная золотом.</p><p>014. Зеркало “Леопольда” в черной раме. Высота: 1650мм. Ширина: 650мм. Зеркало “Леопольда” в овальной, черной, глянцевой раме с серебряной отделкой.</p><p>015. Зеркало “Лофт” в раме. Высота: 2200мм. Ширина: 950мм. Напольное зеркало “Лофт” в прямоугольной раме. Возможна установка на стену. Выполнено из ЛДСП.</p><p>016. Зеркало “Лофт” с подсветкой. Высота: 2200мм. Ширина: 950мм. Напольное зеркало “Лофт” в прямоугольной раме с подсветкой. Возможна установка на стену. Выполнено из ЛДСП со встроенной светодиодной подсветкой.</p><p>017. Зеркало “Лофт” в широкой раме. Высота: 2200мм. Ширина: 1250мм. Большое зеркало “Лофт” в широкой раме для примерочных и салонов красоты. Выполнено из ЛДСП.</p><p>018. Зеркало “Вилла”, настенное. Высота: 850мм. Ширина: 1000мм. Настенное зеркало “Вилла” в фигурной раме из композитного материала. Рама окрашена эмалью цветом “Слоновая кость”.</p><p>019. Зеркало “Стефани”, круглое. Высота: 950мм. Ширина: 950мм. Настенное зеркало “Стефани” в золотой, круглой, фигурной раме.</p><p>020. Зеркало “Ферари” в горизонтальной, золотой раме. Высота: 800мм. Ширина: 1000мм. Горизонтальное, настенное зеркало “Ферари” в ажурной, золотой раме из полиуретана.</p><p>021. Зеркало “Ферари” в горизонтальной, серебристой раме. Высота: 800мм. Ширина: 1000мм. Горизонтальное, настенное зеркало “Ферари” в широкой, серебристой раме.</p><p>022. Зеркало “Ферари” в горизонтальной, черной раме. Высота: 800мм. Ширина: 1000мм. Горизонтальное, настенное зеркало “Ферари” в черной, глянцевой, резной раме.</p><p>023. Зеркало напольное, на ножках, белое. Высота: 1645мм. Ширина: 706мм. Глубина: 334мм. Зеркало напольное, на ножках, в металлической раме окрашенной в белый глянцевый цвет. Данное зеркало имеет возможность наклона.</p><p>024. Зеркало напольное, на ножках, черное. Высота: 1645мм. Ширина: 706мм. Глубина: 334мм. Зеркало напольное, на ножках, в металлической раме окрашенной в черный глянцевый цвет. Данное зеркало имеет возможность наклона.</p><p>025. Зеркало напольное, на опоре, белое. Высота: 1650мм. Ширина: 500мм. Глубина: 390мм. Зеркало напольное, на опоре, в металлической раме окрашенной в белый цвет.</p><p>026. Зеркало напольное, на опоре, хром. Высота: 1650мм. Ширина: 500мм. Глубина: 390мм. Зеркало напольное, на опоре, в металлической хромированной раме.</p><p>027. Зеркало напольное, на опоре, черное. Высота: 1650мм. Ширина: 500мм. Глубина: 390мм. Зеркало напольное, на опоре, в металлической раме окрашенной в черный цвет. Стиль “Лофт”.</p><p>028. Зеркало настенное, белое. Высота: 1605мм. Ширина: 570мм. Зеркало настенное, в металлической раме окрашенной в белый глянцевый цвет.</p><p>029. Зеркало настенное, хром. Высота: 1605мм. Ширина: 570мм. Зеркало настенное, в металлической хромированной раме.</p><p>030. Зеркало “Лофт” настенное, черное. Высота: 1650мм. Ширина: 600мм. Зеркало настенное, в металлической раме окрашенной в черный глянцевый цвет. Навесное зеркало в стиле “Лофт”.</p><p>031. Зеркало настенное в широкой раме, хром. Высота: 1650мм. Ширина: 600мм. Зеркало настенное, в металлической широкой хромированной раме.</p><h3>Дизайн интерьера с зеркалами</h3><p>Дизайн интерьера с зеркалами. Дизайн 01.</p><p>Дизайн интерьера с зеркалами. Дизайн 02.</p><p>Дизайн интерьера с зеркалами. Дизайн 03.</p><p>Дизайн интерьера с зеркалами. Дизайн 04.</p><p>Дизайн интерьера с зеркалами. Дизайн 05.</p><p>Дизайн интерьера с зеркалами. Дизайн 06.</p><p>Дизайн интерьера с зеркалами. Дизайн 07.</p><p>Дизайн интерьера с зеркалами. Дизайн 08.</p><p>Дизайн интерьера с зеркалами. Дизайн 09.</p><p>Дизайн интерьера с зеркалами. Дизайн 10.</p><p>Дизайн интерьера с зеркалами. Дизайн 11.</p><p>Дизайн интерьера с зеркалами. Дизайн 12.</p><p>Дизайн интерьера с зеркалами. Дизайн 13.</p><p>Дизайн интерьера с зеркалами. Дизайн 14.</p><p>Дизайн интерьера с зеркалами. Дизайн 15.</p><p>Дизайн интерьера с зеркалами. Дизайн 16.</p><p>Дизайн интерьера с зеркалами. Дизайн 17.</p><p>Дизайн интерьера с зеркалами. Дизайн 18.</p><p>Дизайн интерьера с зеркалами. Дизайн 19.</p><p>Дизайн интерьера с зеркалами. Дизайн 20.</p><p>Дизайн интерьера с зеркалами. Дизайн 21.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details></div></main>
+<footer id="contacts"><div class="wrap">
+<div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
+<div class="bottom">
+<div><a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a><a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+<div><span>Московская область, пос. Нагорное,<br/>ул. Полковника Романова, 11</span><span>Пн–пт, 10:00–18:00</span><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Как добраться <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></div>
+<div><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/garantijnoe-obsluzhivanie/">Гарантия</a><a href="/shopsart-preview/homesart/">Мебель для дома <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/predlozhenie-sotrudnichestva/">Сотрудничество</a><a href="/shopsart-preview/otkrytie-roznichnoj-seti-magazinov/">Открытие розничной сети</a></div></div>
+<div class="end"><span>Искусство интерьеров · Концепция главной страницы</span><a href="#start">Наверх ↑</a></div></div>
+</footer>
+<dialog aria-labelledby="search-title" id="find"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="search-title">Поиск по сайту</h2><label for="q">Магазин, оборудование или коллекция</label><input aria-controls="results" autocomplete="off" autofocus="" enterkeyhint="search" id="q" maxlength="120" placeholder="Например, стеллажи для обуви" type="search"/><p aria-atomic="true" aria-live="polite" id="count"></p><div id="results"></div><button class="txt" hidden="" id="more">Показать ещё <svg aria-hidden="true" class="i i-down" focusable="false" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></button></dialog>
+<dialog aria-labelledby="all-title" id="catalog-all"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2 id="all-title">Все направления</h2><div class="all directory-list"><section><h3>Оборудование для магазинов</h3><a class="small-link" href="/shopsart-preview/detskie-magaziny-2/">Для детских магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">Для магазинов одежды<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-obuvi/">Для магазинов обуви<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/yuvelirnyj-magaziny/">Для ювелирных магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-sumok/">Для магазинов сумок<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/magaziny-podarki-to/">Для магазинов подарков<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki/">Для магазинов косметики<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-bizhuterii/">Для магазинов бижутерии<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-oruzhiya-i-rybalki/">Для магазинов оружия и рыбалки<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-v-magaziny-posudy/">Для магазинов посуды и постельного белья<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-cvetov/">Для магазинов цветов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-knizhnyx-magazinov-kollekcii-knigolyub/">Для магазинов книг<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-vina-kollekcii-bordo/">Для магазинов вина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovye-stellazhi/">Стеллажи торговые металлические<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kassovye-stoly-resepshn-dlya-magazinov-i-ofisov/">Кассовые столы и стойки ресепшн<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/steklyannye-vitriny/">Стеклянные витрины для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Мебель для бизнеса</h3><a class="small-link" href="/shopsart-preview/mebel-dlya-kafe-barov-restoranov-kollekcii-loft/">Для кафе, баров, ресторанов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-salonov-krasoty-parikmaxerskix-barbershopov/">Для салонов красоты, барбершопов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-avtosalonov-avtotovarov-avtozapchastej/">Для автосалонов, автотоваров<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-ofisov/">Мебель для офисов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/resepshny-dlya-ofisa/">Ресепшн для офиса<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-garderobnyx/">Мебель для гардеробных<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-muzeev/">Мебель для музеев<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Торговые системы</h3><a class="small-link" href="/shopsart-preview/vertikalnye-perforirovannye-sistemy/">Вертикальные перфорированные торговые системы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" aria-current="page" href="/shopsart-preview/zerkala-dlya-magazinov/">Зеркала для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/pufiki-banketki-divany-dlya-magazinov/">Пуфики, банкетки, диваны для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Свет и оформление</h3><a class="small-link" href="/shopsart-preview/osveshhenie-dlya-magazinov/">Освещение для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kartiny-dlya-interera/">Картины для интерьера<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/reklamnoe-oformlenie-magazinov/">Рекламное оформление магазина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/manekeny-torsy/">Торговые манекены, торсы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Материалы для мебели</h3><a class="small-link" href="/shopsart-preview/cvetovaya-gamma-panelej-ldsp-dlya-proizvodstva-torgovogo-oborudovaniya/">Цветовая гамма панелей ЛДСП<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/vysokoglyancevye-paneli-mdf-dlya-proizvodstva-torgovogo-oborudovaniya/">Высокоглянцевые панели МДФ<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/elementy-iz-naturalnogo-dereva-dlya-proizvodstva-torgovogo-oborudovaniya/">Элементы из массива дерева<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/metallizirovannyj-plastik-dlya-otdelki-torgovogo-oborudovaniya/">Металлизированный пластик<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section></div></dialog>
+<dialog aria-label="Меню" id="menu"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2>Меню</h2><button aria-label="Поиск по сайту" class="find-link" data-open="find"><svg aria-hidden="true" class="i i-search" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 1 1 17 0"></path></svg>Поиск по сайту</button><div class="menulinks"><a href="/shopsart-preview/">Главная</a><a href="/shopsart-preview/catalog/">Каталог</a><a href="/shopsart-preview/dizajn-proekty-2/">Проектирование магазинов</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн интерьера</a><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a><a href="/shopsart-preview/homesart/">Мебель для дома</a><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция! Бесплатная расстановка в 3D</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+<details class="other-links"><summary>Услуги и компания <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M5 9l7 7 7-7"></path></svg></summary><div class="menulinks"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div></details>
+<div class="menucontacts"><span>ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</span>
+<a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></dialog>
+<template id="result-icon"><svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></template><dialog aria-labelledby="callback-title" id="callback">
+<button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="callback-title">Заказать звонок</h2>
+<form id="callback-form">
+<label for="callback-name">Ваше имя</label>
+<input autocomplete="name" autofocus="" id="callback-name" maxlength="80" required="" type="text"/>
+<label for="callback-phone">Ваш телефон</label>
+<input autocomplete="tel" id="callback-phone" maxlength="32" placeholder="+7 (___) ___-__-__" required="" type="tel"/>
+<label class="callback-consent"><input required="" type="checkbox"/>
+<span>Соглашаюсь на обработку персональных данных в соответствии с <a href="/shopsart-preview/politika-konfidencialnosti/">политикой конфиденциальности</a>.</span>
+</label>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Отправьте его в почтовой программе, чтобы заказать звонок.</p>
+</form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a>
+</dialog>
+<dialog aria-labelledby="qt" id="quote"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<div class="eyebrow"><i></i>Искусство интерьеров</div><h2 id="qt">Расчёт проекта</h2>
+<p id="quote-note">Опишите задачу. Если есть план с размерами, приложите его к письму в почтовой программе.</p>
+<form id="request"><label for="kind">Что нужно рассчитать</label><select id="kind"><option>Оборудование для магазина</option><option>Бесплатная 3D-расстановка</option><option>Дизайн-проект</option><option>Отдельная мебель</option><option>Мебель для дома</option></select>
+<label for="brief">Расскажите о задаче</label><textarea id="brief" maxlength="850" placeholder="Город, размеры помещения и ваши пожелания" rows="3"></textarea>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Проверьте текст и отправьте его из почтовой программы.</p></form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a></dialog>
+<template id="font-license">Copyright 2021 The Onest Project Authors (https://github.com/simpals/onest)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+</template>
+<template id="search-source"><script id="data" src="/shopsart-preview/shared/search.js"></script></template><script src="/shopsart-preview/shared/sections.js"></script>
+</body></html>

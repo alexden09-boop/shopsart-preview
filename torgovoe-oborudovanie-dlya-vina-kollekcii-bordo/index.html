@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+
+<html lang="ru"><head>
+<link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/183e1517573419a7.woff2" rel="preload" type="font/woff2"/><link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/cac2255f51dd84da.woff2" rel="preload" type="font/woff2"/><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="no-referrer" name="referrer"/><meta content="noindex,nofollow,noarchive" name="robots"/>
+<title>Винные магазины — Искусство интерьеров</title>
+<link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
+
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
+(()=>{
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const key='shopsart.section';
+ let next=null,timer=0,guard=0,fromDialog=null;
+ const stop=()=>{
+  clearTimeout(timer);clearTimeout(guard);
+  next=null;
+  if(fromDialog?.open)fromDialog.close();
+  fromDialog=null;
+  root.classList.remove('section-leaving','section-entering','section-full');
+ };
+ // Включаем вход до первого кадра только для ссылки из этой же вкладки.
+ try{
+  const memo=JSON.parse(sessionStorage.getItem(key));
+  sessionStorage.removeItem(key);
+  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
+  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
+     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
+   root.classList.toggle('section-full',!!memo.full);
+   root.classList.add('section-entering');
+   guard=setTimeout(stop,950);
+  }
+ }catch{}
+ document.addEventListener('animationend',e=>{
+  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
+ });
+ function go(){
+  if(!next)return;
+  const url=next;
+  next=null;
+  try{
+   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
+    time:Date.now(),full:root.classList.contains('section-full')}));
+  }catch{}
+  // При отмене перехода в самом браузере страница должна остаться доступной.
+  guard=setTimeout(stop,800);
+  location.assign(url.href);
+ }
+ function choose(e){
+  const a=e.target.closest?.('a[href]');
+  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
+     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
+     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
+     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
+  stop();
+  next=new URL(a.href);
+  e.preventDefault();
+  fromDialog=a.closest('dialog[open]');
+  if(fromDialog)e.stopPropagation();
+  const bar=document.querySelector('.site-header');
+  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
+  root.classList.add('section-leaving');
+  timer=setTimeout(go,128);
+ }
+ // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
+ document.addEventListener('click',e=>{
+  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
+ },true);
+ window.addEventListener('click',choose);
+ window.addEventListener('pagehide',stop);
+ window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
+ window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
+ window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
+ reduced.addEventListener?.('change',()=>{if(next)go();stop()});
+})();
+
+// The browser still navigates immediately. On arrival the native compositor
+// animates just the two photo frames, never a frozen copy of the full document.
+(()=>{
+ if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
+    !CSS.supports('view-transition-name: sa-selected-shot'))return;
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const selector='a.piece:is([data-project],[data-photo-link])';
+ const key='shopsart.photo.v1';
+ let picked=null,release=null;
+ function matches(a){
+  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
+    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
+ }
+ // If storage is unavailable, the existing project link fallback remains active.
+ try{sessionStorage.getItem(key)}catch{return}
+ window.shopsartNativePhoto={matches};
+ window.addEventListener('click',e=>{
+  const a=e.target.closest?.(selector);
+  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
+   !e.altKey&&!reduced.matches?a:null;
+ });
+ const cards=()=>Array.from(document.querySelectorAll(selector));
+ const detail=()=>document.querySelector('main .detail-main');
+ const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
+ function read(){
+  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
+  return Array.isArray(state.pairs)?state:{pairs:[]};
+ }
+ function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
+ function capture(box){
+  const img=box?.querySelector('img');
+  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
+  const r=box.getBoundingClientRect();
+  if(!visible(r))return;
+  const rect=img.getBoundingClientRect();
+  const css=getComputedStyle(img);
+  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
+   position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
+   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
+ }
+ function swap(event){
+  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
+  if(!to||!from?.key||reduced.matches)return;
+  const state=read();
+  let pair,back=false,box;
+  if(a.navigationType==='traverse'){
+   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
+   // and the same project visited from two different cards in a single tab.
+   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
+   if(!pair)return;
+   back=to.key===pair.list;
+   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
+  }else if(picked&&picked.href===to.url&&matches(picked)){
+   const index=cards().indexOf(picked);
+   if(index<0)return;
+   pair={list:from.key,index,url:to.url,src:location.href,
+         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
+         query:document.querySelector('#list-query')?.value||''};
+   box=picked.querySelector('.sketch');
+  }else return;
+  if(to.url&&to.url!==(back?pair.src:pair.url))return;
+  const frame=capture(box);
+  if(!frame)return;
+  state.next={pair,back,time:Date.now(),frame};
+  save(state);
+ }
+ function restore(pair){
+  const input=document.querySelector('#list-query');
+  const buttons=Array.from(document.querySelectorAll('.filters button'));
+  if(pair.query&&input)input.value=pair.query;
+  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
+  if(pair.query||pair.filter)window.applyList?.();
+  const link=cards()[pair.index];
+  if(link?.href===pair.url)return link.querySelector('.sketch');
+ }
+ function fly({frame,back},box){
+  const img=box?.querySelector('img');
+  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
+     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
+  const controller=new AbortController(),signal=controller.signal;
+  const ghost=document.createElement('span'),copy=new Image();
+  let vt;
+  function clear(){
+   if(signal.aborted)return;
+   controller.abort();
+   clearTimeout(deadline);
+   ghost.remove();
+   box.removeAttribute('data-sa-shot');
+   box.removeAttribute('data-sa-waiting');
+   delete root.dataset.saTravel;
+   release=null;
+  }
+  release=()=>{vt?.skipTransition();clear()};
+  const deadline=setTimeout(release,160);
+  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
+   window.addEventListener(name,release,{signal,passive:true,capture:true});
+  }
+  // Mobile Chromium also fires resize while committing its initial viewport.
+  const width=innerWidth,height=innerHeight;
+  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
+  window.addEventListener('resize',resized,{signal,passive:true});
+  reduced.addEventListener('change',release,{signal});
+  ghost.className='sa-photo-source';
+  ghost.setAttribute('aria-hidden','true');
+  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
+  copy.alt='';
+  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
+   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
+  copy.style.scale=String(frame.zoom);
+  copy.src=frame.src;
+  ghost.append(copy);
+  // Avoid late flights and empty snapshots on a slow connection. While decoding
+  // both images the real page keeps its normal loading and focus behaviour.
+  Promise.all([img.decode(),copy.decode()]).then(()=>{
+   if(signal.aborted)return;
+   requestAnimationFrame(()=>{
+    if(signal.aborted)return;
+    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
+    clearTimeout(deadline);
+    root.dataset.saTravel=back?'back':'open';
+    box.setAttribute('data-sa-waiting','');
+    ghost.setAttribute('data-sa-shot','');
+    document.body.append(ghost);
+    try{
+     vt=document.startViewTransition(()=>{
+      if(signal.aborted)return;
+      ghost.remove();
+      box.removeAttribute('data-sa-waiting');
+      box.setAttribute('data-sa-shot','');
+     });
+     vt.ready.catch(clear);
+     vt.finished.then(clear,clear);
+    }catch{clear()}
+   });
+  },clear);
+ }
+ function reveal(){
+  const state=read(),next=state.next;
+  if(!next)return;
+  delete state.next;
+  save(state);
+  const {pair,back,time}=next;
+  const entry=navigation.currentEntry;
+  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
+     navigation.activation?.navigationType==='reload'||!entry?.key)return;
+  const origin=navigation.activation?.from?.key;
+  if(origin&&origin!==(back?pair.detail:pair.list))return;
+  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
+  if(!back){
+   pair.detail=entry.key;
+   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
+   save(state);
+  }
+  fly(next,back?restore(pair):detail());
+ }
+ const arrive=()=>{try{reveal()}catch{release?.()}};
+ window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
+ window.addEventListener('pagehide',()=>{picked=null;release?.()});
+ window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
+ document.addEventListener('DOMContentLoaded',arrive,{once:true});
+})();
+
+</script><script>
+/* Allow an offline copy to lose a high-resolution asset without losing the picture. */
+document.addEventListener('error',function(e){
+ const img=e.target;
+ if(img instanceof HTMLImageElement && img.hasAttribute('data-hd') && img.hasAttribute('srcset') && !img.naturalWidth){
+  img.removeAttribute('srcset');
+ }
+},true);
+</script>
+</head><body class="inner inner-catalog" id="start">
+<a class="skip" href="#main">К содержанию</a>
+<header class="site-header">
+<div class="site-mast">
+<div class="mast-info">
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
+<a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
+<div class="mast-phones">
+<a href="tel:+74957784559">+7 (495) 778-45-59</a>
+<a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<span>(мы в мессенджерах)</span>
+</div>
+<div class="mast-mail">Напишите нам:<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+</div>
+<button aria-haspopup="dialog" class="order-call" data-open="callback" type="button">Заказать звонок</button>
+<div class="mast-menu">
+<button aria-haspopup="dialog" aria-label="Открыть меню" class="browse" data-open="menu" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"></path></svg>Меню</button>
+<nav aria-label="Основное меню" class="site-nav">
+<div class="nav-unit nav-catalog selected"><a href="/shopsart-preview/catalog/">Каталог</a></div>
+<div class="nav-unit nav-group nav-planning">
+<button aria-controls="links-planning" aria-expanded="false" class="nav-toggle" type="button">Проектирование магазинов<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-planning"><a href="/shopsart-preview/dizajn-proekty-2/">Разработка дизайн-проекта</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Разработка дизайна интерьера</a></div>
+</div>
+<div class="nav-unit nav-design"><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a></div>
+<div class="nav-unit nav-projects"><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a></div>
+<div class="nav-unit nav-home"><a href="/shopsart-preview/homesart/">Мебель для дома</a></div>
+<div class="nav-unit nav-offer"><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция!</a></div>
+<div class="nav-unit nav-group nav-company">
+<button aria-controls="links-company" aria-expanded="false" class="nav-toggle" type="button">О компании<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-company"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div>
+</div>
+<div class="nav-unit nav-contacts"><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+</nav>
+<button aria-haspopup="dialog" aria-label="Поиск по сайту" class="site-search" data-open="find" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"></path></svg></button>
+</div>
+</div>
+</header>
+<main id="main"><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none">
+ <defs>
+  <filter id="sa-print-edges" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
+   <feConvolveMatrix order="3" kernelMatrix="0 -0.10 0 -0.10 1.40 -0.10 0 -0.10 0" divisor="1" edgeMode="duplicate" preserveAlpha="true"/>
+  </filter>
+ </defs>
+</svg>
+<section class="split-shell"><div class="wrap split-intro">
+ <div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a> <b>/</b> <a href="/shopsart-preview/catalog/">Каталог</a></div><h1>Винные магазины</h1><p>Компания «Искусство интерьеров» представляет коллекцию торгового оборудования «БОРДО» для винных магазинов, баров, ресторанов, винотек.</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="#selection">Смотреть коллекцию <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div>
+ <span class="sketch opening" style="--mobile-frame:1.415560"><img fetchpriority="high" src="/shopsart-preview/media/cat/c75b3295796b4735.webp" alt="Торговое оборудование для вина коллекция БОРДО"></span></div></section><div id="selection" class="wrap collection catalog-groups"><div class="catalog-tools"><div class="project-search"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"/></svg><input type="search" id="list-query" placeholder="Поиск по разделу" aria-label="Поиск по разделу"></div>
+        <details class="catalog-filter"><summary aria-label="Выбрать раздел" title="Выбрать раздел"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0"/></svg></summary>
+          <div class="filters" role="group" aria-label="Разделы каталога"><button type="button" aria-pressed="true" data-filter="">Все разделы</button><button type="button" data-filter="Полки" aria-pressed="false">Полки<span>12</span></button><button type="button" data-filter="Стеллажи" aria-pressed="false">Стеллажи<span>14</span></button><button type="button" data-filter="Винные шкафы" aria-pressed="false">Винные шкафы<span>6</span></button><button type="button" data-filter="Металлические и островные стеллажи" aria-pressed="false">Металлические и островные стеллажи<span>6</span></button><button type="button" data-filter="Интерьеры" aria-pressed="false">Дизайн интерьера<span>3</span></button><button type="button" data-filter="Реализованные проекты" aria-pressed="false">Реализованные магазины<span>3</span></button></div>
+        </details></div>
+      <section class="catalog-band" aria-labelledby="catalog-heading-1" data-section="Полки">
+          <div class="sec-head"><h2 id="catalog-heading-1">Коллекция «Бордо»</h2></div><h3>Полки</h3>
+          <div class="samples products"><article class="sample" data-group="Полки">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/2ea6d9337bf75225.jpg" alt="01 «БОРДО». Навесная полка для бара из металла. Размер: 1500(h)х2000х2000мм. Полка в виде металлического каркаса над барной стойкой. Каркас имеет цельносварную конструкцию из металлической трубы 25х25 мм с покрытием порошковой краской цвет чёрный, матовый муар." data-photo-view="print"></span><span class="sample-caption"><strong>Навесная полка для бара из металла</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>01 «БОРДО» · 1500 × 2000 × 2000 мм</p>
+  </article><article class="sample" data-group="Полки">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/ccd645f0902f7236.jpg" alt="02 «БОРДО». Полка над баром. Размер: 1100(h)х3000х100мм. Полка металлическая, подвесная, монтируется над барной стойкой. Каркас изготавливается из металлической трубы 25х25 мм с покрытием порошковой краской." data-photo-view="print"></span><span class="sample-caption"><strong>Полка над баром</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>02 «БОРДО» · 1100 × 3000 × 100 мм</p>
+  </article><article class="sample" data-group="Полки">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/842fa9b527d0b027.jpg" alt="03 «БОРДО». Металлическая полка для алкоголя. Размер: 1100(h)х900х250мм. Полка с креплением к стене, подвесная, для алкоголя. Каркас имеет цельносварную конструкцию из металлической трубы 25х25 мм с покрытием порошковой краской, цвет чёрный, матовый муар. Полки изготавливаются из матового ЛДСП 16 мм." data-photo-view="print"></span><span class="sample-caption"><strong>Металлическая полка для алкоголя</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>03 «БОРДО» · 1100 × 900 × 250 мм</p>
+  </article><article class="sample" data-group="Полки">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/560a6dc27c9d2f42.jpg" alt="04 «БОРДО». Подвесная полка для алкоголя, матовое золото. Размер: 1100(h)х900х250мм. Полка на стену из металла, подвесная, для алкоголя. Каркас имеет цельносварную конструкцию из металлической трубы 25х25 мм с покрытием порошковой краской, цвет матовое золото. Полки изготавливаются из матового ЛДСП 16 мм." data-photo-view="print"></span><span class="sample-caption"><strong>Подвесная полка для алкоголя, матовое золото</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>04 «БОРДО» · 1100 × 900 × 250 мм</p>
+  </article><article class="sample" data-group="Полки">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/7bf71f7f840bb902.jpg" alt="05 «БОРДО». Подвесная полка для алкоголя, черный муар. Размер: 1100(h)х900х250мм. Полка на стену, из металла, подвесная, для бутылок и бокалов. Каркас имеет цельносварную конструкцию из металлической трубы 25х25 мм с покрытием порошковой краской цвет чёрный, матовый муар. Полки изготавливаются из матового ЛДСП 16 мм." data-photo-view="print"></span><span class="sample-caption"><strong>Подвесная полка для алкоголя, черный муар</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>05 «БОРДО» · 1100 × 900 × 250 мм</p>
+  </article><article class="sample" data-group="Полки">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/390758468d38b8c8.jpg" alt="06 «БОРДО». Винная полка для алкоголя, черный муар. Размер: 1100(h)х2500х250мм. Винная полка на стену из металла, подвесная для бутылок и бокалов. Каркас имеет цельносварную конструкцию из металлической трубы 25х25 мм с покрытием порошковой краской, цвет чёрный, матовый муар. Полки – из матового ЛДСП 16 мм." data-photo-view="print"></span><span class="sample-caption"><strong>Винная полка для алкоголя, черный муар</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>06 «БОРДО» · 1100 × 2500 × 250 мм</p>
+  </article><article class="sample" data-group="Полки">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/8aa225360d8253ea.jpg" alt="07 «БОРДО». Винная полка для бутылок и бокалов. Размер: 1100(h)х2500х250мм. Винная полка на стену из металла, подвесная, для бутылок и бокалов с подсветкой. Каркас изготовлен из цельносварной металлической трубы 25х25 мм с покрытием порошковой краской, цвет чёрный, матовый муар. Полки – из матового ЛДСП 16 мм." data-photo-view="print"></span><span class="sample-caption"><strong>Винная полка для бутылок и бокалов</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>07 «БОРДО» · 1100 × 2500 × 250 мм</p>
+  </article><article class="sample" data-group="Полки">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/bfe01021b11d1c96.jpg" alt="08 «БОРДО». Винная полка для алкоголя, матовое золото. Размер: 1100(h)х2500х250мм. Винная полка на стену из металла, подвесная, для бутылок и бокалов. Каркас имеет цельносварную конструкцию из металлической трубы 25х25 мм с покрытием порошковой краской, цвет матовое золото. Полки – из матового ЛДСП 16 мм." data-photo-view="print"></span><span class="sample-caption"><strong>Винная полка для алкоголя, матовое золото</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>08 «БОРДО» · 1100 × 2500 × 250 мм</p>
+  </article><article class="sample" data-group="Полки">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/32c4a70fca77bee9.jpg" alt="09 «БОРДО». Барная, настенная полка, черный муар. Размер: 1100(h)х2500х250мм. Винная полка на стену из металла, подвесная, для бутылок и бокалов. Каркас имеет цельносварную конструкцию из металлической трубы 25х25 мм с покрытием порошковой краской цвет чёрный, матовый муар. Полки изготавливаются из матового ЛДСП 16 мм." data-photo-view="print"></span><span class="sample-caption"><strong>Барная, настенная полка, черный муар</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>09 «БОРДО» · 1100 × 2500 × 250 мм</p>
+  </article><article class="sample" data-group="Полки">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/5d17d656efc175ab.jpg" alt="10 «БОРДО». Полка для бара, черный муар. Размер: 1100(h)х2500х250мм. Барная полка на стену из металла, подвесная для алкоголя и бутылок. Каркас имеет цельносварную конструкцию из металлической трубы 25х25 мм с покрытием порошковой краской цвет чёрный, матовый муар. Полки изготавливаются из матового ЛДСП 16 мм." data-photo-view="print"></span><span class="sample-caption"><strong>Полка для бара, черный муар</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>10 «БОРДО» · 1100 × 2500 × 250 мм</p>
+  </article><article class="sample" data-group="Полки">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/8e9663399c210d2f.jpg" alt="11 «БОРДО». Барная полка из металла, черный муар. Размер: 1100(h)х2500х250мм. Барная полка на стену из металла, подвесная, для алкоголя и бутылок. Каркас изготовлен из цельносварной металлической трубы 25х25 мм. Окрашен порошковой краской, цвет чёрный, матовый муар. Полки изготавливаются из матового ЛДСП 16 мм." data-photo-view="print"></span><span class="sample-caption"><strong>Барная полка из металла, черный муар</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>11 «БОРДО» · 1100 × 2500 × 250 мм</p>
+  </article><article class="sample" data-group="Полки">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/426d26483641cfcc.jpg" alt="12 «БОРДО». Барная полка из окрашенного металла. Размер: 1100(h)х2500х250мм. Барная полка на монтируется на стену в зоне бара. Служит для демонстрации бутылок вина и крепкого алкоголя. Внизу размещаются бокалы. Цельносварная металлическая конструкция полки окрашена порошковой краской цветом “черный муар ”." data-photo-view="print"></span><span class="sample-caption"><strong>Барная полка из окрашенного металла</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>12 «БОРДО» · 1100 × 2500 × 250 мм</p>
+  </article></div></section><section class="catalog-band" aria-labelledby="catalog-heading-2" data-section="Стеллажи">
+          <div class="sec-head"><h2 id="catalog-heading-2">Стеллажи</h2></div>
+          <div class="samples products"><article class="sample" data-group="Стеллажи">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/50f78b135fbc52fb.jpg" alt="13 «БОРДО». Стеллаж для алкоголя «Клетка», черный муар. Размер: 2000(h)х3000х400мм. Стеллаж для продажи алкоголя «Клетка». Каркас стеллажа выполнен из квадратной трубы 25х25мм с окраской порошковой краской цвет чёрный, матовый муар." data-photo-view="print"></span><span class="sample-caption"><strong>Стеллаж для алкоголя «Клетка», черный муар</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>13 «БОРДО» · 2000 × 3000 × 400 мм</p>
+  </article><article class="sample" data-group="Стеллажи">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/e69bdebabd243ce0.jpg" alt="14 «БОРДО». Стеллаж для алкоголя «Клетка», матовое золото. Размер: 2000(h)х3000х400мм. Стеллаж для демонстрации алкоголя «Клетка». Каркас стойки выполнен из квадратной трубы 25х25мм с покрытием порошковой краской, цвет матовое золото." data-photo-view="print"></span><span class="sample-caption"><strong>Стеллаж для алкоголя «Клетка», матовое золото</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>14 «БОРДО» · 2000 × 3000 × 400 мм</p>
+  </article><article class="sample" data-group="Стеллажи">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/b05247752d5036fb.jpg" alt="15 «БОРДО». Стеллаж для бутылок. Размер: 2000(h)х3000х400мм. Стеллаж для бутылок с прямыми и наклонными полками. Каркас стойки выполнен из квадратной трубы 25х25мм с покрытием порошковой краской, цвет чёрный, матовый муар." data-photo-view="print"></span><span class="sample-caption"><strong>Стеллаж для бутылок</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>15 «БОРДО» · 2000 × 3000 × 400 мм</p>
+  </article><article class="sample" data-group="Стеллажи">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/be0db01316bd4ec1.jpg" alt="16 «БОРДО». Стеллаж для бутылок с запасником. Размер: 2000(h)х3000х400мм. Стеллаж для бутылок с прямыми и наклонными полками и запасником. Каркас стойки выполнен из квадратной трубы 25х25мм с покрытием порошковой краской, цвет чёрный муар." data-photo-view="print"></span><span class="sample-caption"><strong>Стеллаж для бутылок с запасником</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>16 «БОРДО» · 2000 × 3000 × 400 мм</p>
+  </article><article class="sample" data-group="Стеллажи">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/eb3d71a9bd2c6109.jpg" alt="17 «БОРДО». Стеллаж для бутылок с полками. Размер: 2000(h)х1000х400мм. Стеллаж для бутылок с прямыми полками. Каркас стойки выполнен из квадратной трубы 25х25мм с покрытием порошковой краской, цвет чёрный, матовый муар." data-photo-view="print"></span><span class="sample-caption"><strong>Стеллаж для бутылок с полками</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>17 «БОРДО» · 2000 × 1000 × 400 мм</p>
+  </article><article class="sample" data-group="Стеллажи">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/aabf90a2ed00f9df.jpg" alt="18 «БОРДО». Стеллаж для бутылок с наклонными полками. Размер: 2000(h)х1000х400мм. Стеллаж для бутылок с прямыми и наклонными полками. Каркас стойки выполнен из квадратной трубы 25х25мм с покрытием порошковой краской, цвет чёрный, матовый муар." data-photo-view="print"></span><span class="sample-caption"><strong>Стеллаж для бутылок с наклонными полками</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>18 «БОРДО» · 2000 × 1000 × 400 мм</p>
+  </article><article class="sample" data-group="Стеллажи">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/e7429e5fb695e5c9.jpg" alt="19 «БОРДО». Открытый винный стеллаж “Премиум”. Размер: 2200(h)х1000х450мм. Стеллаж винный с полками для бутылок, изготавливается из МДФ с покрытием шпоном. Декоративные части выполняются из массива ценных пород дерева." data-photo-view="print"></span><span class="sample-caption"><strong>Открытый винный стеллаж «Премиум»</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>19 «БОРДО» · 2200 × 1000 × 450 мм</p>
+  </article><article class="sample" data-group="Стеллажи">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/91254c2f1788af85.jpg" alt="20 «БОРДО». Стеллаж для винного магазина “Премиум”. Размер: 2200(h)х1000х450мм. Стеллаж для винного зала магазина, изготавливается из МДФ с покрытием шпоном. Декоративные части выполняются из массива ценных пород дерева." data-photo-view="print"></span><span class="sample-caption"><strong>Стеллаж для винного магазина «Премиум»</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>20 «БОРДО» · 2200 × 1000 × 450 мм</p>
+  </article><article class="sample" data-group="Стеллажи">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/e3c767f27b9962d4.jpg" alt="21 «БОРДО». Стеллаж винный “Премиум”. Размер: 2200(h)х1500х450мм. Стеллаж для винного магазина вина, изготавливается из МДФ с покрытием шпоном. Декоративные части – из массива дерева. Габаритные размеры могут быть любые другие." data-photo-view="print"></span><span class="sample-caption"><strong>Стеллаж винный «Премиум»</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>21 «БОРДО» · 2200 × 1500 × 450 мм</p>
+  </article><article class="sample" data-group="Стеллажи">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/97e0aad91967bf67.jpg" alt="22 «БОРДО». Стеллаж для винотеки. Размер: 2200(h)х1500х450мм. Стеллаж для винотеки, используется для выкладки бутылок с вином, изготавливается из МДФ с покрытием шпоном. Декоративные части выполняются из массива дерева." data-photo-view="print"></span><span class="sample-caption"><strong>Стеллаж для винотеки</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>22 «БОРДО» · 2200 × 1500 × 450 мм</p>
+  </article><article class="sample" data-group="Стеллажи">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/04394920734139de.jpg" alt="23 «БОРДО». Стеллаж для алкоголя премиальный. Размер: 2200(h)х1500х450мм. Стеллаж для алкоголя, используется для выкладки бутылок с вином, изготавливается из МДФ с покрытием шпоном. Декоративные части выполняются из массива дерева. Габаритные размеры и цвет изделия могут быть любыми другими." data-photo-view="print"></span><span class="sample-caption"><strong>Стеллаж для алкоголя премиальный</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>23 «БОРДО» · 2200 × 1500 × 450 мм</p>
+  </article><article class="sample" data-group="Стеллажи">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/734eb7ce2df95792.jpg" alt="24 «БОРДО». Стеллаж для вина со стеклянными дверками. Размер: 2200(h)х1000х450мм. Стеллаж для вина премиум класса, со стеклянными дверками, используется для выкладки бутылок с вином, изготавливается из МДФ с покрытием шпоном. Декоративные части выполняются из массива ценных пород дерева." data-photo-view="print"></span><span class="sample-caption"><strong>Стеллаж для вина со стеклянными дверками</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>24 «БОРДО» · 2200 × 1000 × 450 мм</p>
+  </article><article class="sample" data-group="Стеллажи">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/d128ed0f3a3489b5.jpg" alt="25 «БОРДО». Стеллаж для вина премиум класса. Размер: 2200(h)х1000х450мм. Стеллаж для вина премиум класса, с полками, используется для выкладки бутылок с вином, изготавливается из МДФ с покрытием шпоном. Декоративные части выполняются из массива дерева." data-photo-view="print"></span><span class="sample-caption"><strong>Стеллаж для вина премиум класса</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>25 «БОРДО» · 2200 × 1000 × 450 мм</p>
+  </article><article class="sample" data-group="Стеллажи">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/cb4c0ca6673d7a05.jpg" alt="26 «БОРДО». Стеллаж для продажи алкоголя. Размер: 2200(h)х1000х450мм. Стеллаж для продажи алкоголя, с полками используется для выкладки бутылок с вином, изготавливается из МДФ с покрытием шпоном. Декоративные части выполняются из массива дерева." data-photo-view="print"></span><span class="sample-caption"><strong>Стеллаж для продажи алкоголя</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>26 «БОРДО» · 2200 × 1000 × 450 мм</p>
+  </article></div></section><section class="catalog-band" aria-labelledby="catalog-heading-3" data-section="Винные шкафы">
+          <div class="sec-head"><h2 id="catalog-heading-3">Винные шкафы</h2></div>
+          <div class="samples "><article class="sample" data-group="Винные шкафы">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/04bfef943554f4c8.jpg" alt="27 «БОРДО». Шкаф для вина с подсветкой. Размер: 2200(h)х1000х450мм. Шкаф винный со стеклянными дверками, полками и подсветкой используется для выкладки бутылок с вином, изготавливается из МДФ с покрытием шпоном. Декоративные части выполняются из массива ценных пород дерева." data-photo-view="print"></span><span class="sample-caption"><strong>Шкаф для вина с подсветкой</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>27 «БОРДО» · 2200 × 1000 × 450 мм</p>
+  </article><article class="sample" data-group="Винные шкафы">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/2f8b6da2fce67116.jpg" alt="28 «БОРДО». Шкаф для вина. Размер: 2200(h)х1000х450мм. Открытый шкаф для вина, с полками, используется для выкладки бутылок с вином, изготавливается из МДФ с покрытием шпоном ценных пород дерева. Декоративные части выполняются из массива ценных пород дерева." data-photo-view="print"></span><span class="sample-caption"><strong>Шкаф для вина</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>28 «БОРДО» · 2200 × 1000 × 450 мм</p>
+  </article><article class="sample" data-group="Винные шкафы">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/2f6243c32c761749.jpg" alt="29 «БОРДО». Винный шкаф. Размер: 2200(h)х1000х450мм. Винный шкаф, с полками, используется для выкладки бутылок с вином, изготавливается из МДФ с покрытием шпоном. Декоративные части выполняются из массива дерева. Конструктив шкафа может быть другим." data-photo-view="print"></span><span class="sample-caption"><strong>Винный шкаф</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>29 «БОРДО» · 2200 × 1000 × 450 мм</p>
+  </article><article class="sample" data-group="Винные шкафы">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/4f6917bee26b7830.jpg" alt="30 «БОРДО». Шкаф для вина со стеклянными дверками. Размер: 2200(h)х1000х450мм. Шкаф для вина премиум класса, со стеклянными дверками, используется для выкладки бутылок с вином, изготавливается из МДФ с покрытием шпоном. Декоративные части выполняются из массива ценных пород дерева." data-photo-view="print"></span><span class="sample-caption"><strong>Шкаф для вина со стеклянными дверками</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>30 «БОРДО» · 2200 × 1000 × 450 мм</p>
+  </article><article class="sample" data-group="Винные шкафы">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/77560a8255719d6a.jpg" alt="31 «БОРДО». Винный шкаф со стеклянными дверками. Размер: 2200(h)х1000х450мм. Шкаф для вина премиум класса, со стеклянными дверками, используется для выкладки бутылок с вином, изготавливается из МДФ с покрытием шпоном. Декоративные части выполняются из массива ценных пород дерева." data-photo-view="print"></span><span class="sample-caption"><strong>Винный шкаф со стеклянными дверками</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>31 «БОРДО» · 2200 × 1000 × 450 мм</p>
+  </article><article class="sample" data-group="Винные шкафы">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/10db5158aa0c2f79.jpg" alt="32 «БОРДО». Шкаф для выкладки бутылок. Размер: 2200(h)х1000х450мм. Шкаф для выкладки бутылок, со стеклянными дверками, используется для выкладки бутылок с вином, изготавливается из МДФ с покрытием шпоном. Декоративные части выполняются из массива ценных пород дерева." data-photo-view="print"></span><span class="sample-caption"><strong>Шкаф для выкладки бутылок</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>32 «БОРДО» · 2200 × 1000 × 450 мм</p>
+  </article></div></section><section class="catalog-band" aria-labelledby="catalog-heading-4" data-section="Металлические и островные стеллажи">
+          <div class="sec-head"><h2 id="catalog-heading-4">Металлические и островные стеллажи</h2></div>
+          <div class="samples "><article class="sample" data-group="Металлические и островные стеллажи">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/55298adb98104751.jpg" alt="33 «БОРДО». Стеллаж металлический, усиленный. Размер: 2250(h)х1000х500мм. Стеллаж из металла со световым фризом и передними стойками, для алкогольной продукции. Имеет ограничители и ценникодержатели." data-photo-view="print"></span><span class="sample-caption"><strong>Стеллаж металлический, усиленный</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>33 «БОРДО» · 2250 × 1000 × 500 мм</p>
+  </article><article class="sample" data-group="Металлические и островные стеллажи">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/161a5a07fdf14bb3.jpg" alt="34 «БОРДО». Винный металлический усиленный стеллаж. Размер: 2250(h)х1000х500мм. Стеллаж из металла с передними стойками, предназначен для выкладки алкогольной продукции. Содержит ограничители и ценникодержатели." data-photo-view="print"></span><span class="sample-caption"><strong>Винный металлический усиленный стеллаж</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>34 «БОРДО» · 2250 × 1000 × 500 мм</p>
+  </article><article class="sample" data-group="Металлические и островные стеллажи">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/cf1a968920575cce.jpg" alt="35 «БОРДО». Винный металлический стеллаж, угловой. Размер: 2250(h)х1000х500мм. Стеллаж из металла с передними стойками, предназначен для выкладки алкогольной продукции. Имеет ограничители и ценникодержатели." data-photo-view="print"></span><span class="sample-caption"><strong>Винный металлический стеллаж, угловой</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>35 «БОРДО» · 2250 × 1000 × 500 мм</p>
+  </article><article class="sample" data-group="Металлические и островные стеллажи">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/86e66c7e142cd004.jpg" alt="36 «БОРДО». Стеллаж металлический для алкоголя. Размер: 2250(h)х1000х500мм. Торговый стеллаж из металла с полками для демонстрации алкогольной продукции. На стеллаже установлены ограничители и ценникодержатели." data-photo-view="print"></span><span class="sample-caption"><strong>Стеллаж металлический для алкоголя</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>36 «БОРДО» · 2250 × 1000 × 500 мм</p>
+  </article><article class="sample" data-group="Металлические и островные стеллажи">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/3342a8069f51aa30.jpg" alt="37 «БОРДО». Островной стеллаж с радиусными полками. Размер: 1400(h)х3000х1000мм. Островной стеллаж с полукруглыми торцевыми полками для алкогольной продукции. Изготовлен из металла, окрашен порошковой краской." data-photo-view="print"></span><span class="sample-caption"><strong>Островной стеллаж с радиусными полками</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>37 «БОРДО» · 1400 × 3000 × 1000 мм</p>
+  </article><article class="sample" data-group="Металлические и островные стеллажи">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/808dae3df036b8d6.jpg" alt="38 «БОРДО». Стеллаж островной, четырехсторонний. Размер: 1400(h)х3000х1000мм. Островной стеллаж из металла, для алкогольной продукции в бутылках, с прямыми торцевыми полками, ограничителями и ценникодержателями." data-photo-view="print"></span><span class="sample-caption"><strong>Стеллаж островной, четырехсторонний</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>38 «БОРДО» · 1400 × 3000 × 1000 мм</p>
+  </article></div></section><section class="catalog-band" aria-labelledby="catalog-heading-5" data-section="Интерьеры">
+          <div class="sec-head"><h2 id="catalog-heading-5">Дизайн интерьера</h2><a class="txt" href="/shopsart-preview/dizajn-interera-magazinov-vina/">Все интерьеры <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
+          <div class="samples "><article class="sample" data-group="Интерьеры">
+   <a href="/shopsart-preview/dizajn-interera-magazina-vina-kollekciya-torgovogo-oborudovaniya-bordo/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415560"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/ef2e6cf46a29f08b.webp" alt="Дизайн интерьера магазина вина на основе коллекции торгового оборудования «БОРДО»"></span><span class="sample-caption"><strong>Бордо</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+  </article><article class="sample" data-group="Интерьеры">
+   <a href="/shopsart-preview/dizajn-interera-4-magazina-vina-kollekciya-torgovogo-oborudovaniya-bordo/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415560"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/5650b716e9db8518.webp" alt="Дизайн интерьера 4 магазина вина на основе коллекции торгового оборудования «БОРДО»"></span><span class="sample-caption"><strong>Бордо № 4</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+  </article><article class="sample" data-group="Интерьеры">
+   <a href="/shopsart-preview/dizajn-interera-2-magazina-vina-kollekciya-torgovogo-oborudovaniya-bordo/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415560"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/8603a90dcb6336b2.webp" alt="Дизайн интерьера 2 магазина вина на основе коллекции торгового оборудования «БОРДО»"></span><span class="sample-caption"><strong>Бордо № 2</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+  </article></div></section><section class="catalog-band" aria-labelledby="catalog-heading-6" data-section="Реализованные проекты">
+          <div class="sec-head"><h2 id="catalog-heading-6">Реализованные магазины</h2><a class="txt" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-vina/">Все работы <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
+          <div class="samples "><article class="sample" data-group="Реализованные проекты">
+   <a href="/shopsart-preview/fotografii-vinnogo-butika-more-vin-kollekciya-torgovogo-oborudovaniya-bordo/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415560"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/6188a0a15cc41a3c.webp" alt="Фотографии винного бутика «Море Вин» коллекция торгового оборудования «БОРДО»"></span><span class="sample-caption"><strong>Море Вин</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+  </article><article class="sample" data-group="Реализованные проекты">
+   <a href="/shopsart-preview/fotografii-mebeli-gastrobutika/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/5568b8ae3b035a07.webp" alt="Фотографии мебели гастробутика: витрины и кафе-зона" data-photo-view="print"></span><span class="sample-caption"><strong>Гастробутик</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+  </article><article class="sample" data-group="Реализованные проекты">
+   <a href="/shopsart-preview/fotografii-vinnogo-butika-vinnyj-blyuz-kollekciya-torgovogo-oborudovaniya-bordo/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.413270"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/1ad9ffd506ccd8bd.webp" alt="Фотографии винного бутика «Винный блюз» коллекция торгового оборудования «БОРДО»"></span><span class="sample-caption"><strong>Винный блюз</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+  </article></div></section><div hidden class="no-projects"><p>По вашему запросу ничего не найдено.</p><button class="under" data-reset>Сбросить фильтры</button></div></div><div class="wrap next-links"><a class="txt" href="/shopsart-preview/catalog/">Каталог <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="txt" href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Расстановка оборудования в 3D — бесплатно <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="txt" href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>Компания «Искусство интерьеров» представляет коллекцию торгового оборудования «БОРДО» для винных магазинов, баров, ресторанов, винотек.</p><p>Это современное торговое оборудование, в котором представлены не только классические винные шкафа, торговые стеллажи для вина, закрытее винные шкафы, но и облегченное современное оборудование из металла в виде металлических каркасных стеллажей и металлических полок с креплением на стену. Торговая мебель для продажи вина может быть выполнена из различных материалов и в любой цветовой гамме, конструкции могут меняться в зависимости от размеров помещения или требований заказчика.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><h3>Мебель для магазинов вина коллекции БОРДО</h3><p>Винный̆ отдел по продаже алкогольной продукции – это магазин, специализирующийся на продаже различных видов вин, спиртных напитков и других алкогольных продуктов. В винном отделе можно приобрести как дорогие и редкие сорта вин, так и более доступные варианты.</p><p>В винном отделе обычно есть широкий̆ выбор вин из разных стран мира, включая Францию, Италию, Испанию, Германию и другие. Кроме того, здесь можно найти различные виды спиртных напитков, таких как виски, коньяк, бренди, ром, текила и другие.</p><p>Винный̆ отдел может быть расположен как в крупных супермаркетах и гипермаркетах, так и в специализированных магазинах, где можно получить более подробную консультацию от продавца-консультанта. В таких магазинах часто есть дегустационные залы, где можно попробовать различные виды вин перед покупкой̆.</p><p>Также в винном отделе могут проводиться различные мероприятия, такие как дегустации вин, лекции о вине и другие интересные события. Это позволяет покупателям узнать больше о винах и выбрать наиболее подходящий̆ для себя вариант.</p><h3>Интерьер винного магазина</h3><p>Грамотное оформление торгового пространства винного магазина является важным элементом для создания приятной̆ и комфортной̆ атмосферы для покупателей̆. Оно должно быть не только эстетически привлекательным, но и функциональным.</p><p>Расположение полок и стеллажей. В винном магазине необходимо обеспечить достаточное количество полок и торговых стеллажей для размещения всех видов вин. Они должны быть расположены таким образом, чтобы покупатели могли легко найти нужный̆ им товар.</p><ul><li>Освещение. Освещение должно быть достаточным для того, чтобы покупатели могли рассмотреть все товары на полках. Лучше всего использовать естественное освещение или специальные лампы, которые не будут создавать блики на стекле бутылок.</li><li>Оформление витрин. Витрины должны быть оформлены таким образом, чтобы показать красоту и разнообразие вин. Можно использовать различные декоративные элементы, такие как цветы, фрукты, свечи и т.д.</li><li>Наличие консультантов. Наличие квалифицированных консультантов поможет покупателям сделать правильный выбор и получить необходимую информацию о винах.</li><li>Наличие дегустационного зала. Дегустационный̆ зал должен быть оборудован всем необходимым для проведения дегустаций и ознакомления покупателей̆ с винной картой магазина.</li><li>Наличие акций и скидок. Наличие акций и скидок поможет привлечь новых покупателей и удержать старых.</li><li>Наличие удобного места для парковки автомобилей̆. Наличие удобной̆ парковки для автомобилей̆ поможет покупателям легко добраться до винного магазина и оставит хорошее впечатление о магазине.</li></ul><h3>Дизайн винного магазина</h3><p>Дизайн магазина по продаже вина и алкоголя должен быть привлекательным и удобным для покупателей̆. Он должен создавать атмосферу, которая будет располагать людей̆ к покупке.</p><p>Основные требования к дизайну винного магазина:</p><ul><li>1. Цветовая гамма. Для магазина алкоголя рекомендуется использовать светлые тона: белый̆, бежевый̆, серый̆, коричневый̆. Эти цвета создают ощущение чистоты и свежести.</li><li>2. Эргономика. Магазин должен иметь удобную планировку, чтобы покупатели могли легко найти нужный̆ товар.</li><li>3. Качество товаров. Алкогольные напитки должны быть высокого качества, чтобы не вызывать негативных эмоций у покупателей̆.</li><li>4. Наличие дегустационного зала. В магазине должен быть зал для дегустации, где покупатели могут попробовать различные виды алкоголя и выбрать наиболее подходящий для себя.</li><li>5. Внешний вид персонала. Сотрудники магазина должны быть одеты в соответствующую униформу и иметь опрятный вид.</li><li>6. Наличие рекламных материалов. В магазине должны быть рекламные материалы, которые помогут покупателям выбрать нужный товар.</li></ul><h3>Оборудование для вина</h3><p>Торговая мебель и оборудование для винного магазина должны соответствовать следующим принципам:</p><ul><li>1. Безопасность. Алкогольные напитки требуют особого внимания к безопасности хранения, поэтому необходимо использовать соответствующие стеллажи и шкафы с усиленной конструкцией.</li><li>2. Удобство. Винный магазин должен быть удобным для покупателей, чтобы они могли легко найти нужный товар и ознакомиться с его описанием. Для этого используются витрины, полки, столы, стулья и другие элементы торговой мебели.</li><li>3. Эстетика. Винный магазин – это не только место для покупки алкоголя, но и для его дегустации. Поэтому важно создать уютную атмосферу, которая будет привлекать покупателей. Для этого можно использовать декоративные элементы, такие как картины, зеркала, светильники и т.д.</li><li>4. Экологичность. Винные магазины должны стремиться к использованию экологически чистых материалов и технологий, которые не наносят вреда окружающей среде.</li><li>5. Эргономика. Винный магазин должен иметь удобное расположение товаров на полках и стеллажах, чтобы покупатели могли легко найти то, что им нужно. Также важно предусмотреть достаточное количество мест для дегустации и общения с продавцами.</li><li>6. Соответствие законодательству. При выборе мебели для винного магазина необходимо учитывать требования законодательства, касающиеся продажи алкоголя.</li></ul><p>Оборудование для вина должно быть удобным и привлекательным для покупателей. Стеллажи и стойки должны быть изготовлены из качественных материалов, чтобы обеспечить долговечность и надежность. Настенные стеллажи для алкоголя должны быть расположены таким образом, чтобы покупатель мог легко найти нужный ему товар.</p><h3>Шкаф для винного магазина</h3><p>Шкаф для винного магазина – это специализированное торговое оборудование, которое используется для хранения и демонстрации различных видов вина. Оно может быть изготовлено из разных материалов и иметь различные функции.</p><p>Плюсы шкафа для винного магазина:</p><ul><li>Удобство хранения и доступа к винам;</li><li>Защита от света и влаги;</li><li>Стильный дизайн;</li><li>Простота в обслуживании.</li></ul><p>Минусы шкафа для винного магазина:</p><ul><li>Высокая стоимость при условии его изготовления из шпонированного МДФ с декоративными элементами из массива дерева.</li></ul><p>Технологии производства шкафа для винного магазина могут включать использование различных материалов, таких как дерево, металл, стекло и пластик.</p><h3>Стеллажи для алкоголя, островные стойки, пристенные стеллажи и кассовые столы</h3><p>Шкаф для винного магазина – это специализированное торговое оборудование, которое используется для хранения и демонстрации различных видов вина. Оно может быть изготовлено из разных материалов и иметь различные функции.</p><p>Плюсы шкафа для винного магазина:</p><ul><li>Удобство хранения и доступа к винам;</li><li>Защита от света и влаги;</li><li>Стильный дизайн;</li><li>Простота в обслуживании.</li></ul><p>Минусы шкафа для винного магазина:</p><ul><li>Высокая стоимость при условии его изготовления из шпонированного МДФ с декоративными элементами из массива дерева.</li></ul><p>Технологии производства шкафа для винного магазина могут включать использование различных материалов, таких как дерево, металл, стекло и пластик.</p></div></details><details class="more-info"><summary>Описание фотографий и характеристики<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>01 «БОРДО». Навесная полка для бара из металла. Размер: 1500(h)х2000х2000мм. Полка в виде металлического каркаса над барной стойкой. Каркас имеет цельносварную конструкцию из металлической трубы 25х25 мм с покрытием порошковой краской цвет чёрный, матовый муар.</p><p>02 «БОРДО». Полка над баром. Размер: 1100(h)х3000х100мм. Полка металлическая, подвесная, монтируется над барной стойкой. Каркас изготавливается из металлической трубы 25х25 мм с покрытием порошковой краской.</p><p>03 «БОРДО». Металлическая полка для алкоголя. Размер: 1100(h)х900х250мм. Полка с креплением к стене, подвесная, для алкоголя. Каркас имеет цельносварную конструкцию из металлической трубы 25х25 мм с покрытием порошковой краской, цвет чёрный, матовый муар. Полки изготавливаются из матового ЛДСП 16 мм.</p><p>04 «БОРДО». Подвесная полка для алкоголя, матовое золото. Размер: 1100(h)х900х250мм. Полка на стену из металла, подвесная, для алкоголя. Каркас имеет цельносварную конструкцию из металлической трубы 25х25 мм с покрытием порошковой краской, цвет матовое золото. Полки изготавливаются из матового ЛДСП 16 мм.</p><p>05 «БОРДО». Подвесная полка для алкоголя, черный муар. Размер: 1100(h)х900х250мм. Полка на стену, из металла, подвесная, для бутылок и бокалов. Каркас имеет цельносварную конструкцию из металлической трубы 25х25 мм с покрытием порошковой краской цвет чёрный, матовый муар. Полки изготавливаются из матового ЛДСП 16 мм.</p><p>06 «БОРДО». Винная полка для алкоголя, черный муар. Размер: 1100(h)х2500х250мм. Винная полка на стену из металла, подвесная для бутылок и бокалов. Каркас имеет цельносварную конструкцию из металлической трубы 25х25 мм с покрытием порошковой краской, цвет чёрный, матовый муар. Полки – из матового ЛДСП 16 мм.</p><p>07 «БОРДО». Винная полка для бутылок и бокалов. Размер: 1100(h)х2500х250мм. Винная полка на стену из металла, подвесная, для бутылок и бокалов с подсветкой. Каркас изготовлен из цельносварной металлической трубы 25х25 мм с покрытием порошковой краской, цвет чёрный, матовый муар. Полки – из матового ЛДСП 16 мм.</p><p>08 «БОРДО». Винная полка для алкоголя, матовое золото. Размер: 1100(h)х2500х250мм. Винная полка на стену из металла, подвесная, для бутылок и бокалов. Каркас имеет цельносварную конструкцию из металлической трубы 25х25 мм с покрытием порошковой краской, цвет матовое золото. Полки – из матового ЛДСП 16 мм.</p><p>09 «БОРДО». Барная, настенная полка, черный муар. Размер: 1100(h)х2500х250мм. Винная полка на стену из металла, подвесная, для бутылок и бокалов. Каркас имеет цельносварную конструкцию из металлической трубы 25х25 мм с покрытием порошковой краской цвет чёрный, матовый муар. Полки изготавливаются из матового ЛДСП 16 мм.</p><p>10 «БОРДО». Полка для бара, черный муар. Размер: 1100(h)х2500х250мм. Барная полка на стену из металла, подвесная для алкоголя и бутылок. Каркас имеет цельносварную конструкцию из металлической трубы 25х25 мм с покрытием порошковой краской цвет чёрный, матовый муар. Полки изготавливаются из матового ЛДСП 16 мм.</p><p>11 «БОРДО». Барная полка из металла, черный муар. Размер: 1100(h)х2500х250мм. Барная полка на стену из металла, подвесная, для алкоголя и бутылок. Каркас изготовлен из цельносварной металлической трубы 25х25 мм. Окрашен порошковой краской, цвет чёрный, матовый муар. Полки изготавливаются из матового ЛДСП 16 мм.</p><p>12 «БОРДО». Барная полка из окрашенного металла. Размер: 1100(h)х2500х250мм. Барная полка на монтируется на стену в зоне бара. Служит для демонстрации бутылок вина и крепкого алкоголя. Внизу размещаются бокалы. Цельносварная металлическая конструкция полки окрашена порошковой краской цветом “черный муар ”.</p><p>13 «БОРДО». Стеллаж для алкоголя «Клетка», черный муар. Размер: 2000(h)х3000х400мм. Стеллаж для продажи алкоголя «Клетка». Каркас стеллажа выполнен из квадратной трубы 25х25мм с окраской порошковой краской цвет чёрный, матовый муар.</p><p>14 «БОРДО». Стеллаж для алкоголя «Клетка», матовое золото. Размер: 2000(h)х3000х400мм. Стеллаж для демонстрации алкоголя «Клетка». Каркас стойки выполнен из квадратной трубы 25х25мм с покрытием порошковой краской, цвет матовое золото.</p><p>15 «БОРДО». Стеллаж для бутылок. Размер: 2000(h)х3000х400мм. Стеллаж для бутылок с прямыми и наклонными полками. Каркас стойки выполнен из квадратной трубы 25х25мм с покрытием порошковой краской, цвет чёрный, матовый муар.</p><p>16 «БОРДО». Стеллаж для бутылок с запасником. Размер: 2000(h)х3000х400мм. Стеллаж для бутылок с прямыми и наклонными полками и запасником. Каркас стойки выполнен из квадратной трубы 25х25мм с покрытием порошковой краской, цвет чёрный муар.</p><p>17 «БОРДО». Стеллаж для бутылок с полками. Размер: 2000(h)х1000х400мм. Стеллаж для бутылок с прямыми полками. Каркас стойки выполнен из квадратной трубы 25х25мм с покрытием порошковой краской, цвет чёрный, матовый муар.</p><p>18 «БОРДО». Стеллаж для бутылок с наклонными полками. Размер: 2000(h)х1000х400мм. Стеллаж для бутылок с прямыми и наклонными полками. Каркас стойки выполнен из квадратной трубы 25х25мм с покрытием порошковой краской, цвет чёрный, матовый муар.</p><p>19 «БОРДО». Открытый винный стеллаж “Премиум”. Размер: 2200(h)х1000х450мм. Стеллаж винный с полками для бутылок, изготавливается из МДФ с покрытием шпоном. Декоративные части выполняются из массива ценных пород дерева.</p><p>20 «БОРДО». Стеллаж для винного магазина “Премиум”. Размер: 2200(h)х1000х450мм. Стеллаж для винного зала магазина, изготавливается из МДФ с покрытием шпоном. Декоративные части выполняются из массива ценных пород дерева.</p><p>21 «БОРДО». Стеллаж винный “Премиум”. Размер: 2200(h)х1500х450мм. Стеллаж для винного магазина вина, изготавливается из МДФ с покрытием шпоном. Декоративные части – из массива дерева. Габаритные размеры могут быть любые другие.</p><p>22 «БОРДО». Стеллаж для винотеки. Размер: 2200(h)х1500х450мм. Стеллаж для винотеки, используется для выкладки бутылок с вином, изготавливается из МДФ с покрытием шпоном. Декоративные части выполняются из массива дерева.</p><p>23 «БОРДО». Стеллаж для алкоголя премиальный. Размер: 2200(h)х1500х450мм. Стеллаж для алкоголя, используется для выкладки бутылок с вином, изготавливается из МДФ с покрытием шпоном. Декоративные части выполняются из массива дерева. Габаритные размеры и цвет изделия могут быть любыми другими.</p><p>24 «БОРДО». Стеллаж для вина со стеклянными дверками. Размер: 2200(h)х1000х450мм. Стеллаж для вина премиум класса, со стеклянными дверками, используется для выкладки бутылок с вином, изготавливается из МДФ с покрытием шпоном. Декоративные части выполняются из массива ценных пород дерева.</p><p>25 «БОРДО». Стеллаж для вина премиум класса. Размер: 2200(h)х1000х450мм. Стеллаж для вина премиум класса, с полками, используется для выкладки бутылок с вином, изготавливается из МДФ с покрытием шпоном. Декоративные части выполняются из массива дерева.</p><p>26 «БОРДО». Стеллаж для продажи алкоголя. Размер: 2200(h)х1000х450мм. Стеллаж для продажи алкоголя, с полками используется для выкладки бутылок с вином, изготавливается из МДФ с покрытием шпоном. Декоративные части выполняются из массива дерева.</p><p>27 «БОРДО». Шкаф для вина с подсветкой. Размер: 2200(h)х1000х450мм. Шкаф винный со стеклянными дверками, полками и подсветкой используется для выкладки бутылок с вином, изготавливается из МДФ с покрытием шпоном. Декоративные части выполняются из массива ценных пород дерева.</p><p>28 «БОРДО». Шкаф для вина. Размер: 2200(h)х1000х450мм. Открытый шкаф для вина, с полками, используется для выкладки бутылок с вином, изготавливается из МДФ с покрытием шпоном ценных пород дерева. Декоративные части выполняются из массива ценных пород дерева.</p><p>29 «БОРДО». Винный шкаф. Размер: 2200(h)х1000х450мм. Винный шкаф, с полками, используется для выкладки бутылок с вином, изготавливается из МДФ с покрытием шпоном. Декоративные части выполняются из массива дерева. Конструктив шкафа может быть другим.</p><p>30 «БОРДО». Шкаф для вина со стеклянными дверками. Размер: 2200(h)х1000х450мм. Шкаф для вина премиум класса, со стеклянными дверками, используется для выкладки бутылок с вином, изготавливается из МДФ с покрытием шпоном. Декоративные части выполняются из массива ценных пород дерева.</p><p>31 «БОРДО». Винный шкаф со стеклянными дверками. Размер: 2200(h)х1000х450мм. Шкаф для вина премиум класса, со стеклянными дверками, используется для выкладки бутылок с вином, изготавливается из МДФ с покрытием шпоном. Декоративные части выполняются из массива ценных пород дерева.</p><p>32 «БОРДО». Шкаф для выкладки бутылок. Размер: 2200(h)х1000х450мм. Шкаф для выкладки бутылок, со стеклянными дверками, используется для выкладки бутылок с вином, изготавливается из МДФ с покрытием шпоном. Декоративные части выполняются из массива ценных пород дерева.</p><p>33 «БОРДО». Стеллаж металлический, усиленный. Размер: 2250(h)х1000х500мм. Стеллаж из металла со световым фризом и передними стойками, для алкогольной продукции. Имеет ограничители и ценникодержатели.</p><p>34 «БОРДО». Винный металлический усиленный стеллаж. Размер: 2250(h)х1000х500мм. Стеллаж из металла с передними стойками, предназначен для выкладки алкогольной продукции. Содержит ограничители и ценникодержатели.</p><p>35 «БОРДО». Винный металлический стеллаж, угловой. Размер: 2250(h)х1000х500мм. Стеллаж из металла с передними стойками, предназначен для выкладки алкогольной продукции. Имеет ограничители и ценникодержатели.</p><p>36 «БОРДО». Стеллаж металлический для алкоголя. Размер: 2250(h)х1000х500мм. Торговый стеллаж из металла с полками для демонстрации алкогольной продукции. На стеллаже установлены ограничители и ценникодержатели.</p><p>37 «БОРДО». Островной стеллаж с радиусными полками. Размер: 1400(h)х3000х1000мм. Островной стеллаж с полукруглыми торцевыми полками для алкогольной продукции. Изготовлен из металла, окрашен порошковой краской.</p><p>38 «БОРДО». Стеллаж островной, четырехсторонний. Размер: 1400(h)х3000х1000мм. Островной стеллаж из металла, для алкогольной продукции в бутылках, с прямыми торцевыми полками, ограничителями и ценникодержателями.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/dizajn-interera-magazinov-vina/">На страницу дизайна интерьера магазинов вина <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-vina/">На страницу фотографий торгового оборудования в открытых магазинах вина <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-vina-kollekciya-torgovogo-oborudovaniya-bordo/">Дизайн интерьера магазина вина на основе коллекции торгового оборудования «БОРДО» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-4-magazina-vina-kollekciya-torgovogo-oborudovaniya-bordo/">Дизайн интерьера 4 магазина вина на основе коллекции торгового оборудования «БОРДО» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-2-magazina-vina-kollekciya-torgovogo-oborudovaniya-bordo/">Дизайн интерьера 2 магазина вина на основе коллекции торгового оборудования «БОРДО» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-vinnogo-butika-more-vin-kollekciya-torgovogo-oborudovaniya-bordo/">Фотографии винного бутика «Море Вин» коллекция торгового оборудования «БОРДО» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-mebeli-gastrobutika/">Фотографии мебели гастробутика: витрины и кафе-зона <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-vinnogo-butika-vinnyj-blyuz-kollekciya-torgovogo-oborudovaniya-bordo/">Фотографии винного бутика «Винный блюз» коллекция торгового оборудования «БОРДО» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<footer id="contacts"><div class="wrap">
+<div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
+<div class="bottom">
+<div><a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a><a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+<div><span>Московская область, пос. Нагорное,<br/>ул. Полковника Романова, 11</span><span>Пн–пт, 10:00–18:00</span><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Как добраться <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></div>
+<div><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/garantijnoe-obsluzhivanie/">Гарантия</a><a href="/shopsart-preview/homesart/">Мебель для дома <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/predlozhenie-sotrudnichestva/">Сотрудничество</a><a href="/shopsart-preview/otkrytie-roznichnoj-seti-magazinov/">Открытие розничной сети</a></div></div>
+<div class="end"><span>Искусство интерьеров · Концепция главной страницы</span><a href="#start">Наверх ↑</a></div></div>
+</footer>
+<dialog aria-labelledby="search-title" id="find"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="search-title">Поиск по сайту</h2><label for="q">Магазин, оборудование или коллекция</label><input aria-controls="results" autocomplete="off" autofocus="" enterkeyhint="search" id="q" maxlength="120" placeholder="Например, стеллажи для обуви" type="search"/><p aria-atomic="true" aria-live="polite" id="count"></p><div id="results"></div><button class="txt" hidden="" id="more">Показать ещё <svg aria-hidden="true" class="i i-down" focusable="false" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></button></dialog>
+<dialog aria-labelledby="all-title" id="catalog-all"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2 id="all-title">Все направления</h2><div class="all directory-list"><section><h3>Оборудование для магазинов</h3><a class="small-link" href="/shopsart-preview/detskie-magaziny-2/">Для детских магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">Для магазинов одежды<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-obuvi/">Для магазинов обуви<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/yuvelirnyj-magaziny/">Для ювелирных магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-sumok/">Для магазинов сумок<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/magaziny-podarki-to/">Для магазинов подарков<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki/">Для магазинов косметики<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-bizhuterii/">Для магазинов бижутерии<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-oruzhiya-i-rybalki/">Для магазинов оружия и рыбалки<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-v-magaziny-posudy/">Для магазинов посуды и постельного белья<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-cvetov/">Для магазинов цветов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-knizhnyx-magazinov-kollekcii-knigolyub/">Для магазинов книг<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" aria-current="page" href="/shopsart-preview/torgovoe-oborudovanie-dlya-vina-kollekcii-bordo/">Для магазинов вина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovye-stellazhi/">Стеллажи торговые металлические<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kassovye-stoly-resepshn-dlya-magazinov-i-ofisov/">Кассовые столы и стойки ресепшн<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/steklyannye-vitriny/">Стеклянные витрины для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Мебель для бизнеса</h3><a class="small-link" href="/shopsart-preview/mebel-dlya-kafe-barov-restoranov-kollekcii-loft/">Для кафе, баров, ресторанов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-salonov-krasoty-parikmaxerskix-barbershopov/">Для салонов красоты, барбершопов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-avtosalonov-avtotovarov-avtozapchastej/">Для автосалонов, автотоваров<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-ofisov/">Мебель для офисов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/resepshny-dlya-ofisa/">Ресепшн для офиса<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-garderobnyx/">Мебель для гардеробных<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-muzeev/">Мебель для музеев<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Торговые системы</h3><a class="small-link" href="/shopsart-preview/vertikalnye-perforirovannye-sistemy/">Вертикальные перфорированные торговые системы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/zerkala-dlya-magazinov/">Зеркала для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/pufiki-banketki-divany-dlya-magazinov/">Пуфики, банкетки, диваны для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Свет и оформление</h3><a class="small-link" href="/shopsart-preview/osveshhenie-dlya-magazinov/">Освещение для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kartiny-dlya-interera/">Картины для интерьера<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/reklamnoe-oformlenie-magazinov/">Рекламное оформление магазина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/manekeny-torsy/">Торговые манекены, торсы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Материалы для мебели</h3><a class="small-link" href="/shopsart-preview/cvetovaya-gamma-panelej-ldsp-dlya-proizvodstva-torgovogo-oborudovaniya/">Цветовая гамма панелей ЛДСП<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/vysokoglyancevye-paneli-mdf-dlya-proizvodstva-torgovogo-oborudovaniya/">Высокоглянцевые панели МДФ<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/elementy-iz-naturalnogo-dereva-dlya-proizvodstva-torgovogo-oborudovaniya/">Элементы из массива дерева<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/metallizirovannyj-plastik-dlya-otdelki-torgovogo-oborudovaniya/">Металлизированный пластик<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section></div></dialog>
+<dialog aria-label="Меню" id="menu"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2>Меню</h2><button aria-label="Поиск по сайту" class="find-link" data-open="find"><svg aria-hidden="true" class="i i-search" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 1 1 17 0"></path></svg>Поиск по сайту</button><div class="menulinks"><a href="/shopsart-preview/">Главная</a><a href="/shopsart-preview/catalog/">Каталог</a><a href="/shopsart-preview/dizajn-proekty-2/">Проектирование магазинов</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн интерьера</a><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a><a href="/shopsart-preview/homesart/">Мебель для дома</a><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция! Бесплатная расстановка в 3D</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+<details class="other-links"><summary>Услуги и компания <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M5 9l7 7 7-7"></path></svg></summary><div class="menulinks"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div></details>
+<div class="menucontacts"><span>ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</span>
+<a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></dialog>
+<template id="result-icon"><svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></template><dialog aria-labelledby="callback-title" id="callback">
+<button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="callback-title">Заказать звонок</h2>
+<form id="callback-form">
+<label for="callback-name">Ваше имя</label>
+<input autocomplete="name" autofocus="" id="callback-name" maxlength="80" required="" type="text"/>
+<label for="callback-phone">Ваш телефон</label>
+<input autocomplete="tel" id="callback-phone" maxlength="32" placeholder="+7 (___) ___-__-__" required="" type="tel"/>
+<label class="callback-consent"><input required="" type="checkbox"/>
+<span>Соглашаюсь на обработку персональных данных в соответствии с <a href="/shopsart-preview/politika-konfidencialnosti/">политикой конфиденциальности</a>.</span>
+</label>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Отправьте его в почтовой программе, чтобы заказать звонок.</p>
+</form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a>
+</dialog>
+<dialog aria-labelledby="qt" id="quote"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<div class="eyebrow"><i></i>Искусство интерьеров</div><h2 id="qt">Расчёт проекта</h2>
+<p id="quote-note">Опишите задачу. Если есть план с размерами, приложите его к письму в почтовой программе.</p>
+<form id="request"><label for="kind">Что нужно рассчитать</label><select id="kind"><option>Оборудование для магазина</option><option>Бесплатная 3D-расстановка</option><option>Дизайн-проект</option><option>Отдельная мебель</option><option>Мебель для дома</option></select>
+<label for="brief">Расскажите о задаче</label><textarea id="brief" maxlength="850" placeholder="Город, размеры помещения и ваши пожелания" rows="3"></textarea>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Проверьте текст и отправьте его из почтовой программы.</p></form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a></dialog>
+<template id="font-license">Copyright 2021 The Onest Project Authors (https://github.com/simpals/onest)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+</template>
+<template id="search-source"><script id="data" src="/shopsart-preview/shared/search.js"></script></template><script src="/shopsart-preview/shared/sections.js"></script>
+</body></html>

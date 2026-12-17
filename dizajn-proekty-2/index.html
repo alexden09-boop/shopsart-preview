@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+
+<html lang="ru"><head>
+<link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/183e1517573419a7.woff2" rel="preload" type="font/woff2"/><link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/cac2255f51dd84da.woff2" rel="preload" type="font/woff2"/><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="no-referrer" name="referrer"/><meta content="noindex,nofollow,noarchive" name="robots"/>
+<title>Дизайн-проект магазина — Искусство интерьеров</title>
+<link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
+
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
+(()=>{
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const key='shopsart.section';
+ let next=null,timer=0,guard=0,fromDialog=null;
+ const stop=()=>{
+  clearTimeout(timer);clearTimeout(guard);
+  next=null;
+  if(fromDialog?.open)fromDialog.close();
+  fromDialog=null;
+  root.classList.remove('section-leaving','section-entering','section-full');
+ };
+ // Включаем вход до первого кадра только для ссылки из этой же вкладки.
+ try{
+  const memo=JSON.parse(sessionStorage.getItem(key));
+  sessionStorage.removeItem(key);
+  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
+  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
+     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
+   root.classList.toggle('section-full',!!memo.full);
+   root.classList.add('section-entering');
+   guard=setTimeout(stop,950);
+  }
+ }catch{}
+ document.addEventListener('animationend',e=>{
+  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
+ });
+ function go(){
+  if(!next)return;
+  const url=next;
+  next=null;
+  try{
+   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
+    time:Date.now(),full:root.classList.contains('section-full')}));
+  }catch{}
+  // При отмене перехода в самом браузере страница должна остаться доступной.
+  guard=setTimeout(stop,800);
+  location.assign(url.href);
+ }
+ function choose(e){
+  const a=e.target.closest?.('a[href]');
+  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
+     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
+     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
+     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
+  stop();
+  next=new URL(a.href);
+  e.preventDefault();
+  fromDialog=a.closest('dialog[open]');
+  if(fromDialog)e.stopPropagation();
+  const bar=document.querySelector('.site-header');
+  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
+  root.classList.add('section-leaving');
+  timer=setTimeout(go,128);
+ }
+ // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
+ document.addEventListener('click',e=>{
+  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
+ },true);
+ window.addEventListener('click',choose);
+ window.addEventListener('pagehide',stop);
+ window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
+ window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
+ window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
+ reduced.addEventListener?.('change',()=>{if(next)go();stop()});
+})();
+
+// The browser still navigates immediately. On arrival the native compositor
+// animates just the two photo frames, never a frozen copy of the full document.
+(()=>{
+ if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
+    !CSS.supports('view-transition-name: sa-selected-shot'))return;
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const selector='a.piece:is([data-project],[data-photo-link])';
+ const key='shopsart.photo.v1';
+ let picked=null,release=null;
+ function matches(a){
+  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
+    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
+ }
+ // If storage is unavailable, the existing project link fallback remains active.
+ try{sessionStorage.getItem(key)}catch{return}
+ window.shopsartNativePhoto={matches};
+ window.addEventListener('click',e=>{
+  const a=e.target.closest?.(selector);
+  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
+   !e.altKey&&!reduced.matches?a:null;
+ });
+ const cards=()=>Array.from(document.querySelectorAll(selector));
+ const detail=()=>document.querySelector('main .detail-main');
+ const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
+ function read(){
+  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
+  return Array.isArray(state.pairs)?state:{pairs:[]};
+ }
+ function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
+ function capture(box){
+  const img=box?.querySelector('img');
+  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
+  const r=box.getBoundingClientRect();
+  if(!visible(r))return;
+  const rect=img.getBoundingClientRect();
+  const css=getComputedStyle(img);
+  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
+   position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
+   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
+ }
+ function swap(event){
+  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
+  if(!to||!from?.key||reduced.matches)return;
+  const state=read();
+  let pair,back=false,box;
+  if(a.navigationType==='traverse'){
+   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
+   // and the same project visited from two different cards in a single tab.
+   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
+   if(!pair)return;
+   back=to.key===pair.list;
+   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
+  }else if(picked&&picked.href===to.url&&matches(picked)){
+   const index=cards().indexOf(picked);
+   if(index<0)return;
+   pair={list:from.key,index,url:to.url,src:location.href,
+         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
+         query:document.querySelector('#list-query')?.value||''};
+   box=picked.querySelector('.sketch');
+  }else return;
+  if(to.url&&to.url!==(back?pair.src:pair.url))return;
+  const frame=capture(box);
+  if(!frame)return;
+  state.next={pair,back,time:Date.now(),frame};
+  save(state);
+ }
+ function restore(pair){
+  const input=document.querySelector('#list-query');
+  const buttons=Array.from(document.querySelectorAll('.filters button'));
+  if(pair.query&&input)input.value=pair.query;
+  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
+  if(pair.query||pair.filter)window.applyList?.();
+  const link=cards()[pair.index];
+  if(link?.href===pair.url)return link.querySelector('.sketch');
+ }
+ function fly({frame,back},box){
+  const img=box?.querySelector('img');
+  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
+     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
+  const controller=new AbortController(),signal=controller.signal;
+  const ghost=document.createElement('span'),copy=new Image();
+  let vt;
+  function clear(){
+   if(signal.aborted)return;
+   controller.abort();
+   clearTimeout(deadline);
+   ghost.remove();
+   box.removeAttribute('data-sa-shot');
+   box.removeAttribute('data-sa-waiting');
+   delete root.dataset.saTravel;
+   release=null;
+  }
+  release=()=>{vt?.skipTransition();clear()};
+  const deadline=setTimeout(release,160);
+  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
+   window.addEventListener(name,release,{signal,passive:true,capture:true});
+  }
+  // Mobile Chromium also fires resize while committing its initial viewport.
+  const width=innerWidth,height=innerHeight;
+  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
+  window.addEventListener('resize',resized,{signal,passive:true});
+  reduced.addEventListener('change',release,{signal});
+  ghost.className='sa-photo-source';
+  ghost.setAttribute('aria-hidden','true');
+  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
+  copy.alt='';
+  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
+   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
+  copy.style.scale=String(frame.zoom);
+  copy.src=frame.src;
+  ghost.append(copy);
+  // Avoid late flights and empty snapshots on a slow connection. While decoding
+  // both images the real page keeps its normal loading and focus behaviour.
+  Promise.all([img.decode(),copy.decode()]).then(()=>{
+   if(signal.aborted)return;
+   requestAnimationFrame(()=>{
+    if(signal.aborted)return;
+    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
+    clearTimeout(deadline);
+    root.dataset.saTravel=back?'back':'open';
+    box.setAttribute('data-sa-waiting','');
+    ghost.setAttribute('data-sa-shot','');
+    document.body.append(ghost);
+    try{
+     vt=document.startViewTransition(()=>{
+      if(signal.aborted)return;
+      ghost.remove();
+      box.removeAttribute('data-sa-waiting');
+      box.setAttribute('data-sa-shot','');
+     });
+     vt.ready.catch(clear);
+     vt.finished.then(clear,clear);
+    }catch{clear()}
+   });
+  },clear);
+ }
+ function reveal(){
+  const state=read(),next=state.next;
+  if(!next)return;
+  delete state.next;
+  save(state);
+  const {pair,back,time}=next;
+  const entry=navigation.currentEntry;
+  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
+     navigation.activation?.navigationType==='reload'||!entry?.key)return;
+  const origin=navigation.activation?.from?.key;
+  if(origin&&origin!==(back?pair.detail:pair.list))return;
+  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
+  if(!back){
+   pair.detail=entry.key;
+   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
+   save(state);
+  }
+  fly(next,back?restore(pair):detail());
+ }
+ const arrive=()=>{try{reveal()}catch{release?.()}};
+ window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
+ window.addEventListener('pagehide',()=>{picked=null;release?.()});
+ window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
+ document.addEventListener('DOMContentLoaded',arrive,{once:true});
+})();
+
+</script><script>
+/* Allow an offline copy to lose a high-resolution asset without losing the picture. */
+document.addEventListener('error',function(e){
+ const img=e.target;
+ if(img instanceof HTMLImageElement && img.hasAttribute('data-hd') && img.hasAttribute('srcset') && !img.naturalWidth){
+  img.removeAttribute('srcset');
+ }
+},true);
+</script>
+</head><body class="inner inner-planning" id="start">
+<a class="skip" href="#main">К содержанию</a>
+<header class="site-header">
+<div class="site-mast">
+<div class="mast-info">
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
+<a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
+<div class="mast-phones">
+<a href="tel:+74957784559">+7 (495) 778-45-59</a>
+<a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<span>(мы в мессенджерах)</span>
+</div>
+<div class="mast-mail">Напишите нам:<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+</div>
+<button aria-haspopup="dialog" class="order-call" data-open="callback" type="button">Заказать звонок</button>
+<div class="mast-menu">
+<button aria-haspopup="dialog" aria-label="Открыть меню" class="browse" data-open="menu" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"></path></svg>Меню</button>
+<nav aria-label="Основное меню" class="site-nav">
+<div class="nav-unit nav-catalog"><a href="/shopsart-preview/catalog/">Каталог</a></div>
+<div class="nav-unit nav-group nav-planning selected">
+<button aria-controls="links-planning" aria-expanded="false" class="nav-toggle" type="button">Проектирование магазинов<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-planning"><a aria-current="page" href="/shopsart-preview/dizajn-proekty-2/">Разработка дизайн-проекта</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Разработка дизайна интерьера</a></div>
+</div>
+<div class="nav-unit nav-design"><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a></div>
+<div class="nav-unit nav-projects"><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a></div>
+<div class="nav-unit nav-home"><a href="/shopsart-preview/homesart/">Мебель для дома</a></div>
+<div class="nav-unit nav-offer"><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция!</a></div>
+<div class="nav-unit nav-group nav-company">
+<button aria-controls="links-company" aria-expanded="false" class="nav-toggle" type="button">О компании<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-company"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div>
+</div>
+<div class="nav-unit nav-contacts"><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+</nav>
+<button aria-haspopup="dialog" aria-label="Поиск по сайту" class="site-search" data-open="find" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"></path></svg></button>
+</div>
+</div>
+</header>
+<main id="main"><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none">
+ <defs>
+  <filter id="sa-print-edges" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
+   <feConvolveMatrix order="3" kernelMatrix="0 -0.10 0 -0.10 1.40 -0.10 0 -0.10 0" divisor="1" edgeMode="duplicate" preserveAlpha="true"/>
+  </filter>
+ </defs>
+</svg>
+<section class="wide-hero">
+ <span class="sketch full-image" style="--mobile-frame:2.758621"><img fetchpriority="high" src="/shopsart-preview/shared/primary/4b0a030772300ca44454.png" alt="Интерьер магазина с пристенными витринами и островными прилавками"></span><div class="wrap cover-copy"><div class="eyebrow"><i></i>Проектирование магазинов</div><h1>Дизайн-проект магазина</h1>
+ <p>Дизайн-проекты магазинов созданы нашей компанией «Искусство интерьеров», на основе коллекций торговой мебели собственной разработки.</p><div class="actions"><a class="primary" href="#selection">Выбрать направление <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><a class="under" href="#packages">Состав проекта <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></section><section class="wrap collection" id="selection"><div class="sec-head"><h2>Дизайн проекты для магазинов и бизнеса</h2></div><div class="directions "><a href="/shopsart-preview/dizajn-proekty-detskix-magazinov/" class="direction"><span class="sketch " style="--mobile-frame:1.659751"><img loading="lazy" decoding="async" src="/shopsart-preview/media/hubs/16193f7bfbab26.png" alt="Для детских магазинов" data-photo-view="whole" data-limit="400" style="--source-width:400px"></span><span class="sample-caption"><strong>Для детских магазинов</strong><small>20 проектов</small></span></a><a href="/shopsart-preview/dizajn-proekty-magazinov-odezhdy/" class="direction"><span class="sketch " style="--mobile-frame:1.659751"><img loading="lazy" decoding="async" src="/shopsart-preview/media/hubs/36b5f9b796dba9.png" alt="Для магазинов одежды" data-photo-view="whole" data-limit="400" style="--source-width:400px"></span><span class="sample-caption"><strong>Для магазинов одежды</strong><small>12 проектов</small></span></a><a href="/shopsart-preview/dizajn-proekty-magazinov-obuvi/" class="direction"><span class="sketch " style="--mobile-frame:1.659751"><img loading="lazy" decoding="async" src="/shopsart-preview/media/hubs/e485a9566f7505.png" alt="Для магазинов обуви" data-photo-view="whole" data-limit="400" style="--source-width:400px"></span><span class="sample-caption"><strong>Для магазинов обуви</strong><small>7 проектов</small></span></a><a href="/shopsart-preview/dizajn-proekty-yuvelirnyx-magazinov/" class="direction"><span class="sketch " style="--mobile-frame:1.660187"><img loading="lazy" decoding="async" src="/shopsart-preview/media/hubs/cedea2daed7bff.png" alt="Для ювелирных магазинов"></span><span class="sample-caption"><strong>Для ювелирных магазинов</strong><small>4 проекта</small></span></a><a href="/shopsart-preview/dizajn-proekty-magazinov-kosmetiki/" class="direction"><span class="sketch " style="--mobile-frame:1.660187"><img loading="lazy" decoding="async" src="/shopsart-preview/media/hubs/0a3b3cde732973.png" alt="Для магазинов косметики"></span><span class="sample-caption"><strong>Для магазинов косметики</strong><small>2 проекта</small></span></a><a href="/shopsart-preview/dizajn-proekty-magazinov-podarkov/" class="direction"><span class="sketch " style="--mobile-frame:1.659751"><img loading="lazy" decoding="async" src="/shopsart-preview/media/hubs/b0ca9760f11910.png" alt="Для магазинов подарков" data-photo-view="whole" data-limit="400" style="--source-width:400px"></span><span class="sample-caption"><strong>Для магазинов подарков</strong><small>3 проекта</small></span></a><a href="/shopsart-preview/dizajn-proekty-magazinov-bizhuterii/" class="direction"><span class="sketch " style="--mobile-frame:1.659751"><img loading="lazy" decoding="async" src="/shopsart-preview/media/hubs/ec8a3be6e9d472.png" alt="Для магазинов бижутерии" data-photo-view="whole" data-limit="400" style="--source-width:400px"></span><span class="sample-caption"><strong>Для магазинов бижутерии</strong><small>2 проекта</small></span></a><a href="/shopsart-preview/dizajn-proekty-magazinov-posudy/" class="direction"><span class="sketch " style="--mobile-frame:1.659751"><img loading="lazy" decoding="async" src="/shopsart-preview/media/hubs/103a51fd465385.png" alt="Для магазинов посуды и постельного белья" data-photo-view="whole" data-limit="400" style="--source-width:400px"></span><span class="sample-caption"><strong>Для магазинов посуды и постельного белья</strong><small>2 проекта</small></span></a><a href="/shopsart-preview/dizajn-proekty-dlya-kafe-barov-restoranov/" class="direction"><span class="sketch " style="--mobile-frame:1.659751"><img loading="lazy" decoding="async" src="/shopsart-preview/media/hubs/c6b1ac2d480364.png" alt="Для кафе и баров" data-photo-view="whole" data-limit="400" style="--source-width:400px"></span><span class="sample-caption"><strong>Для кафе и баров</strong><small>1 проект</small></span></a><a href="/shopsart-preview/dizajn-proekty-dlya-avtosalonov-avtoservisov-avtomagazinov/" class="direction"><span class="sketch " style="--mobile-frame:1.659751"><img loading="lazy" decoding="async" src="/shopsart-preview/media/hubs/553c931fae6181.png" alt="Для автосалонов" data-photo-view="whole" data-limit="400" style="--source-width:400px"></span><span class="sample-caption"><strong>Для автосалонов</strong><small>1 проект</small></span></a><a href="/shopsart-preview/dizajn-proekty-ofisov/" class="direction"><span class="sketch " style="--mobile-frame:1.659751"><img loading="lazy" decoding="async" src="/shopsart-preview/media/hubs/8ab9d0ceff8ecf.png" alt="Для офисов" data-photo-view="whole" data-limit="400" style="--source-width:400px"></span><span class="sample-caption"><strong>Для офисов</strong><small>1 проект</small></span></a></div></section><section class="wrap collection" id="packages"><div class="sec-head"><h2>Расширенные дизайн проекты для магазинов и бизнеса</h2></div><div class="samples duo"><article class="sample"><a class="piece" href="/shopsart-preview/proekt-detskogo-magazina/"><span class="sketch " style="--mobile-frame:2.388889"><img loading="lazy" decoding="async" src="/shopsart-preview/media/hubs/7036f2063de33c.png" alt="3D-проект детского магазина «Винни» с кассовым прилавком и торговыми конструкциями" data-photo-view="whole"></span><span class="sample-caption"><strong>Расширенный дизайн проект детского магазина «Винни»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a><div class="archive-links"><a href="/shopsart-preview/primer-sostava-dizajn-proekta-detskogo-magazina/">Состав дизайн-проекта<svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/poyasnitelnaya-zapiska-k-dizajn-proektu-detskogo-magazina-vinni/">Пояснительная записка<svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/primer-3d-vizualizacii-dizajn-proekta-detskogo-magazina/">3D визуализация<svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-sdelannye-posle-otkrytiya-detskogo-magazina/">Фотографии открытого магазина<svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></article><article class="sample"><a class="piece" href="/shopsart-preview/rasshirennyj-dizajn-proekt-yuvelirnogo-magazina-oktyabr-moskva-frunzenskaya-naberezhnaya/"><span class="sketch " style="--mobile-frame:2.388889"><img loading="lazy" decoding="async" src="/shopsart-preview/media/hubs/bae10c41bdc626.png" alt="Интерьер ювелирного магазина «Октябрь» из расширенного дизайн-проекта" data-photo-view="whole"></span><span class="sample-caption"><strong>Расширенный дизайн проект ювелирного магазина «Октябрь»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a><div class="archive-links"><a href="/shopsart-preview/sostav-rasshirennogo-dizajn-proekta-yuvelirnogo-magazina-oktyabr-moskva-frunzenskaya-naberezhnaya/">Состав дизайн-проекта<svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/poyasnitelnaya-zapiska-k-rasshirennomu-dizajn-proektu-yuvelirnogo-magazina-oktyabr-moskva-frunzenskaya-naberezhnaya/">Пояснительная записка<svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/vizualizaciya-dizajn-proekta-yuvelirnogo-magazina-oktyabr-moskva-frunzenskaya-naberezhnaya/">3D визуализация<svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-yuvelirnogo-magazina-oktyabr-na-frunzenskoj-naberezhnoj/">Фотографии открытого магазина<svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></article></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><div class="wrap fold-list"><details class="more-info"><summary>О проектировании<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>Наша компания, имеющая более чем двадцатипятилетний опыт в создании магазинов, разработает для Вас индивидуальный дизайн-проект торгового помещения, с учетом новых тенденций в магазиностроении, стиля и особенностей именно Вашего магазина.</p><h3>ОТКРЫВАЯ МАГАЗИН, НАЧНИТЕ С ПРОЕКТА</h3><p>Зачем вам нужен дизайн-проект магазина:</p><p>Дизайн-проект обязателен для создания магазина;</p><p>Необходим для согласования с арендодателем;</p><p>Он необходим для строительной организации;</p><p>Необходим для производства торгового оборудования.</p><h3>Наша компания занимается не только созданием и разработкой оригинальных и нестандартных интерьеров магазинов, но и адаптирует общую концепцию под направление бизнеса</h3><p>В результате вы получаете не только креативный дизайн магазина, но и максимально органичное и удобное расположение всех элементов для посетителей.</p><p>Подобное сочетание позволяет не только располагать к себе клиента «с первого взгляда», но и обеспечить ему комфортный выбор товара.</p><p>По статистике, именно дизайн магазина влияет на вероятность покупки, поэтому наша конечная цель – увеличение ваших продаж, что мы и намерены сделать с учетом ваших пожеланий и технического задания.</p><p>Если необходима классическая расстановка, на страницах нашей галереи можно найти подходящий интерьер магазина, который можно удобно масштабировать под любой тип торгового зала.</p><p>На страницах нашего сайта детально представлены 3D-модели магазинов, которые визуализируют планируемую концепцию и расстановку торгового оборудования, позволяя рассмотреть оформление магазина в самых мельчайших деталях.</p><h3>ЭТАПЫ РАЗРАБОТКИ ДИЗАЙН-ПРОЕКТА МАГАЗИНА</h3><p>Приступая к работе нужно получить техническое задание от Заказчика, его пожелания по стилю и цвету. И самое важное – нужно изначально знать товарную группу, которая будет представлена в магазине. На базе списка товаров мы создаем торговое оборудования учитывая все нюансы по выкладке и подаче товаров.</p><h3>01. Внесение плана помещения в программу</h3><p>Вносим в компьютерную программу план помещения, который предоставляет Заказчик – БТИ или обмерочный план, который может быть нарисован рукой.</p><p>В сложных случаях, когда торговое оборудование встраивается в ниши или требуется обсуждение дизайна магазина в помещении, можем выехать на замеры, выслушаем пожелания, осмотрим особенности помещения, сделаем замеры с учетом особенностей и коммуникаций.</p><h3>02.Составляем техническое задание</h3><p>Пожелание Заказчика по цветовой гамме, стилю будущего интерьера, список планируемых групп товаров.</p><p>Логотип или название будущего магазина.</p><h3>03.Создание планировочных решений</h3><p>Разработка вариантов зонирования пространства и расстановки торгового оборудования.</p><p>Варианты размещения кассового стола, подсобных помещений и примерочных, определение стиля, подбор оборудования.</p><p>Мы учитываем изначальный бюджет, который лучше озвучить в начале работы, что позволит сэкономить время на создание проекта.</p><h3>04.3D–визуализация интерьера</h3><p>Предоставлением варианты интерьера с элементами торгового оборудования. Визуализация делается в нашей лицензионной программе, которая позволяет очень быстро менять цветовую гамму, размещать предметы в интерьере и при этом имеет отличное качество сгенерированных картинок.</p><p>Визуализация делается с видами всего магазина сверху, затем предоставляются многочисленные ракурсы внутреннего интерьера с уровня человеческого взгляда.</p><p>Отдельно прорабатываются виды внешней и внутренней рекламы с проработкой вывесок и навигации.</p><p>Если нет времени или необходимости на детальную разработку дизайн-проекта, предлагаем воспользоваться услугой экспресс–дизайна.</p><p>Выполняется в объемном изображении (3D) с помощью лицензионного программного продукта, которое позволяет создавать объемное изображение торгового пространства в реальном времени и мгновенно вносить изменения.</p><ul><li>Услуга экспресс–дизайна предоставляется в нашем офисе в день обращения (необходимо согласовать день и время визита).</li><li>Для региональных Заказчиков услуга экспресс–дизайна предоставляется дистанционно через Интернет.</li></ul><p>Мы готовы предложить Вам 2-3 варианта расстановки оборудования бесплатно. Если потребуется дальнейшая работа, то стоимость услуги экспресс–дизайна составит от 5000 ₽, в зависимости от размера помещения и сложности работы.</p><h3>05.Разработка рабочих чертежей</h3><p>Рабочие чертежи всегда делаются с учетом расстановки оборудования, размещения кассы и витрин, их подсветки, которые требуют нанесения на план магазина отметок электрических выводов и расположения розеток.</p><p>В состав проекта включены самые необходимые чертежи, по которым в дальнейшем может работать строительная организация, производители мебели и рекламы.</p><p>По чертежам освещения, электрических выводов и розеток у специализированной компании заказывается проект по электрике.</p><h3>06.Создание сметы строительства</h3><p>После создания проекта можно смело приступать к расчетам смет:</p><ul><li>на рекламное оформление</li><li>на производство и установку торгового оборудования</li><li>на осветительные приборы</li><li>на ремонтно-строительные работы</li></ul><p>ВАЖНО! Если смета превышает запланированный бюджет Заказчика, мы вносим изменения в проект и предлагаем более бюджетный вариант некоторых позиций или материалов.</p><p>Заказчик всегда должен остаться довольным!</p><h3>07.Строительно-монтажные работы</h3><p>После согласования сметы строители начинают производить отделочные работы.</p><p>Сначала происходит этап черновых работ:</p><p>Заливка бетонной стяжки, возведение перегородок из металлического каркаса с обшивкой стен гипсокартонном по технологии ТИГИКНАУФ или возведения стен из кирпича.</p><p>Затем наступает этап чистовой отделки помещения и его декорирование.</p><h3>08. Комплектация мебелью</h3><p>Параллельно строительным работам на производстве изготавливают мебель, строго по графику.</p><p>Дальше наступает этап оснащения помещения. Торговое оборудование поступает в максимально собранном виде. В короткие сроки оборудование устанавливается в магазине. Монтаж мебели может проходить в ночное время.</p><h3>09. Сдача объекта</h3><p>На каждом этапе происходит сдача выполненных работ.</p><p>Монтаж оборудования занимает короткий срок по сравнению со сроком ремонта, но он не менее трудоемкий. Учитываем все ваши пожелания.</p><p>В случае проведения нашей компанией работ по монтажу торговой мебели гарантийный срок на работы и оборудование составляет 1 год.</p><p>Осуществляем постгарантийное обслуживание.</p><h3>По нашим проектам работают более 1500 магазинов в торговых центрах и отдельно стоящих зданиях</h3><p>Мы создаем магазины и производим для них торговое оборудование по всей России.</p><h3>01. РАЗРАБОТКА СТАНДАРТНОГО ДИЗАЙН-ПРОЕКТА МАГАЗИНА</h3><p>Первый вариант предлагаемого для Вас проекта – это СТАНДАРТНЫЙ ДИЗАЙН–ПРОЕКТ торгового помещения, который включает в себя самые необходимые чертежи, несколько вариантов дизайна торгового места, визуализацию пространства магазина с видом торгового оборудования, разработку рекламы.</p><p>СТОИМОСТЬ ПРОЕКТА:</p><p>от 35 000 ₽ для торговых площадей общей площадью 20-40 м²</p><p>СРОКИ СОЗДАНИЯ ДИЗАЙН-ПРОЕКТА:</p><p>1-2 недели (при условии оперативного утверждения чертежей и расстановок торгового оборудования Заказчиком)</p><p>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ:</p><p>2-3 недели (зависит от площади магазина и количества необходимого торгового оборудования)</p><p>Цена на дизайн проект магазина «под ключ» зависит от широкого спектра различных переменных, которые вы можете обсудить с нашими специалистами.</p><p>СОДЕРЖАНИЕ:</p><p>01. Титульный лист.</p><p>02. Содержание дизайн-проекта.</p><p>03. Пояснительная записка.</p><p>04. Первоначальный план магазина в размерах. План демонтажа.</p><p>05. Расстановка торгового оборудования.</p><p>06. План освещения. Рекомендации по осветительным приборам.</p><p>07. План расположения розеток и электрических выводов.</p><p>08. План расстановки торгового оборудования и освещения.</p><p>09. Торговое оборудование.Лист 1.</p><p>10. Торговое оборудование.Лист 2.</p><p>11. Торговое оборудование. Лист 3.</p><p>12. Развертки стен 1-2.</p><p>13. Развертки стен 3-4.</p><p>14. Колористическое решение интерьера с видом торгового оборудования. Лист 1.</p><p>15. Колористическое решение интерьера с видом торгового оборудования. Лист 2.</p><p>16. Колористическое решение интерьера с видом торгового оборудования. Лист 3.</p><p>17. Колористическое решение интерьера с видом торгового оборудования. Лист 4.</p><p>18. Логотип.</p><p>19. Рекламное оформление торгового помещения.</p><p>20. Колористическое решение рекламного оформления торгового помещения.</p><h3>02. РАЗРАБОТКА РАСШИРЕННОГО ДИЗАЙН ПРОЕКТА</h3><p>Второй вариант предлагаемого для Вас проекта – это ПОЛНЫЙ ДИЗАЙН–ПРОЕКТ, который включает в себя все чертежи необходимые для открытия магазина любой сложности и площади, несколько вариантов дизайна торгового места, визуализацию пространства магазина с видом торгового оборудования, разработку рекламы</p><p>Наши проекты утверждают зарубежные заказчики, такие как: Dolce&amp;Gabbana, Giorgio Armani, La Perla, RICOSTA, Chicco, Primigi и другие.</p><p>ЦЕНА ДИЗАЙН-ПРОЕКТА МАГАЗИНА ПОД КЛЮЧ:</p><p>от 950,00 руб. за 1 м2. Будет не только выражением внутренней философии бренда, но и полноценной инвестицией в будущее.</p><p>СРОК СОЗДАНИЯ ПОЛНОГО ДИЗАЙН-ПРОЕКТА:</p><p>1–3 месяца (сроки зависят от времени утверждения чертежей и расстановок торгового оборудования Заказчиком).</p><p>В основном подобные проекты заказывают в магазины большой площади, брендовые магазины или иностранные компании. При необходимости мы разработаем дизайн-проект на русском и английских языках.</p><p>СОДЕРЖАНИЕ:</p><p>Технологический проект магазина представляет собой объемный пакет документации для реализации дизайн-проекта. Для иностранных заказчиков возможна подготовка документации на английском языке. Ниже приведен примерный состав расширенного дизайн-проекта детского магазина. Количество чертежей, планов, 3D визуализаций, расстановок торгового оборудования зависит от сложности проекта, особенностей торговой площади и пожеланий Заказчика.</p><p>01. Титульный лист.</p><p>02. Содержание дизайн-проекта.</p><p>03. Пояснительная записка.</p><p>04. Обмерный чертеж помещений.</p><p>05. Обмерный чертеж с привязкой инженерных коммуникаций.</p><p>06. План возводимых перегородок с маркировкой оконных и дверных проемов.</p><p>07. Планы полов (отметки уровней, типы напольных покрытий, рисунки и размеры, разрезы пола с указанием слоев покрытия).</p><p>08. Планы потолков (материалы, устройство).</p><p>09. Планы размещения осветительных приборов.</p><p>10. Рекомендации по осветительным приборам.</p><p>11. Планы расположения выключателей с указанием включения групп светильников.</p><p>12. Планы размещения электрических розеток и электровыводов с привязкой геометрических размеров.</p><p>13. План расстановки оборудования и мебели.</p><p>14. Общий план освещения оборудования с расстановкой оборудования и мебели.</p><p>15. План потолка акустики и освещения.</p><p>16. Развертки стен с раскладкой плитки, ламината, указанием размеров и площади выбранного материала.</p><p>17. Узлы разрезов полов.</p><p>18. Разрез и развертка стен с декоративными элементами.</p><p>19. Развертки стен помещений магазина.</p><p>20. Спецификация дверей с указанием размеров дверных проемов.</p><p>21. Спецификация осветительного оборудования с указанием их типа и мощности и других специальных требований.</p><p>22. Ведомость отделки.</p><p>23. Перспективные изображения помещений (компьютерная или ручная графика).</p><p>24. Общая аксонометрия.</p><p>25. Информационное оформление торгового помещения – наружная реклама (вывеска на фасаде здания);</p><p>26. Чертежи пристенного торгового оборудования для отдела игрушки.</p><p>27. Чертежи пристенного торгового оборудования для отдела обуви.</p><p>28. Чертежи пристенного торгового оборудования для отдела одежды.</p><p>29. Чертежи островного торгового оборудования для отдела игрушки.</p><p>30. Чертежи островного торгового оборудования для отдела обуви.</p><p>31. Чертежи пристенного торгового оборудования для отдела товаров для новорожденных.</p><p>32. Чертежи островного торгового оборудования для отдела товаров для новорожденных.</p><p>33. Чертежи кассового узла.</p><p>34. Внутреннее оформление торгового помещения (постеры, световые короба, таблички, логотип).</p><p>35. 3D визуализация колористического решения интерьера с видом торгового оборудования отдела игрушки.</p><p>36. 3D визуализация колористического решения интерьера с видом торгового оборудования отдела одежды.</p><p>37. 3D визуализация колористического решения интерьера с видом торгового оборудования отдела обуви.</p><p>38. 3D визуализация колористического решения интерьера с видом торгового оборудования отдела товаров для новорожденных.</p><p>39. 3D визуализация колористического решения элементов интерьера с выделением зон, оформленных согласно фирменному стилю – кассовая зона.</p><p>40. 3D визуализация колористического решения вывески наружной рекламы (над входной дверью).</p><p>41. Логотип.</p><p>42. Подбор отделочных материалов и светильников.</p><p>43. Плитка напольная (в ценовой категории от 800руб. до 1300руб. за 1м2).</p><p>44. Ламинат (в ценовой категории от 1000руб. до 1600руб. за 1м2).</p><p>45. Обои.</p><p>46. Пять вариантов оттенков цвета стен.</p><p>47. Натяжной потолок.</p><p>48. Фото и тех. описание светильников.</p><p>49. Образцы материалов для торгового оборудования (ЛДСП, МДФ).</p><p>50. Образцы пленок ORAKAL для наружной рекламы</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/dizajn-interera-magazinov/">Подходящий интерьер магазина <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-detskix-magazinov/">ДЛЯ ДЕТСКИХ МАГАЗИНОВ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-magazinov-odezhdy/">ДЛЯ МАГАЗИНОВ ОДЕЖДЫ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-magazinov-obuvi/">ДЛЯ МАГАЗИНОВ ОБУВИ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-yuvelirnyx-magazinov/">ДЛЯ ЮВЕЛИРНЫХ МАГАЗИНОВ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-magazinov-kosmetiki/">ДЛЯ МАГАЗИНОВ КОСМЕТИКИ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-magazinov-podarkov/">ДЛЯ МАГАЗИНОВ ПОДАРКОВ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-magazinov-bizhuterii/">ДЛЯ МАГАЗИНОВ БИЖУТЕРИИ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-magazinov-posudy/">ДЛЯ МАГАЗИНОВ ПОСУДЫ И ПОСТЕЛЬНОГО БЕЛЬЯ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-dlya-kafe-barov-restoranov/">ДЛЯ КАФЕ И БАРОВ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-dlya-avtosalonov-avtoservisov-avtomagazinov/">ДЛЯ АВТОСАЛОНОВ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-ofisov/">ДЛЯ ОФИСОВ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/proekt-detskogo-magazina/">ДИЗАЙН-ПРОЕКТ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/primer-sostava-dizajn-proekta-detskogo-magazina/">СОСТАВ ДИЗАЙН-ПРОЕКТА <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/poyasnitelnaya-zapiska-k-dizajn-proektu-detskogo-magazina-vinni/">ПОЯСНИТЕЛЬНАЯ ЗАПИСКА <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/primer-3d-vizualizacii-dizajn-proekta-detskogo-magazina/">3D ВИЗУАЛИЗАЦИЯ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-sdelannye-posle-otkrytiya-detskogo-magazina/">ФОТОГРАФИИ ОТКРЫТОГО МАГАЗИНА <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/rasshirennyj-dizajn-proekt-yuvelirnogo-magazina-oktyabr-moskva-frunzenskaya-naberezhnaya/">ДИЗАЙН-ПРОЕКТ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/sostav-rasshirennogo-dizajn-proekta-yuvelirnogo-magazina-oktyabr-moskva-frunzenskaya-naberezhnaya/">СОСТАВ ДИЗАЙН-ПРОЕКТА <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/poyasnitelnaya-zapiska-k-rasshirennomu-dizajn-proektu-yuvelirnogo-magazina-oktyabr-moskva-frunzenskaya-naberezhnaya/">ПОЯСНИТЕЛЬНАЯ ЗАПИСКА <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/vizualizaciya-dizajn-proekta-yuvelirnogo-magazina-oktyabr-moskva-frunzenskaya-naberezhnaya/">3D ВИЗУАЛИЗАЦИЯ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-yuvelirnogo-magazina-oktyabr-na-frunzenskoj-naberezhnoj/">ФОТОГРАФИИ ОТКРЫТОГО МАГАЗИНА <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/detskie-magaziny-2/">ДЛЯ ДЕТСКИХ МАГАЗИНОВ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">ДЛЯ МАГАЗИНОВ ОДЕЖДЫ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-obuvi/">ДЛЯ МАГАЗИНОВ ОБУВИ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/yuvelirnyj-magaziny/">ДЛЯ ЮВЕЛИРНЫХ МАГАЗИНОВ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-sumok/">ДЛЯ МАГАЗИНОВ СУМОК <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/magaziny-podarki-to/">ДЛЯ МАГАЗИНОВ ПОДАРКОВ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki/">ДЛЯ МАГАЗИНОВ КОСМЕТИКИ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-bizhuterii/">ДЛЯ МАГАЗИНОВ БИЖУТЕРИИ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-oruzhiya-i-rybalki/">ДЛЯ МАГАЗИНОВ ОРУЖИЯ И РЫБАЛКИ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-v-magaziny-posudy/">ДЛЯ МАГАЗИНОВ ПОСУДЫ И ПОСТЕЛЬНОГО БЕЛЬЯ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-cvetov/">ДЛЯ МАГАЗИНОВ ЦВЕТОВ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-knizhnyx-magazinov-kollekcii-knigolyub/">ДЛЯ МАГАЗИНОВ КНИГ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-vina-kollekcii-bordo/">ДЛЯ МАГАЗИНОВ ВИНА <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovye-stellazhi/">СТЕЛЛАЖИ ТОРГОВЫЕ МЕТАЛЛИЧЕСКИЕ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/kassovye-stoly-i-recepcii/">КАССОВЫЕ СТОЛЫ И СТОЙКИ РЕСЕПШН <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/steklyannye-vitriny/">СТЕКЛЯННЫЕ ВИТРИНЫ ДЛЯ МАГАЗИНОВ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-detskix-magazinov/">ДЛЯ ДЕТСКИХ МАГАЗИНОВ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-odezhdy/">ДЛЯ МАГАЗИНОВ ОДЕЖДЫ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-obuvi/">ДЛЯ МАГАЗИНОВ ОБУВИ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-yuvelirnyx-magazinov/">ДЛЯ ЮВЕЛИРНЫХ МАГАЗИНОВ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-s-torgovymi-stellazhami/">ДЛЯ МАГАЗИНОВ С ТОРГОВЫМИ СТЕЛЛАЖАМИ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-kosmetiki/">ДЛЯ МАГАЗИНОВ КОСМЕТИКИ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-sumok/">ДЛЯ МАГАЗИНОВ СУМОК <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/vizualizacii-magazinov-podarkov/">ДЛЯ МАГАЗИНОВ ПОДАРКОВ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-bizhuterii/">ДЛЯ МАГАЗИНОВ БИЖУТЕРИИ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-torgovoj-mebeli-dlya-magazinov-oruzhiya-i-rybalki/">ДЛЯ МАГАЗИНОВ ОРУЖИЯ И РЫБАЛКИ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-posudy/">ДЛЯ МАГАЗИНОВ ПОСУДЫ И ПОСТЕЛЬНОГО БЕЛЬЯ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-cvetov/">ДЛЯ МАГАЗИНОВ ЦВЕТОВ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-knizhnyx-magazinov/">ДЛЯ МАГАЗИНОВ КНИГ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-vina/">ДЛЯ МАГАЗИНОВ ВИНА <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-dlya-avtosalonov-avtotovarov-avtozapchastej/">ДЛЯ АВТОСАЛОНОВ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-dlya-kafe-barov-restoranov/">ДЛЯ КАФЕ, БАРОВ, РЕСТОРАНОВ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-dlya-salonov-krasoty-parikmaxerskix-barbershopov/">ДЛЯ САЛОНОВ КРАСОТЫ, БАРБЕРШОПОВ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-dlya-garderobnyx/">ДЛЯ ГАРДЕРОБНЫХ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-detskix-magazinax/">ДЛЯ ДЕТСКИХ МАГАЗИНОВ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-yuvelirnyx-magazinax/">ДЛЯ ЮВЕЛИРНЫХ МАГАЗИНОВ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-odezhdy/">ДЛЯ МАГАЗИНОВ ОДЕЖДЫ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-obuvi/">ДЛЯ МАГАЗИНОВ ОБУВИ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-sumok/">ДЛЯ МАГАЗИНОВ СУМОК <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-podarkov/">ДЛЯ МАГАЗИНОВ ПОДАРКОВ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-kosmetiki/">ДЛЯ МАГАЗИНОВ КОСМЕТИКИ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-otkrytyx-magazinov-bizhuterii/">ДЛЯ МАГАЗИНОВ БИЖУТЕРИИ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-oruzhiya-i-rybalki/">ДЛЯ МАГАЗИНОВ ОРУЖИЯ И РЫБАЛКИ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-posudy/">ДЛЯ МАГАЗИНОВ ПОСУДЫ И ПОСТЕЛЬНОГО БЕЛЬЯ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-mebeli-dlya-kafe-barov-i-restoranov/">МЕБЕЛЬ ДЛЯ КАФЕ, БАРОВ И РЕСТОРАНОВ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-otkrytyx-magazinov-cvetov/">ДЛЯ МАГАЗИНОВ ЦВЕТОВ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-knig/">ДЛЯ МАГАЗИНОВ КНИГ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovyx-stellazhej-v-otkrytyx-magazinax/">ТОРГОВЫЕ СТЕЛЛАЖИ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-raznyx-magazinax/">ДЛЯ РАЗНЫХ МАГАЗИНОВ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/mebel-dlya-ofisov/">ДЛЯ ОФИСОВ И СТУДИЙ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/reklamnoe-oformlenie-magazinov/">Рекламное оформление, навигация <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Как было — как стало <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<footer id="contacts"><div class="wrap">
+<div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
+<div class="bottom">
+<div><a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a><a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+<div><span>Московская область, пос. Нагорное,<br/>ул. Полковника Романова, 11</span><span>Пн–пт, 10:00–18:00</span><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Как добраться <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></div>
+<div><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/garantijnoe-obsluzhivanie/">Гарантия</a><a href="/shopsart-preview/homesart/">Мебель для дома <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/predlozhenie-sotrudnichestva/">Сотрудничество</a><a href="/shopsart-preview/otkrytie-roznichnoj-seti-magazinov/">Открытие розничной сети</a></div></div>
+<div class="end"><span>Искусство интерьеров · Концепция главной страницы</span><a href="#start">Наверх ↑</a></div></div>
+</footer>
+<dialog aria-labelledby="search-title" id="find"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="search-title">Поиск по сайту</h2><label for="q">Магазин, оборудование или коллекция</label><input aria-controls="results" autocomplete="off" autofocus="" enterkeyhint="search" id="q" maxlength="120" placeholder="Например, стеллажи для обуви" type="search"/><p aria-atomic="true" aria-live="polite" id="count"></p><div id="results"></div><button class="txt" hidden="" id="more">Показать ещё <svg aria-hidden="true" class="i i-down" focusable="false" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></button></dialog>
+<dialog aria-labelledby="all-title" id="catalog-all"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2 id="all-title">Все направления</h2><div class="all directory-list"><section><h3>Оборудование для магазинов</h3><a class="small-link" href="/shopsart-preview/detskie-magaziny-2/">Для детских магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">Для магазинов одежды<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-obuvi/">Для магазинов обуви<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/yuvelirnyj-magaziny/">Для ювелирных магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-sumok/">Для магазинов сумок<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/magaziny-podarki-to/">Для магазинов подарков<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki/">Для магазинов косметики<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-bizhuterii/">Для магазинов бижутерии<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-oruzhiya-i-rybalki/">Для магазинов оружия и рыбалки<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-v-magaziny-posudy/">Для магазинов посуды и постельного белья<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-cvetov/">Для магазинов цветов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-knizhnyx-magazinov-kollekcii-knigolyub/">Для магазинов книг<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-vina-kollekcii-bordo/">Для магазинов вина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovye-stellazhi/">Стеллажи торговые металлические<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kassovye-stoly-resepshn-dlya-magazinov-i-ofisov/">Кассовые столы и стойки ресепшн<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/steklyannye-vitriny/">Стеклянные витрины для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Мебель для бизнеса</h3><a class="small-link" href="/shopsart-preview/mebel-dlya-kafe-barov-restoranov-kollekcii-loft/">Для кафе, баров, ресторанов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-salonov-krasoty-parikmaxerskix-barbershopov/">Для салонов красоты, барбершопов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-avtosalonov-avtotovarov-avtozapchastej/">Для автосалонов, автотоваров<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-ofisov/">Мебель для офисов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/resepshny-dlya-ofisa/">Ресепшн для офиса<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-garderobnyx/">Мебель для гардеробных<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-muzeev/">Мебель для музеев<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Торговые системы</h3><a class="small-link" href="/shopsart-preview/vertikalnye-perforirovannye-sistemy/">Вертикальные перфорированные торговые системы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/zerkala-dlya-magazinov/">Зеркала для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/pufiki-banketki-divany-dlya-magazinov/">Пуфики, банкетки, диваны для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Свет и оформление</h3><a class="small-link" href="/shopsart-preview/osveshhenie-dlya-magazinov/">Освещение для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kartiny-dlya-interera/">Картины для интерьера<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/reklamnoe-oformlenie-magazinov/">Рекламное оформление магазина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/manekeny-torsy/">Торговые манекены, торсы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Материалы для мебели</h3><a class="small-link" href="/shopsart-preview/cvetovaya-gamma-panelej-ldsp-dlya-proizvodstva-torgovogo-oborudovaniya/">Цветовая гамма панелей ЛДСП<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/vysokoglyancevye-paneli-mdf-dlya-proizvodstva-torgovogo-oborudovaniya/">Высокоглянцевые панели МДФ<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/elementy-iz-naturalnogo-dereva-dlya-proizvodstva-torgovogo-oborudovaniya/">Элементы из массива дерева<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/metallizirovannyj-plastik-dlya-otdelki-torgovogo-oborudovaniya/">Металлизированный пластик<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section></div></dialog>
+<dialog aria-label="Меню" id="menu"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2>Меню</h2><button aria-label="Поиск по сайту" class="find-link" data-open="find"><svg aria-hidden="true" class="i i-search" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 1 1 17 0"></path></svg>Поиск по сайту</button><div class="menulinks"><a href="/shopsart-preview/">Главная</a><a href="/shopsart-preview/catalog/">Каталог</a><a aria-current="page" href="/shopsart-preview/dizajn-proekty-2/">Проектирование магазинов</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн интерьера</a><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a><a href="/shopsart-preview/homesart/">Мебель для дома</a><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция! Бесплатная расстановка в 3D</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+<details class="other-links"><summary>Услуги и компания <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M5 9l7 7 7-7"></path></svg></summary><div class="menulinks"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div></details>
+<div class="menucontacts"><span>ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</span>
+<a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></dialog>
+<template id="result-icon"><svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></template><dialog aria-labelledby="callback-title" id="callback">
+<button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="callback-title">Заказать звонок</h2>
+<form id="callback-form">
+<label for="callback-name">Ваше имя</label>
+<input autocomplete="name" autofocus="" id="callback-name" maxlength="80" required="" type="text"/>
+<label for="callback-phone">Ваш телефон</label>
+<input autocomplete="tel" id="callback-phone" maxlength="32" placeholder="+7 (___) ___-__-__" required="" type="tel"/>
+<label class="callback-consent"><input required="" type="checkbox"/>
+<span>Соглашаюсь на обработку персональных данных в соответствии с <a href="/shopsart-preview/politika-konfidencialnosti/">политикой конфиденциальности</a>.</span>
+</label>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Отправьте его в почтовой программе, чтобы заказать звонок.</p>
+</form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a>
+</dialog>
+<dialog aria-labelledby="qt" id="quote"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<div class="eyebrow"><i></i>Искусство интерьеров</div><h2 id="qt">Расчёт проекта</h2>
+<p id="quote-note">Опишите задачу. Если есть план с размерами, приложите его к письму в почтовой программе.</p>
+<form id="request"><label for="kind">Что нужно рассчитать</label><select id="kind"><option>Оборудование для магазина</option><option>Бесплатная 3D-расстановка</option><option>Дизайн-проект</option><option>Отдельная мебель</option><option>Мебель для дома</option></select>
+<label for="brief">Расскажите о задаче</label><textarea id="brief" maxlength="850" placeholder="Город, размеры помещения и ваши пожелания" rows="3"></textarea>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Проверьте текст и отправьте его из почтовой программы.</p></form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a></dialog>
+<template id="font-license">Copyright 2021 The Onest Project Authors (https://github.com/simpals/onest)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+</template>
+<template id="search-source"><script id="data" src="/shopsart-preview/shared/search.js"></script></template><script src="/shopsart-preview/shared/sections.js"></script>
+</body></html>

@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+
+<html lang="ru"><head>
+<link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/183e1517573419a7.woff2" rel="preload" type="font/woff2"/><link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/cac2255f51dd84da.woff2" rel="preload" type="font/woff2"/><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="no-referrer" name="referrer"/><meta content="noindex,nofollow,noarchive" name="robots"/>
+<title>Расширенный дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная — Искусство интерьеров</title>
+<link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
+
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
+(()=>{
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const key='shopsart.section';
+ let next=null,timer=0,guard=0,fromDialog=null;
+ const stop=()=>{
+  clearTimeout(timer);clearTimeout(guard);
+  next=null;
+  if(fromDialog?.open)fromDialog.close();
+  fromDialog=null;
+  root.classList.remove('section-leaving','section-entering','section-full');
+ };
+ // Включаем вход до первого кадра только для ссылки из этой же вкладки.
+ try{
+  const memo=JSON.parse(sessionStorage.getItem(key));
+  sessionStorage.removeItem(key);
+  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
+  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
+     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
+   root.classList.toggle('section-full',!!memo.full);
+   root.classList.add('section-entering');
+   guard=setTimeout(stop,950);
+  }
+ }catch{}
+ document.addEventListener('animationend',e=>{
+  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
+ });
+ function go(){
+  if(!next)return;
+  const url=next;
+  next=null;
+  try{
+   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
+    time:Date.now(),full:root.classList.contains('section-full')}));
+  }catch{}
+  // При отмене перехода в самом браузере страница должна остаться доступной.
+  guard=setTimeout(stop,800);
+  location.assign(url.href);
+ }
+ function choose(e){
+  const a=e.target.closest?.('a[href]');
+  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
+     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
+     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
+     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
+  stop();
+  next=new URL(a.href);
+  e.preventDefault();
+  fromDialog=a.closest('dialog[open]');
+  if(fromDialog)e.stopPropagation();
+  const bar=document.querySelector('.site-header');
+  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
+  root.classList.add('section-leaving');
+  timer=setTimeout(go,128);
+ }
+ // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
+ document.addEventListener('click',e=>{
+  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
+ },true);
+ window.addEventListener('click',choose);
+ window.addEventListener('pagehide',stop);
+ window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
+ window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
+ window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
+ reduced.addEventListener?.('change',()=>{if(next)go();stop()});
+})();
+
+// The browser still navigates immediately. On arrival the native compositor
+// animates just the two photo frames, never a frozen copy of the full document.
+(()=>{
+ if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
+    !CSS.supports('view-transition-name: sa-selected-shot'))return;
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const selector='a.piece:is([data-project],[data-photo-link])';
+ const key='shopsart.photo.v1';
+ let picked=null,release=null;
+ function matches(a){
+  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
+    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
+ }
+ // If storage is unavailable, the existing project link fallback remains active.
+ try{sessionStorage.getItem(key)}catch{return}
+ window.shopsartNativePhoto={matches};
+ window.addEventListener('click',e=>{
+  const a=e.target.closest?.(selector);
+  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
+   !e.altKey&&!reduced.matches?a:null;
+ });
+ const cards=()=>Array.from(document.querySelectorAll(selector));
+ const detail=()=>document.querySelector('main .detail-main');
+ const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
+ function read(){
+  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
+  return Array.isArray(state.pairs)?state:{pairs:[]};
+ }
+ function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
+ function capture(box){
+  const img=box?.querySelector('img');
+  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
+  const r=box.getBoundingClientRect();
+  if(!visible(r))return;
+  const rect=img.getBoundingClientRect();
+  const css=getComputedStyle(img);
+  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
+   position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
+   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
+ }
+ function swap(event){
+  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
+  if(!to||!from?.key||reduced.matches)return;
+  const state=read();
+  let pair,back=false,box;
+  if(a.navigationType==='traverse'){
+   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
+   // and the same project visited from two different cards in a single tab.
+   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
+   if(!pair)return;
+   back=to.key===pair.list;
+   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
+  }else if(picked&&picked.href===to.url&&matches(picked)){
+   const index=cards().indexOf(picked);
+   if(index<0)return;
+   pair={list:from.key,index,url:to.url,src:location.href,
+         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
+         query:document.querySelector('#list-query')?.value||''};
+   box=picked.querySelector('.sketch');
+  }else return;
+  if(to.url&&to.url!==(back?pair.src:pair.url))return;
+  const frame=capture(box);
+  if(!frame)return;
+  state.next={pair,back,time:Date.now(),frame};
+  save(state);
+ }
+ function restore(pair){
+  const input=document.querySelector('#list-query');
+  const buttons=Array.from(document.querySelectorAll('.filters button'));
+  if(pair.query&&input)input.value=pair.query;
+  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
+  if(pair.query||pair.filter)window.applyList?.();
+  const link=cards()[pair.index];
+  if(link?.href===pair.url)return link.querySelector('.sketch');
+ }
+ function fly({frame,back},box){
+  const img=box?.querySelector('img');
+  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
+     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
+  const controller=new AbortController(),signal=controller.signal;
+  const ghost=document.createElement('span'),copy=new Image();
+  let vt;
+  function clear(){
+   if(signal.aborted)return;
+   controller.abort();
+   clearTimeout(deadline);
+   ghost.remove();
+   box.removeAttribute('data-sa-shot');
+   box.removeAttribute('data-sa-waiting');
+   delete root.dataset.saTravel;
+   release=null;
+  }
+  release=()=>{vt?.skipTransition();clear()};
+  const deadline=setTimeout(release,160);
+  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
+   window.addEventListener(name,release,{signal,passive:true,capture:true});
+  }
+  // Mobile Chromium also fires resize while committing its initial viewport.
+  const width=innerWidth,height=innerHeight;
+  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
+  window.addEventListener('resize',resized,{signal,passive:true});
+  reduced.addEventListener('change',release,{signal});
+  ghost.className='sa-photo-source';
+  ghost.setAttribute('aria-hidden','true');
+  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
+  copy.alt='';
+  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
+   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
+  copy.style.scale=String(frame.zoom);
+  copy.src=frame.src;
+  ghost.append(copy);
+  // Avoid late flights and empty snapshots on a slow connection. While decoding
+  // both images the real page keeps its normal loading and focus behaviour.
+  Promise.all([img.decode(),copy.decode()]).then(()=>{
+   if(signal.aborted)return;
+   requestAnimationFrame(()=>{
+    if(signal.aborted)return;
+    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
+    clearTimeout(deadline);
+    root.dataset.saTravel=back?'back':'open';
+    box.setAttribute('data-sa-waiting','');
+    ghost.setAttribute('data-sa-shot','');
+    document.body.append(ghost);
+    try{
+     vt=document.startViewTransition(()=>{
+      if(signal.aborted)return;
+      ghost.remove();
+      box.removeAttribute('data-sa-waiting');
+      box.setAttribute('data-sa-shot','');
+     });
+     vt.ready.catch(clear);
+     vt.finished.then(clear,clear);
+    }catch{clear()}
+   });
+  },clear);
+ }
+ function reveal(){
+  const state=read(),next=state.next;
+  if(!next)return;
+  delete state.next;
+  save(state);
+  const {pair,back,time}=next;
+  const entry=navigation.currentEntry;
+  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
+     navigation.activation?.navigationType==='reload'||!entry?.key)return;
+  const origin=navigation.activation?.from?.key;
+  if(origin&&origin!==(back?pair.detail:pair.list))return;
+  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
+  if(!back){
+   pair.detail=entry.key;
+   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
+   save(state);
+  }
+  fly(next,back?restore(pair):detail());
+ }
+ const arrive=()=>{try{reveal()}catch{release?.()}};
+ window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
+ window.addEventListener('pagehide',()=>{picked=null;release?.()});
+ window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
+ document.addEventListener('DOMContentLoaded',arrive,{once:true});
+})();
+
+</script><script>
+/* Allow an offline copy to lose a high-resolution asset without losing the picture. */
+document.addEventListener('error',function(e){
+ const img=e.target;
+ if(img instanceof HTMLImageElement && img.hasAttribute('data-hd') && img.hasAttribute('srcset') && !img.naturalWidth){
+  img.removeAttribute('srcset');
+ }
+},true);
+</script>
+</head><body class="inner inner-planning" id="start">
+<a class="skip" href="#main">К содержанию</a>
+<header class="site-header">
+<div class="site-mast">
+<div class="mast-info">
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
+<a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
+<div class="mast-phones">
+<a href="tel:+74957784559">+7 (495) 778-45-59</a>
+<a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<span>(мы в мессенджерах)</span>
+</div>
+<div class="mast-mail">Напишите нам:<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+</div>
+<button aria-haspopup="dialog" class="order-call" data-open="callback" type="button">Заказать звонок</button>
+<div class="mast-menu">
+<button aria-haspopup="dialog" aria-label="Открыть меню" class="browse" data-open="menu" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"></path></svg>Меню</button>
+<nav aria-label="Основное меню" class="site-nav">
+<div class="nav-unit nav-catalog"><a href="/shopsart-preview/catalog/">Каталог</a></div>
+<div class="nav-unit nav-group nav-planning selected">
+<button aria-controls="links-planning" aria-expanded="false" class="nav-toggle" type="button">Проектирование магазинов<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-planning"><a href="/shopsart-preview/dizajn-proekty-2/">Разработка дизайн-проекта</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Разработка дизайна интерьера</a></div>
+</div>
+<div class="nav-unit nav-design"><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a></div>
+<div class="nav-unit nav-projects"><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a></div>
+<div class="nav-unit nav-home"><a href="/shopsart-preview/homesart/">Мебель для дома</a></div>
+<div class="nav-unit nav-offer"><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция!</a></div>
+<div class="nav-unit nav-group nav-company">
+<button aria-controls="links-company" aria-expanded="false" class="nav-toggle" type="button">О компании<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-company"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div>
+</div>
+<div class="nav-unit nav-contacts"><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+</nav>
+<button aria-haspopup="dialog" aria-label="Поиск по сайту" class="site-search" data-open="find" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"></path></svg></button>
+</div>
+</div>
+</header>
+<main id="main"><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none">
+ <defs>
+  <filter id="sa-print-edges" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
+   <feConvolveMatrix order="3" kernelMatrix="0 -0.10 0 -0.10 1.40 -0.10 0 -0.10 0" divisor="1" edgeMode="duplicate" preserveAlpha="true"/>
+  </filter>
+ </defs>
+</svg>
+<section class="wrap collection shelf long-title"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/dizajn-proekty-2/">Проектирование</a></div>
+   <div class="eyebrow"><i></i>Расширенный дизайн-проект</div><h1>Расширенный дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная</h1>
+   <div class="shelf-line"><div class="shelf-count"><span data-tally aria-live="polite">63 листа</span></div><div class="project-search"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"/></svg><input type="search" id="list-query" placeholder="Поиск по проектам" aria-label="Поиск по проектам"></div></div>
+   <div class="samples paper"><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/87fa44f06eb8fd6e53.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 01" data-photo-view="print"></span><span class="sample-caption"><strong>1. Титульный лист.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/9892b9b0bcbb98b8b6.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 02" data-photo-view="print"></span><span class="sample-caption"><strong>2. Состав дизайн-проекта магазина (содержание).</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/3ce9ce6a1a294ddb5c.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 03" data-photo-view="print"></span><span class="sample-caption"><strong>3. Пояснительная записка.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/6c67da20c23341fcdb.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 04" data-photo-view="print"></span><span class="sample-caption"><strong>4. План обмерочный.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/168ad4fe8010ce2e65.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 05" data-photo-view="print"></span><span class="sample-caption"><strong>5. План демонтажа стен.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/68358ab461ba201d81.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 06" data-photo-view="print"></span><span class="sample-caption"><strong>6. План возводимых перегородок.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/683197d8b7bf32c42d.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 07" data-photo-view="print"></span><span class="sample-caption"><strong>7. План пола (отметки уровней, тип напольного покрытия, рисунки и размеры, разрезы пола с указанием слоёв покрытия).</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/507c0c42f532f50312.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 08" data-photo-view="print"></span><span class="sample-caption"><strong>8. План потолка (материалы, устройство).</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/5b45dac3ff1a8e43a1.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 09" data-photo-view="print"></span><span class="sample-caption"><strong>9. План размещения осветительных приборов.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/2d6cc270ae484f8c33.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 10" data-photo-view="print"></span><span class="sample-caption"><strong>10. Рекомендации по осветительным приборам.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/a9e6069a4c5b85dd7b.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 11" data-photo-view="print"></span><span class="sample-caption"><strong>11. План расположения выключателей с указанием включения групп светильников.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/371e07ca40aed49b58.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 12" data-photo-view="print"></span><span class="sample-caption"><strong>12. План размещения электрических розеток и электровыводов с привязкой геометрических размеров.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/7aa03b0dea6a5e3a16.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 13" data-photo-view="print"></span><span class="sample-caption"><strong>13. План декоров.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/5684e11602c0c6738d.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 14" data-photo-view="print"></span><span class="sample-caption"><strong>14. План акустики.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/28811575d0ceb1290c.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 15" data-photo-view="print"></span><span class="sample-caption"><strong>15. План расстановки оборудования и мебели.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/e6522a14fb96341963.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 16" data-photo-view="print"></span><span class="sample-caption"><strong>16. План размещения осветительных приборов потолка и в оборудовании.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/0eadbbb63dd3dc3f95.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 17" data-photo-view="print"></span><span class="sample-caption"><strong>17. План видеонаблюдения.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/83e172eaa6b2444a22.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 18" data-photo-view="print"></span><span class="sample-caption"><strong>18. План расстановки оборудования и зонирование.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/c3fd46baabbee5f2d0.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 19" data-photo-view="print"></span><span class="sample-caption"><strong>19. Внутренняя реклама, логотип.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/63a760c96fcb9d1709.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 20" data-photo-view="print"></span><span class="sample-caption"><strong>20. Развёртки по Большому Залу. Лист 1.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/e0e03e7110dd5d8416.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 21" data-photo-view="print"></span><span class="sample-caption"><strong>21. Развёртки по Большому Залу. Лист 2.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/149f21ed0753478a97.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 22" data-photo-view="print"></span><span class="sample-caption"><strong>22. Развёртки по Большому Залу. Лист 3. Оборудование.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/433f433bc042200c47.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 23" data-photo-view="print"></span><span class="sample-caption"><strong>23. Развёртки по Большому Залу. Лист 4. Оборудование.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/1c92c88f1432bbcf3e.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 24" data-photo-view="print"></span><span class="sample-caption"><strong>24. Развёртки по ВИП Залу. Лист 1.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/571be1018f15e81a85.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 25" data-photo-view="print"></span><span class="sample-caption"><strong>25. Развёртки по ВИП Залу. Лист 2. Оборудование.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/916f54bfa07876f5e3.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 26" data-photo-view="print"></span><span class="sample-caption"><strong>26. Кассовый стол.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.412811" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/ae88de3134769b5112.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 27" data-photo-view="print"></span><span class="sample-caption"><strong>27. Прилавок правый.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.412811" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/47a9c3d3aa122dda73.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 28" data-photo-view="print"></span><span class="sample-caption"><strong>28. Прилавок левый.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.412811" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/e4fc5c6f76385092c6.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 29" data-photo-view="print"></span><span class="sample-caption"><strong>29. Прилавок средний.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.412811" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/96ca8663332a0413c4.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 30" data-photo-view="print"></span><span class="sample-caption"><strong>30. Витрина.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.412811" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/123d9066ff0dc14bbb.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 31" data-photo-view="print"></span><span class="sample-caption"><strong>31. Куб в зоне прилавков.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.412811" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/e66bc793bf3da962de.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 32" data-photo-view="print"></span><span class="sample-caption"><strong>32. Куб в зоне кассы.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.412811" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/f14d74e4767f6a520a.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 33" data-photo-view="print"></span><span class="sample-caption"><strong>33. Прилавок угловой радиусный (основной зал).</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.412811" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/8d70b73009e937b9ef.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 34" data-photo-view="print"></span><span class="sample-caption"><strong>34. Прилавок двойной блок (основной зал).</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.412811" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/fa8f9193497948f82e.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 35" data-photo-view="print"></span><span class="sample-caption"><strong>35. Прилавок средний (основой зал).</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.412811" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/30ec4ea9e328b4f853.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 36" data-photo-view="print"></span><span class="sample-caption"><strong>36. Прилавок правый (основной зал).</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.412811" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/81b456ba50f6bb7cb8.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 37" data-photo-view="print"></span><span class="sample-caption"><strong>37. Прилавок левый (основной зал).</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.412811" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/55a172e704d6736de4.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 38" data-photo-view="print"></span><span class="sample-caption"><strong>38. Витрина двойная (основной зал).</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/08126d2d6937df4210.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 39" data-photo-view="print"></span><span class="sample-caption"><strong>39. Калитка (основной зал).</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.412811" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/51d05c81645f46b179.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 40" data-photo-view="print"></span><span class="sample-caption"><strong>40. Куб островной (основной зал).</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/e511fa97d756270e6e.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 41" data-photo-view="print"></span><span class="sample-caption"><strong>41. Стол в зале часов.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/4560fd2011cfb05cb5.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 42" data-photo-view="print"></span><span class="sample-caption"><strong>42. Витрина трапеция в зале часов.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/8f0ee0d97f215e5f98.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 43" data-photo-view="print"></span><span class="sample-caption"><strong>43. Витрина в зале часов.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/f4222f7dacf6c24e14.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 44" data-photo-view="print"></span><span class="sample-caption"><strong>44. Витрина 2 в зале часов.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/309e8387dcf39dbd98.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 45" data-photo-view="print"></span><span class="sample-caption"><strong>45. Витрина 3 в зале часов.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/e810e20d3761fdbbc9.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 46" data-photo-view="print"></span><span class="sample-caption"><strong>46. Витрина 4 в зале часов.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/04310aaade2b9d129a.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 47" data-photo-view="print"></span><span class="sample-caption"><strong>47. Витрина 5 в зале часов.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/e2fc8fd8b41d1f073d.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 48" data-photo-view="print"></span><span class="sample-caption"><strong>48. Витрина 6 в зале часов.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/5d5cee7a3c29167987.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 49" data-photo-view="print"></span><span class="sample-caption"><strong>49. Рекомендации по оформлению зала часов.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.412811" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/7287fd232140eaa835.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 50" data-photo-view="print"></span><span class="sample-caption"><strong>50. 3D визуализация колористического решения интерьера основного зала с видом торгового оборудования.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.412811" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/612abd41d7972d0ae3.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 51" data-photo-view="print"></span><span class="sample-caption"><strong>51. 3D визуализация 2 колористического решения интерьера основного зала с видом торгового оборудования.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.412811" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/0d04bd9307041c5cdb.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 52" data-photo-view="print"></span><span class="sample-caption"><strong>52. 3D визуализация 3 колористического решения интерьера основного зала с видом торгового оборудования.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.412811" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/ae9196a974d24ce236.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 53" data-photo-view="print"></span><span class="sample-caption"><strong>53. 3D визуализация 4 колористического решения интерьера основного зала с видом торгового оборудования.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.412811" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/e7c2d699d3c7a3752f.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 54" data-photo-view="print"></span><span class="sample-caption"><strong>54. 3D визуализация 5 колористического решения интерьера основного зала с видом торгового оборудования.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.412811" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/6d45a5ff6f339212f4.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 55" data-photo-view="print"></span><span class="sample-caption"><strong>55. 3D визуализация 6 колористического решения интерьера VIP зала с видом торгового оборудования.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/ebba053db9f11fa2f3.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 56" data-photo-view="print"></span><span class="sample-caption"><strong>56. 3D визуализация 7 колористического решения интерьера зала часов с видом торгового оборудования.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.412811" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/e21088b241ea3eb6d5.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 57" data-photo-view="print"></span><span class="sample-caption"><strong>57. 3D визуализация 8 колористического решения интерьера зала часов с видом торгового оборудования.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.412811" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/fa7be7962bd5b9c0d4.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 58" data-photo-view="print"></span><span class="sample-caption"><strong>58. 3D визуализация 9 колористического решения интерьера зала часов с видом торгового оборудования.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.412811" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/57c04cff8200fedf42.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 59" data-photo-view="print"></span><span class="sample-caption"><strong>59. 3D визуализация 10 колористического решения интерьера зала часов с видом торгового оборудования.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.412811" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/376af36c345a9c2c7f.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 60" data-photo-view="print"></span><span class="sample-caption"><strong>60. 3D визуализация колористического решения наружной рекламы.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/7fc85633d360df9abd.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 61" data-photo-view="print"></span><span class="sample-caption"><strong>61. Ведомость по торговому оборудованию.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/333ff407fb313f3e15.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 62" data-photo-view="print"></span><span class="sample-caption"><strong>62. Ведомость 2 по торговому оборудованию.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330" data-contain><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/706a5cfd61231e9d11.jpg" alt="Дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная Лист 63" data-photo-view="print"></span><span class="sample-caption"><strong>63. Ведомость 3 по торговому оборудованию.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article></div><div hidden class="no-projects"><p>По вашему запросу ничего не найдено.</p><button class="under" data-reset>Сбросить фильтры</button></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с расширенным дизайн-проектом ювелирного магазина “Октябрь”, находящегося в городе Москве, Фрунзенская набережная.</p><p>Разработала дизайн-проект магазина, дизайн торгового оборудования и поставила мебель для магазина на основе коллекции торгового оборудования “КОРИЧНЕВАЯ КЛАССИКА компания “Искусство интерьеров”. Интерьер магазина и дизайн торговой мебели был создан по заказу владельцев из Китайской Народной Республики для продажи ювелирных изделий Российского производства экскурсионным группам из Китая. Узнать больше о наших коллекциях мебели для ювелирных магазинов Вы можете на странице торгового оборудования для ювелирных магазинов магазинов.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>Работа над созданием оригинального интерьера всегда отличается спецификой, если речь идет о дизайнерском проектировании торгового объекта. В этом плане ювелирные магазины не являются исключением. Стоит отметить, что за «перевоплощением» каждого коммерческого заведения стоит огромный пласт работы, включающий в себя креативный подход специалистов, высокотехнологичное производство и использование качественных материалов. Однако получить дизайн-проект европейского уровня можно в том случае, если вы обращаетесь к ответственной компании, зарекомендовавшей себя на отечественном рынке с положительной стороны.</p><p>Наша компания «Искусство интерьеров» поможет сделать ваше заведение по-настоящему стильным.</p><h3>Каким должен быть интерьер ювелирного магазина</h3><p>Всем известно, что драгоценные украшения не просто отличаются изяществом и сверкающей красотой. Они символизируют материальный достаток. Изделия из золота не дарят малознакомым людям. Напротив, такие дорогие товары покупают исключительно для самых близких сердцу людей. Поэтому важно, чтобы обстановка в ювелирном магазине соответствовала роскоши представленных изделий. Это значит, что все предметы интерьера – торговое оборудование, текстиль, декор – должны смотреться дорого-богато, но при этом стильно. Важно, чтобы витрины, прилавки и прочие элементы функционального оснащения подчеркивали изысканность и оригинальность представленных на продажу украшений.</p><p>Дизайн магазина должен быть целостным и гармоничным. Это значит, что все предметы интерьера следует подбирать в одном стиле. Помимо этого, они должны сочетаться по цветовым решениям. Конечно же, нельзя забывать о таком ключевом факторе, как соответствие оформления торгового зала концепции коммерческого заведения.</p><p>Подобрать в магазин интерьер, который будет способствовать привлечению клиентской аудитории и росту продаж, не так уж просто. Важно придать индивидуальность торговому заведению. Поэтому лучше (да и проще всего) заказать проект магазина у профессиональных дизайнеров. Специалисты знают, какое оформление и зонирование пространства подходит для заведений, реализующих штучный, мелкий и дорогой товар (в данном случае речь идет о драгоценных украшениях).</p><p>Хотя выше было отмечено, что обстановка в ювелирном магазине должна быть подобрана под стать реализуемой продукции, однако при этом неспроста имела место оговорка про стильный дизайн. Торговая мебель может быть роскошной, но при этом безвкусно вычурной. От ее использования дизайн интерьера магазина не только ничего не выиграет, а, напротив, на интуитивном уровне оттолкнет покупателей. Важно, чтобы обстановка в таком заведении выглядела одновременно аристократично и ненавязчиво. Каждый покупатель посещает ювелирный бутик с целью посмотреть ассортимент украшений. Поэтому важно, чтобы его ничего не отвлекало от данной задачи.</p><p>Цель применения стильных торговых конструкций заключается в том, чтобы с их помощью акцентировать внимание клиентов заведения на презентуемых изделиях. Если дизайн-проект магазина разрабатывается профессионалами, то в итоге предприниматель получит дорогой и презентабельный, но в то же время выдержанный интерьер. Можно не сомневаться в том, что изящные прилавки, витрины и стеллажи обеспечат эффектную демонстрацию изделий из золота и драгоценных камней. Эксклюзивный дизайн ювелирного магазина привлечет целевую аудиторию, тем самым способствуя развитию бизнеса. К тому же, он придаст индивидуальность коммерческому заведению, выигрышно выделив его на фоне конкурентных объектов.</p><h3>Как разрабатывается дизайн-проект ювелирного магазина</h3><p>Разумеется, что новый образ бутика не создается по мановению руки, даже если данную задачу выполняют специалисты. Грамотно спланированный дизайн-проект включает в себя этапы, реализация которых осуществляется в строгой последовательности. Специалисты подбирают оптимальную планировку, которая впоследствии будет отражена в чертежной документации. Также ведется работа над созданием оригинального торгового оснащения, которое будет изготавливаться по индивидуальным размерам в соответствии с архитектурными особенностями помещения, в котором располагается магазин.</p><p>Правильная расстановка функциональных торговых конструкций и удобное зонирование пространства в сочетании со стильной мебелью помогут обеспечить в заведении такую привлекательную атмосферу, которая приятно впечатлит даже самых привередливых покупателей. Дизайнеры знают, что в оформлении интерьеров нет второстепенных деталей. Здесь важна каждая мелочь, начиная с вида отделочных материалов для стен и завершая подставками для ювелирных изделий.</p><p>Разработка дизайн-проекта, как правило, требует привлечения команды специалистов. Проектирование включает в себя следующие этапы:</p><ul><li>1. Архитектурно-планировочное заключение. Его специалисты выполняют по результатам замеров коммерческого объекта и в ходе разработки плана расстановки торгового оборудования в магазине. Получившийся у дизайнеров вариант может дорабатываться или корректироваться с учетом предпочтений заказчика.</li><li>2. 3D-визуализация. На данном этапе подготавливается эскизная документация, а также выполняется подбор отделочных материалов для стен, пола и потолка. Дизайнер выезжает по адресу торгового заведения. Заказчику предлагаются разные варианты по каталогам и по фотографиям. После полного согласования с ним специалисты приступают к следующему этапу.</li><li>3. Техническая документация. Она включает в себя обмерный план, схемы размещения коммуникаций, расположение дверных проемов и перегородок.</li></ul><p>Как видите, задачи непростые. Они требуют наличия профессиональных навыков.</p><h3>Выбор стиля в дизайне ювелирного магазина</h3><p>Широкое разнообразие стилистических направлений в торговом дизайне может кого-угодно привести в замешательство. Какой интерьер больше подойдет ювелирному магазину: классический, хайтек, прованс? А, может, модерн? Предпринимателю не придется делать этот сложный выбор, если он доверит дизайн своего заведения специалистам. Они способны сделать интерьер оригинальным и запоминающимся без ущерба для его функциональности и практичности.</p><p>На самом деле, стилей очень много. Мы не будем рассказывать обо всех направлениях. Перечислим особенности наиболее популярных интерьерных стилей.</p><ul><li>1. Классический стиль. Он не теряет своей актуальности. Для классического стиля характерно отсутствие пестрых цветовых решений. Напротив, такой интерьер предполагает выдержанные или пастельные тона. Их сочетание с мебелью из ценных пород дерева смотрится просто потрясающе. Это роскошная гармония в интерьере.</li><li>2. Стиль Хай-тек. Здесь приветствуются самые необычные интерьерные решения. Дизайн в стиле хай-тек предполагает использование торговых конструкций из металла и стекла.</li><li>3. Стиль Прованс. Выбрав данный стиль, вы получите очень нежный и изящный интерьер. Несмотря на кажущуюся простоту, он весьма привлекателен. Прованский стиль – это спокойные нежные оттенки голубого, ванильного и кремового. Для отделки поверхностей в помещении подойдет дерево.</li><li>4. Стиль Модерн. Данный стиль можно назвать симбиозом нескольких направлений. Модернистский интерьер предполагает асимметрию. В нем все должно быть выполнено в целях обеспечения максимально комфортного пребывания человека.</li><li>5. Колониальный стиль. Он отлично подходит для ювелирного магазина. В нем сочетаются изысканность и презентабельность. В таком интерьере уместна мебель из дорогих материалов (таких, как красное дерево, натуральная кожа или мрамор без искусственных примесей).</li></ul><h3>Что мы предлагаем</h3><p>Наша компания не только изготавливает качественное оборудование для магазинов. Мы занимаемся дизайнерским проектированием торговых заведений. У нас на сайте представлены разработанные ранее и реализованные проекты магазинов. Просим обратить внимание на фотографии, размещенные на данной странице. Это расширенный дизайн проект ювелирного магазина Октябрь Москва Фрунзенская набережная. В нем имеется исчерпывающая информация о проведенных работах и использованных материалах. Мы готовы выполнить такое же подробное проектирование и для вашего магазина!</p><p>Во сколько обойдется данная услуга? Ответ на данный вопрос специалисты компании могут дать лишь после комплексной оценки, основанной на предпочтениях заказчика, выборе им отделочных материалов, площади коммерческого помещения и количества необходимых для оснащения заведения конструкций. Стоимость будет включать в себя разработку дизайн-проекта и производство торгового оборудования.</p></div></details><details class="more-info"><summary>Описание фотографий и характеристики<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>1. Титульный лист.</p><p>2. Состав дизайн-проекта магазина (содержание).</p><p>3. Пояснительная записка.</p><p>4. План обмерочный.</p><p>5. План демонтажа стен.</p><p>6. План возводимых перегородок.</p><p>7. План пола (отметки уровней, тип напольного покрытия, рисунки и размеры, разрезы пола с указанием слоёв покрытия).</p><p>8. План потолка (материалы, устройство).</p><p>9. План размещения осветительных приборов.</p><p>10. Рекомендации по осветительным приборам.</p><p>11. План расположения выключателей с указанием включения групп светильников.</p><p>12. План размещения электрических розеток и электровыводов с привязкой геометрических размеров.</p><p>13. План декоров.</p><p>14. План акустики.</p><p>15. План расстановки оборудования и мебели.</p><p>16. План размещения осветительных приборов потолка и в оборудовании.</p><p>17. План видеонаблюдения.</p><p>18. План расстановки оборудования и зонирование.</p><p>19. Внутренняя реклама, логотип.</p><p>20. Развёртки по Большому Залу. Лист 1.</p><p>21. Развёртки по Большому Залу. Лист 2.</p><p>22. Развёртки по Большому Залу. Лист 3. Оборудование.</p><p>23. Развёртки по Большому Залу. Лист 4. Оборудование.</p><p>24. Развёртки по ВИП Залу. Лист 1.</p><p>25. Развёртки по ВИП Залу. Лист 2. Оборудование.</p><p>26. Кассовый стол.</p><p>27. Прилавок правый.</p><p>28. Прилавок левый.</p><p>29. Прилавок средний.</p><p>30. Витрина.</p><p>31. Куб в зоне прилавков.</p><p>32. Куб в зоне кассы.</p><p>33. Прилавок угловой радиусный (основной зал).</p><p>34. Прилавок двойной блок (основной зал).</p><p>35. Прилавок средний (основой зал).</p><p>36. Прилавок правый (основной зал).</p><p>37. Прилавок левый (основной зал).</p><p>38. Витрина двойная (основной зал).</p><p>39. Калитка (основной зал).</p><p>40. Куб островной (основной зал).</p><p>41. Стол в зале часов.</p><p>42. Витрина трапеция в зале часов.</p><p>43. Витрина в зале часов.</p><p>44. Витрина 2 в зале часов.</p><p>45. Витрина 3 в зале часов.</p><p>46. Витрина 4 в зале часов.</p><p>47. Витрина 5 в зале часов.</p><p>48. Витрина 6 в зале часов.</p><p>49. Рекомендации по оформлению зала часов.</p><p>50. 3D визуализация колористического решения интерьера основного зала с видом торгового оборудования.</p><p>51. 3D визуализация 2 колористического решения интерьера основного зала с видом торгового оборудования.</p><p>52. 3D визуализация 3 колористического решения интерьера основного зала с видом торгового оборудования.</p><p>53. 3D визуализация 4 колористического решения интерьера основного зала с видом торгового оборудования.</p><p>54. 3D визуализация 5 колористического решения интерьера основного зала с видом торгового оборудования.</p><p>55. 3D визуализация 6 колористического решения интерьера VIP зала с видом торгового оборудования.</p><p>56. 3D визуализация 7 колористического решения интерьера зала часов с видом торгового оборудования.</p><p>57. 3D визуализация 8 колористического решения интерьера зала часов с видом торгового оборудования.</p><p>58. 3D визуализация 9 колористического решения интерьера зала часов с видом торгового оборудования.</p><p>59. 3D визуализация 10 колористического решения интерьера зала часов с видом торгового оборудования.</p><p>60. 3D визуализация колористического решения наружной рекламы.</p><p>61. Ведомость по торговому оборудованию.</p><p>62. Ведомость 2 по торговому оборудованию.</p><p>63. Ведомость 3 по торговому оборудованию.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/yuvelirnyj-magaziny/">Торгового оборудования для ювелирных магазинов магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-2/">На страницу стандартных и полных дизайн-проектов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/sostav-rasshirennogo-dizajn-proekta-yuvelirnogo-magazina-oktyabr-moskva-frunzenskaya-naberezhnaya/">Состав расширенного дизайн-проекта ювелирного магазина “Октябрь”, г. Москва, Фрунзенская набережная <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/poyasnitelnaya-zapiska-k-rasshirennomu-dizajn-proektu-yuvelirnogo-magazina-oktyabr-moskva-frunzenskaya-naberezhnaya/">Пояснительная записка к расширенному дизайн-проекту ювелирного магазина “Октябрь”, г. Москва, Фрунзенская наб. <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/vizualizaciya-dizajn-proekta-yuvelirnogo-magazina-oktyabr-moskva-frunzenskaya-naberezhnaya/">3D визуализация дизайн-проекта ювелирного магазина “Октябрь”, г. Москва, Фрунзенская набережная <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-yuvelirnogo-magazina-oktyabr-na-frunzenskoj-naberezhnoj/">Фотографии торгового оборудования в открытом ювелирном магазине “Октябрь”, г. Москва, Фрунзенская наб. <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/kollekciya-korichnevaya-klassika/">Торговое оборудование “КОРИЧНЕВАЯ КЛАССИКА” поставленное в ювелирный магазин “Октябрь”, Фрунзенская наб. <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<footer id="contacts"><div class="wrap">
+<div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
+<div class="bottom">
+<div><a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a><a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+<div><span>Московская область, пос. Нагорное,<br/>ул. Полковника Романова, 11</span><span>Пн–пт, 10:00–18:00</span><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Как добраться <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></div>
+<div><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/garantijnoe-obsluzhivanie/">Гарантия</a><a href="/shopsart-preview/homesart/">Мебель для дома <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/predlozhenie-sotrudnichestva/">Сотрудничество</a><a href="/shopsart-preview/otkrytie-roznichnoj-seti-magazinov/">Открытие розничной сети</a></div></div>
+<div class="end"><span>Искусство интерьеров · Концепция главной страницы</span><a href="#start">Наверх ↑</a></div></div>
+</footer>
+<dialog aria-labelledby="search-title" id="find"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="search-title">Поиск по сайту</h2><label for="q">Магазин, оборудование или коллекция</label><input aria-controls="results" autocomplete="off" autofocus="" enterkeyhint="search" id="q" maxlength="120" placeholder="Например, стеллажи для обуви" type="search"/><p aria-atomic="true" aria-live="polite" id="count"></p><div id="results"></div><button class="txt" hidden="" id="more">Показать ещё <svg aria-hidden="true" class="i i-down" focusable="false" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></button></dialog>
+<dialog aria-labelledby="all-title" id="catalog-all"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2 id="all-title">Все направления</h2><div class="all directory-list"><section><h3>Оборудование для магазинов</h3><a class="small-link" href="/shopsart-preview/detskie-magaziny-2/">Для детских магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">Для магазинов одежды<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-obuvi/">Для магазинов обуви<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/yuvelirnyj-magaziny/">Для ювелирных магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-sumok/">Для магазинов сумок<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/magaziny-podarki-to/">Для магазинов подарков<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki/">Для магазинов косметики<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-bizhuterii/">Для магазинов бижутерии<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-oruzhiya-i-rybalki/">Для магазинов оружия и рыбалки<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-v-magaziny-posudy/">Для магазинов посуды и постельного белья<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-cvetov/">Для магазинов цветов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-knizhnyx-magazinov-kollekcii-knigolyub/">Для магазинов книг<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-vina-kollekcii-bordo/">Для магазинов вина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovye-stellazhi/">Стеллажи торговые металлические<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kassovye-stoly-resepshn-dlya-magazinov-i-ofisov/">Кассовые столы и стойки ресепшн<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/steklyannye-vitriny/">Стеклянные витрины для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Мебель для бизнеса</h3><a class="small-link" href="/shopsart-preview/mebel-dlya-kafe-barov-restoranov-kollekcii-loft/">Для кафе, баров, ресторанов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-salonov-krasoty-parikmaxerskix-barbershopov/">Для салонов красоты, барбершопов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-avtosalonov-avtotovarov-avtozapchastej/">Для автосалонов, автотоваров<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-ofisov/">Мебель для офисов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/resepshny-dlya-ofisa/">Ресепшн для офиса<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-garderobnyx/">Мебель для гардеробных<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-muzeev/">Мебель для музеев<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Торговые системы</h3><a class="small-link" href="/shopsart-preview/vertikalnye-perforirovannye-sistemy/">Вертикальные перфорированные торговые системы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/zerkala-dlya-magazinov/">Зеркала для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/pufiki-banketki-divany-dlya-magazinov/">Пуфики, банкетки, диваны для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Свет и оформление</h3><a class="small-link" href="/shopsart-preview/osveshhenie-dlya-magazinov/">Освещение для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kartiny-dlya-interera/">Картины для интерьера<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/reklamnoe-oformlenie-magazinov/">Рекламное оформление магазина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/manekeny-torsy/">Торговые манекены, торсы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Материалы для мебели</h3><a class="small-link" href="/shopsart-preview/cvetovaya-gamma-panelej-ldsp-dlya-proizvodstva-torgovogo-oborudovaniya/">Цветовая гамма панелей ЛДСП<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/vysokoglyancevye-paneli-mdf-dlya-proizvodstva-torgovogo-oborudovaniya/">Высокоглянцевые панели МДФ<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/elementy-iz-naturalnogo-dereva-dlya-proizvodstva-torgovogo-oborudovaniya/">Элементы из массива дерева<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/metallizirovannyj-plastik-dlya-otdelki-torgovogo-oborudovaniya/">Металлизированный пластик<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section></div></dialog>
+<dialog aria-label="Меню" id="menu"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2>Меню</h2><button aria-label="Поиск по сайту" class="find-link" data-open="find"><svg aria-hidden="true" class="i i-search" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 1 1 17 0"></path></svg>Поиск по сайту</button><div class="menulinks"><a href="/shopsart-preview/">Главная</a><a href="/shopsart-preview/catalog/">Каталог</a><a href="/shopsart-preview/dizajn-proekty-2/">Проектирование магазинов</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн интерьера</a><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a><a href="/shopsart-preview/homesart/">Мебель для дома</a><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция! Бесплатная расстановка в 3D</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+<details class="other-links"><summary>Услуги и компания <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M5 9l7 7 7-7"></path></svg></summary><div class="menulinks"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div></details>
+<div class="menucontacts"><span>ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</span>
+<a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></dialog>
+<template id="result-icon"><svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></template><dialog aria-labelledby="callback-title" id="callback">
+<button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="callback-title">Заказать звонок</h2>
+<form id="callback-form">
+<label for="callback-name">Ваше имя</label>
+<input autocomplete="name" autofocus="" id="callback-name" maxlength="80" required="" type="text"/>
+<label for="callback-phone">Ваш телефон</label>
+<input autocomplete="tel" id="callback-phone" maxlength="32" placeholder="+7 (___) ___-__-__" required="" type="tel"/>
+<label class="callback-consent"><input required="" type="checkbox"/>
+<span>Соглашаюсь на обработку персональных данных в соответствии с <a href="/shopsart-preview/politika-konfidencialnosti/">политикой конфиденциальности</a>.</span>
+</label>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Отправьте его в почтовой программе, чтобы заказать звонок.</p>
+</form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a>
+</dialog>
+<dialog aria-labelledby="qt" id="quote"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<div class="eyebrow"><i></i>Искусство интерьеров</div><h2 id="qt">Расчёт проекта</h2>
+<p id="quote-note">Опишите задачу. Если есть план с размерами, приложите его к письму в почтовой программе.</p>
+<form id="request"><label for="kind">Что нужно рассчитать</label><select id="kind"><option>Оборудование для магазина</option><option>Бесплатная 3D-расстановка</option><option>Дизайн-проект</option><option>Отдельная мебель</option><option>Мебель для дома</option></select>
+<label for="brief">Расскажите о задаче</label><textarea id="brief" maxlength="850" placeholder="Город, размеры помещения и ваши пожелания" rows="3"></textarea>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Проверьте текст и отправьте его из почтовой программы.</p></form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a></dialog>
+<template id="font-license">Copyright 2021 The Onest Project Authors (https://github.com/simpals/onest)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+</template>
+<template id="search-source"><script id="data" src="/shopsart-preview/shared/search.js"></script></template><script src="/shopsart-preview/shared/sections.js"></script>
+</body></html>

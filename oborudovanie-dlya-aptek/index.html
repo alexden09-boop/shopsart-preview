@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+
+<html lang="ru"><head>
+<link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/183e1517573419a7.woff2" rel="preload" type="font/woff2"/><link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/cac2255f51dd84da.woff2" rel="preload" type="font/woff2"/><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="no-referrer" name="referrer"/><meta content="noindex,nofollow,noarchive" name="robots"/>
+<title>Торговое оборудование для аптек и медицинской косметики — Искусство интерьеров</title>
+<link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
+
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
+(()=>{
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const key='shopsart.section';
+ let next=null,timer=0,guard=0,fromDialog=null;
+ const stop=()=>{
+  clearTimeout(timer);clearTimeout(guard);
+  next=null;
+  if(fromDialog?.open)fromDialog.close();
+  fromDialog=null;
+  root.classList.remove('section-leaving','section-entering','section-full');
+ };
+ // Включаем вход до первого кадра только для ссылки из этой же вкладки.
+ try{
+  const memo=JSON.parse(sessionStorage.getItem(key));
+  sessionStorage.removeItem(key);
+  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
+  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
+     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
+   root.classList.toggle('section-full',!!memo.full);
+   root.classList.add('section-entering');
+   guard=setTimeout(stop,950);
+  }
+ }catch{}
+ document.addEventListener('animationend',e=>{
+  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
+ });
+ function go(){
+  if(!next)return;
+  const url=next;
+  next=null;
+  try{
+   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
+    time:Date.now(),full:root.classList.contains('section-full')}));
+  }catch{}
+  // При отмене перехода в самом браузере страница должна остаться доступной.
+  guard=setTimeout(stop,800);
+  location.assign(url.href);
+ }
+ function choose(e){
+  const a=e.target.closest?.('a[href]');
+  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
+     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
+     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
+     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
+  stop();
+  next=new URL(a.href);
+  e.preventDefault();
+  fromDialog=a.closest('dialog[open]');
+  if(fromDialog)e.stopPropagation();
+  const bar=document.querySelector('.site-header');
+  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
+  root.classList.add('section-leaving');
+  timer=setTimeout(go,128);
+ }
+ // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
+ document.addEventListener('click',e=>{
+  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
+ },true);
+ window.addEventListener('click',choose);
+ window.addEventListener('pagehide',stop);
+ window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
+ window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
+ window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
+ reduced.addEventListener?.('change',()=>{if(next)go();stop()});
+})();
+
+// The browser still navigates immediately. On arrival the native compositor
+// animates just the two photo frames, never a frozen copy of the full document.
+(()=>{
+ if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
+    !CSS.supports('view-transition-name: sa-selected-shot'))return;
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const selector='a.piece:is([data-project],[data-photo-link])';
+ const key='shopsart.photo.v1';
+ let picked=null,release=null;
+ function matches(a){
+  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
+    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
+ }
+ // If storage is unavailable, the existing project link fallback remains active.
+ try{sessionStorage.getItem(key)}catch{return}
+ window.shopsartNativePhoto={matches};
+ window.addEventListener('click',e=>{
+  const a=e.target.closest?.(selector);
+  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
+   !e.altKey&&!reduced.matches?a:null;
+ });
+ const cards=()=>Array.from(document.querySelectorAll(selector));
+ const detail=()=>document.querySelector('main .detail-main');
+ const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
+ function read(){
+  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
+  return Array.isArray(state.pairs)?state:{pairs:[]};
+ }
+ function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
+ function capture(box){
+  const img=box?.querySelector('img');
+  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
+  const r=box.getBoundingClientRect();
+  if(!visible(r))return;
+  const rect=img.getBoundingClientRect();
+  const css=getComputedStyle(img);
+  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
+   position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
+   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
+ }
+ function swap(event){
+  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
+  if(!to||!from?.key||reduced.matches)return;
+  const state=read();
+  let pair,back=false,box;
+  if(a.navigationType==='traverse'){
+   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
+   // and the same project visited from two different cards in a single tab.
+   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
+   if(!pair)return;
+   back=to.key===pair.list;
+   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
+  }else if(picked&&picked.href===to.url&&matches(picked)){
+   const index=cards().indexOf(picked);
+   if(index<0)return;
+   pair={list:from.key,index,url:to.url,src:location.href,
+         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
+         query:document.querySelector('#list-query')?.value||''};
+   box=picked.querySelector('.sketch');
+  }else return;
+  if(to.url&&to.url!==(back?pair.src:pair.url))return;
+  const frame=capture(box);
+  if(!frame)return;
+  state.next={pair,back,time:Date.now(),frame};
+  save(state);
+ }
+ function restore(pair){
+  const input=document.querySelector('#list-query');
+  const buttons=Array.from(document.querySelectorAll('.filters button'));
+  if(pair.query&&input)input.value=pair.query;
+  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
+  if(pair.query||pair.filter)window.applyList?.();
+  const link=cards()[pair.index];
+  if(link?.href===pair.url)return link.querySelector('.sketch');
+ }
+ function fly({frame,back},box){
+  const img=box?.querySelector('img');
+  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
+     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
+  const controller=new AbortController(),signal=controller.signal;
+  const ghost=document.createElement('span'),copy=new Image();
+  let vt;
+  function clear(){
+   if(signal.aborted)return;
+   controller.abort();
+   clearTimeout(deadline);
+   ghost.remove();
+   box.removeAttribute('data-sa-shot');
+   box.removeAttribute('data-sa-waiting');
+   delete root.dataset.saTravel;
+   release=null;
+  }
+  release=()=>{vt?.skipTransition();clear()};
+  const deadline=setTimeout(release,160);
+  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
+   window.addEventListener(name,release,{signal,passive:true,capture:true});
+  }
+  // Mobile Chromium also fires resize while committing its initial viewport.
+  const width=innerWidth,height=innerHeight;
+  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
+  window.addEventListener('resize',resized,{signal,passive:true});
+  reduced.addEventListener('change',release,{signal});
+  ghost.className='sa-photo-source';
+  ghost.setAttribute('aria-hidden','true');
+  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
+  copy.alt='';
+  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
+   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
+  copy.style.scale=String(frame.zoom);
+  copy.src=frame.src;
+  ghost.append(copy);
+  // Avoid late flights and empty snapshots on a slow connection. While decoding
+  // both images the real page keeps its normal loading and focus behaviour.
+  Promise.all([img.decode(),copy.decode()]).then(()=>{
+   if(signal.aborted)return;
+   requestAnimationFrame(()=>{
+    if(signal.aborted)return;
+    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
+    clearTimeout(deadline);
+    root.dataset.saTravel=back?'back':'open';
+    box.setAttribute('data-sa-waiting','');
+    ghost.setAttribute('data-sa-shot','');
+    document.body.append(ghost);
+    try{
+     vt=document.startViewTransition(()=>{
+      if(signal.aborted)return;
+      ghost.remove();
+      box.removeAttribute('data-sa-waiting');
+      box.setAttribute('data-sa-shot','');
+     });
+     vt.ready.catch(clear);
+     vt.finished.then(clear,clear);
+    }catch{clear()}
+   });
+  },clear);
+ }
+ function reveal(){
+  const state=read(),next=state.next;
+  if(!next)return;
+  delete state.next;
+  save(state);
+  const {pair,back,time}=next;
+  const entry=navigation.currentEntry;
+  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
+     navigation.activation?.navigationType==='reload'||!entry?.key)return;
+  const origin=navigation.activation?.from?.key;
+  if(origin&&origin!==(back?pair.detail:pair.list))return;
+  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
+  if(!back){
+   pair.detail=entry.key;
+   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
+   save(state);
+  }
+  fly(next,back?restore(pair):detail());
+ }
+ const arrive=()=>{try{reveal()}catch{release?.()}};
+ window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
+ window.addEventListener('pagehide',()=>{picked=null;release?.()});
+ window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
+ document.addEventListener('DOMContentLoaded',arrive,{once:true});
+})();
+
+</script><script>
+/* Allow an offline copy to lose a high-resolution asset without losing the picture. */
+document.addEventListener('error',function(e){
+ const img=e.target;
+ if(img instanceof HTMLImageElement && img.hasAttribute('data-hd') && img.hasAttribute('srcset') && !img.naturalWidth){
+  img.removeAttribute('srcset');
+ }
+},true);
+</script>
+</head><body class="inner inner-catalog" id="start">
+<a class="skip" href="#main">К содержанию</a>
+<header class="site-header">
+<div class="site-mast">
+<div class="mast-info">
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
+<a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
+<div class="mast-phones">
+<a href="tel:+74957784559">+7 (495) 778-45-59</a>
+<a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<span>(мы в мессенджерах)</span>
+</div>
+<div class="mast-mail">Напишите нам:<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+</div>
+<button aria-haspopup="dialog" class="order-call" data-open="callback" type="button">Заказать звонок</button>
+<div class="mast-menu">
+<button aria-haspopup="dialog" aria-label="Открыть меню" class="browse" data-open="menu" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"></path></svg>Меню</button>
+<nav aria-label="Основное меню" class="site-nav">
+<div class="nav-unit nav-catalog selected"><a href="/shopsart-preview/catalog/">Каталог</a></div>
+<div class="nav-unit nav-group nav-planning">
+<button aria-controls="links-planning" aria-expanded="false" class="nav-toggle" type="button">Проектирование магазинов<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-planning"><a href="/shopsart-preview/dizajn-proekty-2/">Разработка дизайн-проекта</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Разработка дизайна интерьера</a></div>
+</div>
+<div class="nav-unit nav-design"><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a></div>
+<div class="nav-unit nav-projects"><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a></div>
+<div class="nav-unit nav-home"><a href="/shopsart-preview/homesart/">Мебель для дома</a></div>
+<div class="nav-unit nav-offer"><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция!</a></div>
+<div class="nav-unit nav-group nav-company">
+<button aria-controls="links-company" aria-expanded="false" class="nav-toggle" type="button">О компании<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-company"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div>
+</div>
+<div class="nav-unit nav-contacts"><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+</nav>
+<button aria-haspopup="dialog" aria-label="Поиск по сайту" class="site-search" data-open="find" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"></path></svg></button>
+</div>
+</div>
+</header>
+<main id="main"><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none">
+ <defs>
+  <filter id="sa-print-edges" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
+   <feConvolveMatrix order="3" kernelMatrix="0 -0.10 0 -0.10 1.40 -0.10 0 -0.10 0" divisor="1" edgeMode="duplicate" preserveAlpha="true"/>
+  </filter>
+ </defs>
+</svg>
+<section class="split-shell"><div class="wrap split-intro detail-intro article-top"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki/">Магазины косметики</a></div><h1>Торговое оборудование для аптек и медицинской косметики</h1><p>Компания «Искусство интерьеров» занимается разработкой, проектами, производством и монтажом торгового оборудования для аптек и медицинской косметики.</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.449735"><img fetchpriority="high" src="/shopsart-preview/media/extras/febe17f49516d605c1.jpg" alt="Торговое оборудование для аптек и медицинской косметики" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-preview/media/extras/febe17f49516d605c1.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption="01 АП. Оборудование для аптек. Размер: 2400(h)х3150х600мм. Оборудование для аптек в виде линии аптечных прилавков, проходного стеллажа и кассы предназначено для демонстрации товара. Прилавки высокие с полками и радиусным гнутым стеклом."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/d90262c033262af280.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption="02 АП. Прилавок для аптеки, радиусный. Размер: 1600(h)х1000х600мм. Прилавок для аптеки с гнутым стеклом и полками для выкладки товара. Может быть изготовлен ил ЛДСП, МДФ. Полки регулируются по высоте."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/a413d8e3bc3b847221.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption="03 АП. Остров для аптеки. Размер: 1000(h)х800х800мм. Остров для аптек с полками из ЛДСП на подиуме, предназначен для выкладки и демонстрации товара."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/eb179723b65ac2d356.jpg" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption="04 АП. Аптечный остров. Размер: 1000(h)х800х800мм. Аптечный остров со стеклянными полками, на подиуме предназначен для выкладки и демонстрации товара."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/b3da44fa60e13a3b9d.jpg" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption="05 АП. Горка для аптеки. Размер: 1166(h)х1150х1150мм. Горка для аптеки, круглая с полками из ЛДСП на подиуме, предназначена для выкладки и демонстрации товара."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/e5a04831d3a8bd6e36.jpg" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 7" aria-pressed="false" data-select="6" data-photo-caption="06 АП. Аптечная горка. Размер: 1174(h)х1000х1000мм. Аптечная горка островная, круглая со стеклянными полками, на подиуме предназначена для выкладки и демонстрации товара."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/b95afdc43f0c11be4c.jpg" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 8" aria-pressed="false" data-select="7" data-photo-caption="07 АП. Остров для аптеки со стеклянными полками. Размер: 1400(h)х880х600мм. Остров для аптеки со стеклянными полками устанавливается в центре зала и служит для выкладки товара. Островной стеллаж устанавливается как отдельно, так и блоком из подобных стеллажей в зале аптеки. Полки могут быть изготовлены из стекла, ЛДСП, МДФ. С торцов может крепиться логотип."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/88a01fbb0a46968fb7.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 9" aria-pressed="false" data-select="8" data-photo-caption="08 АП. Аптечный остров со стеклянными полками. Размер: 1400(h)х1680х600мм. Аптечный остров – стеллаж со стеклянными полками для выкладки товара. Устанавливается как отдельно, так и блоком из подобных стеллажей в центре зала. Полки могут быть изготовлены из стекла, ЛДСП, МДФ. С торцов может крепиться логотип."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/6f14b34a2ac85f622f.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 10" aria-pressed="false" data-select="9" data-photo-caption="09 АП. Мебель для аптек. Размер: 1400(h)х880х600мм. Мебель для аптек в виде островных стеллажей с полками для выкладки товара. Мебель устанавливается как отдельно, так и блоком из подобных стеллажей в центре зала. Полки могут быть изготовлены из стекла, ЛДСП, МДФ. С торцов может крепиться логотип."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/8e941d50491e04a530.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 11" aria-pressed="false" data-select="10" data-photo-caption="10 АП. Аптечная мебель. Размер: 1400(h)х1680х600мм. Аптечная мебель в виде сдвоенного островного стеллажа с полками для выкладки товара. Полки регулируются по высоте. Устанавливается как отдельно, так и блоком из подобных стеллажей в центре зала. Полки могут быть изготовлены из стекла, ЛДСП, МДФ. С торцов может крепиться логотип."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/44eedac23c2c6f1486.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 12" aria-pressed="false" data-select="11" data-photo-caption="11 АП. Витрина для аптеки. Размер: 2400(h)х1000х370мм. Витрина для аптеки с лайтбоксом предназначена для выкладки и демонстрации товара. Имеет стеклянные дверки и накопитель с выдвижным ящиком."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/02714a3d47b56a579a.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 13" aria-pressed="false" data-select="12" data-photo-caption="12 АП. Аптечная витрина. Размер: 2400(h)х1000х370мм. Аптечная витрина располагается в задней линии, со стороны продавца, и предназначена для хранения, выкладки и демонстрации товара. Имеет стеклянные дверки и накопители в виде выдвижных ящиков."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/bb1723c0badd9ef457.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 14" aria-pressed="false" data-select="13" data-photo-caption="13 АП. Витрины для аптеки, передняя линия. Размер: 2400(h)х4400х370мм. Витрины для аптеки располагаются в передней линии, со стороны покупателей, и предназначены для выкладки и демонстрации товара. Имеют стеклянные дверки и накопитель. Возможна установка светодиодного освещения и лайтбоксов."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/5f968f462ba35af1d8.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 15" aria-pressed="false" data-select="14" data-photo-caption="14 АП. Аптечные витрины, задняя линия. Размер: 2400(h)х4400х370мм. Аптечные витрины располагаются в задней линии, со стороны продавца и предназначены для хранения, выкладки и демонстрации товара. Имеют стеклянные дверки и накопители с выдвижными ящиками. Возможна установка светодиодного освещения."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/e66bdd313e6e3482a8.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 16" aria-pressed="false" data-select="15" data-photo-caption="15 АП. Шкаф для аптеки. Размер: 2140(h)х900х590мм. Шкаф пристенный с ячейками, на подиуме предназначен для выкладки и демонстрации товара, аксессуаров, предметов ухода. На полках выкладываются товары по уходу, в нижних ячейках подушки для шеи, другой габаритный товар."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/d1e3d6084afeb1bb32.jpg" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 17" aria-pressed="false" data-select="16" data-photo-caption="16 АП. Аптечный шкаф. Размер: 2140(h)х900х590мм. Аптечный шкаф на подиуме предназначен для выкладки и демонстрации товара, устанавливается возле стены, содержит ячейки для простыней и другого товара. В нижней части выкладываются рулонные простыни."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/4d66d25461e2bd5343.jpg" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 18" aria-pressed="false" data-select="17" data-photo-caption="17 АП. Стеллаж для аптеки. Размер: 2140(h)х1000х590мм. Стеллаж для аптеки устанавливается возле стены, состоит из экономпанели на тумбе и остекления. Предназначен для выкладки и демонстрации ресничек и других косметических принадлежностей. Тумба содержит выдвижные ящики – накопители."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/a43585f0d09c504744.jpg" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 19" aria-pressed="false" data-select="18" data-photo-caption="18 АП. Аптечные стеллажи. Размер: 2140(h)х3000х590мм. Линия стеллажей для аптечной косметики с выдвижными ящиками и экономпанелями на тумбе. Предназначены для выкладки, демонстрации и хранения товара."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/211da25005315455d8.jpg" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 20" aria-pressed="false" data-select="19" data-photo-caption="19 АП. Стеллаж для аптеки, открытый. Размер: 2400(h)х1000х590мм. Стеллаж для аптеки, открытый со стеклянными полками и накопителем с распашными дверками предназначен для выкладки и демонстрации товара. Полки с кронштейнами устанавливаются на перфорированные стойки, что позволяет регулировать их по высоте."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/6ff20a1ec2910d2524.jpg" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 21" aria-pressed="false" data-select="20" data-photo-caption="20 АП. Касса для аптеки. Размер: 1200(h)х600х600мм. Касса для аптеки может иметь различное наполнение: дверки, выдвижные ящики, полки. Изготавливается из ЛДСП, МДФ. Используется как прилавок для персонала. Касса может быть изготовлена в любых габаритных размерах."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/684533eaa3bb5f5075.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 22" aria-pressed="false" data-select="21" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/7632b5082bd3b3206e.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 23" aria-pressed="false" data-select="22" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/26e4caebb73bb71c33.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 24" aria-pressed="false" data-select="23" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/9858220db875e86946.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 25" aria-pressed="false" data-select="24" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/a71e16c2cff7d8a360.jpg" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 25</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (25)</button></div></div></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>Мы разработали коллекцию «МЕДИЦИНСКАЯ КОСМЕТИКА», которая позволяет сделать правильный выбор для комплектации и создания аптеки, удобной выкладки товара, комфортного дизайна. Созданное нами оборудование для аптек выгодно представляет покупателю лекарственные средства и средства ухода, помогает с легкостью сориентироваться в большом выборе аптечной продукции.</p><p>Дизайнеры и мерчандайзеры нашей компании смогут разработать дизайн любой сложности и по нему изготовить мебель и торговое оборудование соответствующее всем требованиям Вашего бизнеса.</p><h3>Торговая мебель для аптек и магазинов косметики коллекции МЕДИЦИНСКАЯ КОСМЕТИКА</h3><p>Аптека — один из самых «нагруженных» форматов розницы. Покупатели заходят быстро, ассортимент широк, а оборудование работает без остановки весь день. Поэтому к торговой мебели здесь требования строже, чем во многих других магазинах: она должна выглядеть аккуратно, поддерживать порядок, выдерживать постоянную нагрузку и при этом помогать продавать. В этой статье разберём, каким должно быть оборудование для аптек, как оно влияет на навигацию и сервис, и почему грамотно собранная система витрин, прилавков и стеллажей становится реальным инструментом повышения эффективности торгового зала.</p><h3>Базовый комплект аптечного оборудования: прилавки, витрины и островные конструкции</h3><p>Покупатель воспринимает аптеку как пространство уверенности. Визуально это создают чистые линии, свет, понятная логика выкладки и отсутствие «случайных» предметов. Именно поэтому аптечные интерьеры удобно собирать из нескольких ключевых элементов, которые формируют цельную систему: передняя линия обслуживания, задняя линия хранения и демонстрации, а также центральная зона для самостоятельного выбора.</p><p>Передняя линия (прилавки и касса).</p><p>Прилавок в аптеке решает сразу три задачи: контакт с покупателем, демонстрация «быстрых» категорий (сопутствующие товары, товары импульсного спроса) и организация рабочего места фармацевта. С точки зрения эргономики важно, чтобы у сотрудника были закрытые зоны хранения (встроенные тумбы, ящики, ниши), а у покупателя — хороший обзор витрины, понятная граница обслуживания и ощущение порядка.</p><p>Витрины и демонстрационные модули.</p><p>Аптека всегда балансирует между демонстрацией и хранением: часть ассортимента должна быть видна (чтобы стимулировать выбор), а часть — находиться в накопителях (чтобы быстро выдавать товар и не держать «склад» на полках). Поэтому витрины обычно совмещают стеклянную зону показа и закрытые секции для оперативного запаса.</p><p>Островные конструкции.</p><p>Центральную часть торгового зала часто формируют «острова» и островные стеллажи. Они удобны для сезонных выкладок, промо-наборов и сопутствующих товаров. Плюс они «разгружают» помещение и создают больше точек контакта с ассортиментом. Для аптек критично, чтобы острова не перекрывали обзор кассовой зоны и не создавали «бутылочных горлышек» в проходах.</p><p>Материалы базовой линейки.</p><p>Для аптечного оборудования обычно используют ЛДСП (ламинированная древесно-стружечная плита) и МДФ (древесноволокнистая плита средней плотности) с износостойкой отделкой, а также стекло и металл для отдельных элементов. Это даёт нужную «чистоту» внешнего вида и ресурс на ежедневную эксплуатацию.</p><h3>Зонирование и сценарии движения: как мебель управляет покупательским потоком</h3><p>Даже самое качественное оборудование не даст результата, если оно расставлено «как получилось». Для аптеки критичны три сценария: быстрый визит за конкретным препаратом, консультационный визит с вопросами и спокойный выбор в зоне косметики и ухода. Поэтому пространство логично делить на понятные функциональные зоны: вход и навигацию, линию обслуживания, самостоятельную выкладку (острова и пристенные стеллажи), а также рабочие зоны хранения, где персоналу удобно быстро достать нужную позицию.</p><p>Навигация в аптеке должна работать без объяснений.</p><p>Покупатель не обязан «разбираться» в планировке. Он должен за 3–5 секунд понять: где касса, где очередь, где витрины с открытым доступом, где зона консультации. Этого добиваются сочетанием ширины проходов, визуальной логики модулей, ритма витрин и понятных акцентов (например, подсветки и «маячков» категорий).</p><p>Управление очередью и комфорт ожидания.</p><p>Линия прилавков формирует фронт обслуживания и задаёт направление движения очереди. Ошибка — делать кассовую часть «случайной» или ломать линию так, что люди не понимают, куда вставать. Хорошее решение — единый, читаемый фронт обслуживания и «мягкий» коридор ожидания, где покупатель не мешает тем, кто выбирает товары на витринах.</p><p>Самостоятельная выкладка как инструмент продаж.</p><p>Острова и пристенные стеллажи дают возможность покупателю выбирать без участия фармацевта. В аптеке это особенно важно для «непрепаратных» категорий: уход, гигиена, витамины, ортопедические товары, товары для детей. Правильная мебель в этих зонах обычно предусматривает:</p><ul><li>несколько уровней полок под разные форматы упаковок;</li><li>ограничители и делители для поддержания порядка;</li><li>возможность быстро менять планограммы (схемы выкладки).</li></ul><p>Модульность как страховка от перемен.</p><p>Ассортимент и правила выкладки меняются постоянно. Поэтому аптеке выгодно, когда оборудование модульное: можно переставить секции, заменить фронтальные элементы, добавить подсветку, изменить витринные вставки без капитального переустройства. Это снижает стоимость владения интерьером и ускоряет обновления.</p><h3>Материалы и ресурсность: почему аптечная мебель должна «держать удар»</h3><p>Аптечная мебель воспринимается как часть «медицинской» среды. Отсюда требования к материалам и фурнитуре: износостойкость, безопасность, устойчивость к частой уборке и сохранение аккуратного вида при плотной эксплуатации.</p><p>Нагрузка и уборка.</p><p>В аптеке поверхности часто протираются, ящики и дверцы открываются десятки раз в день, полки регулярно нагружаются. Поэтому важно заранее закладывать:</p><ul><li>усиленные крепления и качественную фурнитуру;</li><li>стойкие к истиранию покрытия;</li><li>аккуратные кромки и узлы, которые не «рассыпаются» от постоянной уборки.</li></ul><p>Стекло и безопасность.</p><p>Стеклянные витрины выглядят легче и «чище», но требуют корректного подбора толщины, крепежа и обработки кромки. В аптеке это не декоративная прихоть, а вопрос безопасности покупателей и сотрудников.</p><p>Металл и каркасные решения.</p><p>Металлические элементы полезны там, где нужна максимальная жёсткость и стабильность: стойки, несущие элементы, рамные конструкции, отдельные узлы в зонах высокой нагрузки. Отделка металла (например, порошковая окраска) помогает сохранить внешний вид при активной эксплуатации.</p><p>Цвет и визуальная гигиена.</p><p>Светлые, нейтральные поверхности проще воспринимаются как «чистые», но на них заметнее повреждения и загрязнения. Поэтому баланс достигается комбинацией: нейтральная база плюс практичные акценты в зоне кассы, торцевых элементов, защитных планок и нижних фасадов.</p><h3>Профессиональные детали: безопасность, хранение, приватность консультации и «скрытая» функциональность</h3><p>Если базовый комплект мебели формирует внешний вид аптеки, то «профессиональные» детали определяют, насколько удобно и безопасно она работает каждый день. Именно на этом уровне чаще всего теряются деньги и время: персонал делает лишние шаги, покупатели нервничают из-за непонятной очереди, а мелкие недоработки превращаются в постоянные раздражители.</p><p>1) Рабочее место фармацевта: меньше движений, быстрее обслуживание.</p><p>Задача прилавка не только «красиво выглядеть», но и минимизировать лишние действия сотрудника. Практично, когда в зоне обслуживания предусмотрены:</p><ul><li>ящики разной глубины под упаковки и расходные материалы;</li><li>закрытые ниши под документы и сервисные предметы;</li><li>удобная высота столешницы и место под технику;</li><li>продуманная «логика доступа» к часто используемым товарам.</li></ul><p>В идеале сотрудник достаёт ходовые позиции, не отходя от кассы и не разворачиваясь «на склад». Это ускоряет обслуживание и снижает утомляемость.</p><p>2) Закрытое хранение и контроль доступа.</p><p>В аптеке всегда есть товары, которые не должны находиться в открытом доступе. Поэтому мебель должна поддерживать разграничение: что можно выкладывать на открытые полки, что хранится за стеклом, а что убирается в закрытые секции. Здесь важны: замки, прочные петли, корректные зазоры, чтобы дверцы не «проседали» со временем.</p><p>3) Приватность консультации: аккуратное решение без «кабинета».</p><p>Покупатель часто задаёт вопросы, которые не хочется обсуждать «на весь зал». Полностью изолировать зону консультации получается не всегда, но мебель может улучшить ситуацию:</p><ul><li>торцевые экраны и боковины прилавков;</li><li>корректное зонирование очереди, чтобы следующий покупатель не стоял «впритык»;</li><li>дополнительная стойка или небольшой участок прилавка, где можно спокойно уточнить детали.</li></ul><p>Это повышает качество сервиса без сложной перепланировки.</p><p>4) Свет как часть оборудования, а не отдельная «лампа».</p><p>Подсветка витрин решает две задачи: презентация и навигация. В аптеке свет должен быть ровным, без «грязных» теней и бликов в стекле. Практика показывает, что лучше работают решения, где подсветка интегрирована в модули: линейные источники в витринах, акцентные зоны на ключевых полках, равномерный свет по всей длине. Это улучшает восприятие упаковок и делает зал визуально аккуратнее.</p><p>5) Интеграция с техникой и коммуникациями.</p><p>В реальной аптеке всегда есть кассовое оборудование, сканеры, терминалы, иногда электронные ценники и системы учёта. Важно, чтобы мебель предусматривала:</p><ul><li>кабель-каналы и скрытую прокладку проводов;</li><li>места под стойки терминалов и крепления;</li><li>вентиляционные зазоры там, где есть техника, выделяющая тепло.</li></ul><p>Если это не заложено заранее, провода и «временные решения» очень быстро портят внешний вид, а аптека начинает выглядеть «собранной наспех».</p><p>6) Мерчандайзинг в аптеке: не только “выставить”, но и продать.</p><p>Здесь полезно думать категориями SKU (Stock Keeping Unit, товарная позиция учёта). Чем больше SKU, тем важнее стандарты полок, делителей, ограничителей и ценникодержателей. Хорошая мебель поддерживает планограммы: не даёт упаковкам «падать», смешиваться и терять читаемость. В итоге покупатель быстрее ориентируется, а персонал меньше времени тратит на постоянное «выравнивание» полок.</p><p>Итог этого блока простой: аптечная мебель должна быть не только красивой, но и «умной» внутри. Именно скрытая функциональность делает аптеку удобной и для покупателей, и для команды, и даёт стабильный порядок без ежедневной борьбы с мелочами.</p><h3>Заключение</h3><p>Оборудование для аптеки — это не набор отдельных витрин и прилавков, а цельная система, которая одновременно решает мерчандайзинг (управление выкладкой и продажами), эргономику и имидж доверия. Передняя линия обслуживания, витрины, островные модули и пристенные стеллажи задают понятный маршрут покупателя и ускоряют работу персонала. Качественные материалы (ЛДСП, МДФ, стекло, металл) и продуманная конструкция дают ресурс на годы ежедневной эксплуатации без «уставшего» вида.</p><p>Если цель — открыть аптеку, где удобно покупателю и сотруднику, начинать стоит с планирования: зонирование, логика движения, стандарты выкладки, затем подбор модулей и материалов под формат и нагрузку.</p><h3>Торговое оборудование для аптек и медицинской косметики от нашей компании «Искусство интерьеров»</h3><p>Основные требования к аптечной мебели – надежность торгового оборудования, долговечность. Наше торговое оборудование учитывает и соответствует всем требованиям, перечисленным выше. Также мы всегда учитываем пожелания заказчика. При создании аптеки наши дизайнеры и специалисты предоставят несколько вариантов расстановки торгового оборудования и зонирования пространства по всем правилам мерчандайзинга с учетом пожеланий заказчика. Коллекция «МЕДИЦИНСКАЯ КОСМЕТИКА» имеет широкий ассортимент мебели для аптек: это островные конструкции, стеклянные витрины, шкафы, прилавки, стойки и кассовые столы. Все торговое оборудование изготавливается из сертифицированного экологически чистого ЛДСП.</p><p>Мы изготавливаем мебель для аптек в любой цветовой гамме, учитывая корпоративный стиль аптечной сети. Использование современных материалов: ЛДСП, МДФ, стекла и металла, качественной фурнитуры, позволяет нам делать красивую, качественную торговую мебель любой сложности и любого дизайна.</p><p>Наша компания “Искусство интерьеров” занимается полным оснащением аптек и магазинов, мы предлагаем в широком ассортименте столы для персонала, складские стеллажи, рекламное оформление и осветительные приборы. Торговое оборудование для аптек и медицинской косметики не ограничивается ассортиментом данной коллекции. Мы производим мебель любой сложности, учитывая пожелания заказчика, ассортимент товара, а главное размеры помещений. Каждое изделие из коллекции может быть модифицировано, изменено по форме, цветовой гамме и размеру.</p><p>Наши дизайнеры могут разработать для Вас индивидуальное аптечное оборудование, мы создадим проект аптеки или аптечного острова с новым дизайном в короткие сроки и воплотим в жизнь любые самые оригинальные идеи.</p></div></details><details class="more-info"><summary>Описание фотографий и характеристики<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>01 АП. Оборудование для аптек. Размер: 2400(h)х3150х600мм. Оборудование для аптек в виде линии аптечных прилавков, проходного стеллажа и кассы предназначено для демонстрации товара. Прилавки высокие с полками и радиусным гнутым стеклом.</p><p>02 АП. Прилавок для аптеки, радиусный. Размер: 1600(h)х1000х600мм. Прилавок для аптеки с гнутым стеклом и полками для выкладки товара. Может быть изготовлен ил ЛДСП, МДФ. Полки регулируются по высоте.</p><p>03 АП. Остров для аптеки. Размер: 1000(h)х800х800мм. Остров для аптек с полками из ЛДСП на подиуме, предназначен для выкладки и демонстрации товара.</p><p>04 АП. Аптечный остров. Размер: 1000(h)х800х800мм. Аптечный остров со стеклянными полками, на подиуме предназначен для выкладки и демонстрации товара.</p><p>05 АП. Горка для аптеки. Размер: 1166(h)х1150х1150мм. Горка для аптеки, круглая с полками из ЛДСП на подиуме, предназначена для выкладки и демонстрации товара.</p><p>06 АП. Аптечная горка. Размер: 1174(h)х1000х1000мм. Аптечная горка островная, круглая со стеклянными полками, на подиуме предназначена для выкладки и демонстрации товара.</p><p>07 АП. Остров для аптеки со стеклянными полками. Размер: 1400(h)х880х600мм. Остров для аптеки со стеклянными полками устанавливается в центре зала и служит для выкладки товара. Островной стеллаж устанавливается как отдельно, так и блоком из подобных стеллажей в зале аптеки. Полки могут быть изготовлены из стекла, ЛДСП, МДФ. С торцов может крепиться логотип.</p><p>08 АП. Аптечный остров со стеклянными полками. Размер: 1400(h)х1680х600мм. Аптечный остров – стеллаж со стеклянными полками для выкладки товара. Устанавливается как отдельно, так и блоком из подобных стеллажей в центре зала. Полки могут быть изготовлены из стекла, ЛДСП, МДФ. С торцов может крепиться логотип.</p><p>09 АП. Мебель для аптек. Размер: 1400(h)х880х600мм. Мебель для аптек в виде островных стеллажей с полками для выкладки товара. Мебель устанавливается как отдельно, так и блоком из подобных стеллажей в центре зала. Полки могут быть изготовлены из стекла, ЛДСП, МДФ. С торцов может крепиться логотип.</p><p>10 АП. Аптечная мебель. Размер: 1400(h)х1680х600мм. Аптечная мебель в виде сдвоенного островного стеллажа с полками для выкладки товара. Полки регулируются по высоте. Устанавливается как отдельно, так и блоком из подобных стеллажей в центре зала. Полки могут быть изготовлены из стекла, ЛДСП, МДФ. С торцов может крепиться логотип.</p><p>11 АП. Витрина для аптеки. Размер: 2400(h)х1000х370мм. Витрина для аптеки с лайтбоксом предназначена для выкладки и демонстрации товара. Имеет стеклянные дверки и накопитель с выдвижным ящиком.</p><p>12 АП. Аптечная витрина. Размер: 2400(h)х1000х370мм. Аптечная витрина располагается в задней линии, со стороны продавца, и предназначена для хранения, выкладки и демонстрации товара. Имеет стеклянные дверки и накопители в виде выдвижных ящиков.</p><p>13 АП. Витрины для аптеки, передняя линия. Размер: 2400(h)х4400х370мм. Витрины для аптеки располагаются в передней линии, со стороны покупателей, и предназначены для выкладки и демонстрации товара. Имеют стеклянные дверки и накопитель. Возможна установка светодиодного освещения и лайтбоксов.</p><p>14 АП. Аптечные витрины, задняя линия. Размер: 2400(h)х4400х370мм. Аптечные витрины располагаются в задней линии, со стороны продавца и предназначены для хранения, выкладки и демонстрации товара. Имеют стеклянные дверки и накопители с выдвижными ящиками. Возможна установка светодиодного освещения.</p><p>15 АП. Шкаф для аптеки. Размер: 2140(h)х900х590мм. Шкаф пристенный с ячейками, на подиуме предназначен для выкладки и демонстрации товара, аксессуаров, предметов ухода. На полках выкладываются товары по уходу, в нижних ячейках подушки для шеи, другой габаритный товар.</p><p>16 АП. Аптечный шкаф. Размер: 2140(h)х900х590мм. Аптечный шкаф на подиуме предназначен для выкладки и демонстрации товара, устанавливается возле стены, содержит ячейки для простыней и другого товара. В нижней части выкладываются рулонные простыни.</p><p>17 АП. Стеллаж для аптеки. Размер: 2140(h)х1000х590мм. Стеллаж для аптеки устанавливается возле стены, состоит из экономпанели на тумбе и остекления. Предназначен для выкладки и демонстрации ресничек и других косметических принадлежностей. Тумба содержит выдвижные ящики – накопители.</p><p>18 АП. Аптечные стеллажи. Размер: 2140(h)х3000х590мм. Линия стеллажей для аптечной косметики с выдвижными ящиками и экономпанелями на тумбе. Предназначены для выкладки, демонстрации и хранения товара.</p><p>19 АП. Стеллаж для аптеки, открытый. Размер: 2400(h)х1000х590мм. Стеллаж для аптеки, открытый со стеклянными полками и накопителем с распашными дверками предназначен для выкладки и демонстрации товара. Полки с кронштейнами устанавливаются на перфорированные стойки, что позволяет регулировать их по высоте.</p><p>20 АП. Касса для аптеки. Размер: 1200(h)х600х600мм. Касса для аптеки может иметь различное наполнение: дверки, выдвижные ящики, полки. Изготавливается из ЛДСП, МДФ. Используется как прилавок для персонала. Касса может быть изготовлена в любых габаритных размерах.</p><h3>Дизайн интерьера магазинов косметики на основе коллекции торгового оборудования МЕДИЦИНСКАЯ КОСМЕТИКА</h3></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki/">На страницу торгового оборудования для магазинов косметики <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-kosmetiki/">На страницу дизайна интерьера магазинов косметики <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-kosmetiki-kollekciya-torgovogo-oborudovaniya-medicinskaya-kosmetika/">Дизайн интерьера магазина косметики на основе коллекции торгового оборудования “МЕДИЦИНСКАЯ КОСМЕТИКА” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-dlya-aptek/">Дизайн интерьера аптеки и медицинской косметики, на основе коллекции торгового оборудования “МЕДИЦИНСКАЯ КОСМЕТИКА” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<footer id="contacts"><div class="wrap">
+<div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
+<div class="bottom">
+<div><a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a><a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+<div><span>Московская область, пос. Нагорное,<br/>ул. Полковника Романова, 11</span><span>Пн–пт, 10:00–18:00</span><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Как добраться <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></div>
+<div><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/garantijnoe-obsluzhivanie/">Гарантия</a><a href="/shopsart-preview/homesart/">Мебель для дома <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/predlozhenie-sotrudnichestva/">Сотрудничество</a><a href="/shopsart-preview/otkrytie-roznichnoj-seti-magazinov/">Открытие розничной сети</a></div></div>
+<div class="end"><span>Искусство интерьеров · Концепция главной страницы</span><a href="#start">Наверх ↑</a></div></div>
+</footer>
+<dialog aria-labelledby="search-title" id="find"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="search-title">Поиск по сайту</h2><label for="q">Магазин, оборудование или коллекция</label><input aria-controls="results" autocomplete="off" autofocus="" enterkeyhint="search" id="q" maxlength="120" placeholder="Например, стеллажи для обуви" type="search"/><p aria-atomic="true" aria-live="polite" id="count"></p><div id="results"></div><button class="txt" hidden="" id="more">Показать ещё <svg aria-hidden="true" class="i i-down" focusable="false" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></button></dialog>
+<dialog aria-labelledby="all-title" id="catalog-all"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2 id="all-title">Все направления</h2><div class="all directory-list"><section><h3>Оборудование для магазинов</h3><a class="small-link" href="/shopsart-preview/detskie-magaziny-2/">Для детских магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">Для магазинов одежды<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-obuvi/">Для магазинов обуви<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/yuvelirnyj-magaziny/">Для ювелирных магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-sumok/">Для магазинов сумок<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/magaziny-podarki-to/">Для магазинов подарков<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki/">Для магазинов косметики<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-bizhuterii/">Для магазинов бижутерии<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-oruzhiya-i-rybalki/">Для магазинов оружия и рыбалки<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-v-magaziny-posudy/">Для магазинов посуды и постельного белья<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-cvetov/">Для магазинов цветов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-knizhnyx-magazinov-kollekcii-knigolyub/">Для магазинов книг<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-vina-kollekcii-bordo/">Для магазинов вина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovye-stellazhi/">Стеллажи торговые металлические<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kassovye-stoly-resepshn-dlya-magazinov-i-ofisov/">Кассовые столы и стойки ресепшн<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/steklyannye-vitriny/">Стеклянные витрины для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Мебель для бизнеса</h3><a class="small-link" href="/shopsart-preview/mebel-dlya-kafe-barov-restoranov-kollekcii-loft/">Для кафе, баров, ресторанов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-salonov-krasoty-parikmaxerskix-barbershopov/">Для салонов красоты, барбершопов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-avtosalonov-avtotovarov-avtozapchastej/">Для автосалонов, автотоваров<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-ofisov/">Мебель для офисов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/resepshny-dlya-ofisa/">Ресепшн для офиса<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-garderobnyx/">Мебель для гардеробных<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-muzeev/">Мебель для музеев<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Торговые системы</h3><a class="small-link" href="/shopsart-preview/vertikalnye-perforirovannye-sistemy/">Вертикальные перфорированные торговые системы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/zerkala-dlya-magazinov/">Зеркала для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/pufiki-banketki-divany-dlya-magazinov/">Пуфики, банкетки, диваны для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Свет и оформление</h3><a class="small-link" href="/shopsart-preview/osveshhenie-dlya-magazinov/">Освещение для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kartiny-dlya-interera/">Картины для интерьера<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/reklamnoe-oformlenie-magazinov/">Рекламное оформление магазина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/manekeny-torsy/">Торговые манекены, торсы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Материалы для мебели</h3><a class="small-link" href="/shopsart-preview/cvetovaya-gamma-panelej-ldsp-dlya-proizvodstva-torgovogo-oborudovaniya/">Цветовая гамма панелей ЛДСП<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/vysokoglyancevye-paneli-mdf-dlya-proizvodstva-torgovogo-oborudovaniya/">Высокоглянцевые панели МДФ<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/elementy-iz-naturalnogo-dereva-dlya-proizvodstva-torgovogo-oborudovaniya/">Элементы из массива дерева<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/metallizirovannyj-plastik-dlya-otdelki-torgovogo-oborudovaniya/">Металлизированный пластик<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section></div></dialog>
+<dialog aria-label="Меню" id="menu"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2>Меню</h2><button aria-label="Поиск по сайту" class="find-link" data-open="find"><svg aria-hidden="true" class="i i-search" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 1 1 17 0"></path></svg>Поиск по сайту</button><div class="menulinks"><a href="/shopsart-preview/">Главная</a><a href="/shopsart-preview/catalog/">Каталог</a><a href="/shopsart-preview/dizajn-proekty-2/">Проектирование магазинов</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн интерьера</a><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a><a href="/shopsart-preview/homesart/">Мебель для дома</a><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция! Бесплатная расстановка в 3D</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+<details class="other-links"><summary>Услуги и компания <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M5 9l7 7 7-7"></path></svg></summary><div class="menulinks"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div></details>
+<div class="menucontacts"><span>ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</span>
+<a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></dialog>
+<template id="result-icon"><svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></template><dialog aria-labelledby="callback-title" id="callback">
+<button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="callback-title">Заказать звонок</h2>
+<form id="callback-form">
+<label for="callback-name">Ваше имя</label>
+<input autocomplete="name" autofocus="" id="callback-name" maxlength="80" required="" type="text"/>
+<label for="callback-phone">Ваш телефон</label>
+<input autocomplete="tel" id="callback-phone" maxlength="32" placeholder="+7 (___) ___-__-__" required="" type="tel"/>
+<label class="callback-consent"><input required="" type="checkbox"/>
+<span>Соглашаюсь на обработку персональных данных в соответствии с <a href="/shopsart-preview/politika-konfidencialnosti/">политикой конфиденциальности</a>.</span>
+</label>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Отправьте его в почтовой программе, чтобы заказать звонок.</p>
+</form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a>
+</dialog>
+<dialog aria-labelledby="qt" id="quote"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<div class="eyebrow"><i></i>Искусство интерьеров</div><h2 id="qt">Расчёт проекта</h2>
+<p id="quote-note">Опишите задачу. Если есть план с размерами, приложите его к письму в почтовой программе.</p>
+<form id="request"><label for="kind">Что нужно рассчитать</label><select id="kind"><option>Оборудование для магазина</option><option>Бесплатная 3D-расстановка</option><option>Дизайн-проект</option><option>Отдельная мебель</option><option>Мебель для дома</option></select>
+<label for="brief">Расскажите о задаче</label><textarea id="brief" maxlength="850" placeholder="Город, размеры помещения и ваши пожелания" rows="3"></textarea>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Проверьте текст и отправьте его из почтовой программы.</p></form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a></dialog>
+<template id="font-license">Copyright 2021 The Onest Project Authors (https://github.com/simpals/onest)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+</template>
+<template id="search-source"><script id="data" src="/shopsart-preview/shared/search.js"></script></template><script src="/shopsart-preview/shared/sections.js"></script>
+</body></html>

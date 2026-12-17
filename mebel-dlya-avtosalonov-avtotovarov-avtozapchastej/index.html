@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+
+<html lang="ru"><head>
+<link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/183e1517573419a7.woff2" rel="preload" type="font/woff2"/><link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/cac2255f51dd84da.woff2" rel="preload" type="font/woff2"/><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="no-referrer" name="referrer"/><meta content="noindex,nofollow,noarchive" name="robots"/>
+<title>Автосалоны и автотовары — Искусство интерьеров</title>
+<link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
+
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
+(()=>{
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const key='shopsart.section';
+ let next=null,timer=0,guard=0,fromDialog=null;
+ const stop=()=>{
+  clearTimeout(timer);clearTimeout(guard);
+  next=null;
+  if(fromDialog?.open)fromDialog.close();
+  fromDialog=null;
+  root.classList.remove('section-leaving','section-entering','section-full');
+ };
+ // Включаем вход до первого кадра только для ссылки из этой же вкладки.
+ try{
+  const memo=JSON.parse(sessionStorage.getItem(key));
+  sessionStorage.removeItem(key);
+  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
+  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
+     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
+   root.classList.toggle('section-full',!!memo.full);
+   root.classList.add('section-entering');
+   guard=setTimeout(stop,950);
+  }
+ }catch{}
+ document.addEventListener('animationend',e=>{
+  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
+ });
+ function go(){
+  if(!next)return;
+  const url=next;
+  next=null;
+  try{
+   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
+    time:Date.now(),full:root.classList.contains('section-full')}));
+  }catch{}
+  // При отмене перехода в самом браузере страница должна остаться доступной.
+  guard=setTimeout(stop,800);
+  location.assign(url.href);
+ }
+ function choose(e){
+  const a=e.target.closest?.('a[href]');
+  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
+     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
+     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
+     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
+  stop();
+  next=new URL(a.href);
+  e.preventDefault();
+  fromDialog=a.closest('dialog[open]');
+  if(fromDialog)e.stopPropagation();
+  const bar=document.querySelector('.site-header');
+  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
+  root.classList.add('section-leaving');
+  timer=setTimeout(go,128);
+ }
+ // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
+ document.addEventListener('click',e=>{
+  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
+ },true);
+ window.addEventListener('click',choose);
+ window.addEventListener('pagehide',stop);
+ window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
+ window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
+ window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
+ reduced.addEventListener?.('change',()=>{if(next)go();stop()});
+})();
+
+// The browser still navigates immediately. On arrival the native compositor
+// animates just the two photo frames, never a frozen copy of the full document.
+(()=>{
+ if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
+    !CSS.supports('view-transition-name: sa-selected-shot'))return;
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const selector='a.piece:is([data-project],[data-photo-link])';
+ const key='shopsart.photo.v1';
+ let picked=null,release=null;
+ function matches(a){
+  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
+    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
+ }
+ // If storage is unavailable, the existing project link fallback remains active.
+ try{sessionStorage.getItem(key)}catch{return}
+ window.shopsartNativePhoto={matches};
+ window.addEventListener('click',e=>{
+  const a=e.target.closest?.(selector);
+  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
+   !e.altKey&&!reduced.matches?a:null;
+ });
+ const cards=()=>Array.from(document.querySelectorAll(selector));
+ const detail=()=>document.querySelector('main .detail-main');
+ const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
+ function read(){
+  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
+  return Array.isArray(state.pairs)?state:{pairs:[]};
+ }
+ function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
+ function capture(box){
+  const img=box?.querySelector('img');
+  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
+  const r=box.getBoundingClientRect();
+  if(!visible(r))return;
+  const rect=img.getBoundingClientRect();
+  const css=getComputedStyle(img);
+  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
+   position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
+   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
+ }
+ function swap(event){
+  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
+  if(!to||!from?.key||reduced.matches)return;
+  const state=read();
+  let pair,back=false,box;
+  if(a.navigationType==='traverse'){
+   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
+   // and the same project visited from two different cards in a single tab.
+   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
+   if(!pair)return;
+   back=to.key===pair.list;
+   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
+  }else if(picked&&picked.href===to.url&&matches(picked)){
+   const index=cards().indexOf(picked);
+   if(index<0)return;
+   pair={list:from.key,index,url:to.url,src:location.href,
+         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
+         query:document.querySelector('#list-query')?.value||''};
+   box=picked.querySelector('.sketch');
+  }else return;
+  if(to.url&&to.url!==(back?pair.src:pair.url))return;
+  const frame=capture(box);
+  if(!frame)return;
+  state.next={pair,back,time:Date.now(),frame};
+  save(state);
+ }
+ function restore(pair){
+  const input=document.querySelector('#list-query');
+  const buttons=Array.from(document.querySelectorAll('.filters button'));
+  if(pair.query&&input)input.value=pair.query;
+  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
+  if(pair.query||pair.filter)window.applyList?.();
+  const link=cards()[pair.index];
+  if(link?.href===pair.url)return link.querySelector('.sketch');
+ }
+ function fly({frame,back},box){
+  const img=box?.querySelector('img');
+  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
+     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
+  const controller=new AbortController(),signal=controller.signal;
+  const ghost=document.createElement('span'),copy=new Image();
+  let vt;
+  function clear(){
+   if(signal.aborted)return;
+   controller.abort();
+   clearTimeout(deadline);
+   ghost.remove();
+   box.removeAttribute('data-sa-shot');
+   box.removeAttribute('data-sa-waiting');
+   delete root.dataset.saTravel;
+   release=null;
+  }
+  release=()=>{vt?.skipTransition();clear()};
+  const deadline=setTimeout(release,160);
+  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
+   window.addEventListener(name,release,{signal,passive:true,capture:true});
+  }
+  // Mobile Chromium also fires resize while committing its initial viewport.
+  const width=innerWidth,height=innerHeight;
+  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
+  window.addEventListener('resize',resized,{signal,passive:true});
+  reduced.addEventListener('change',release,{signal});
+  ghost.className='sa-photo-source';
+  ghost.setAttribute('aria-hidden','true');
+  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
+  copy.alt='';
+  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
+   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
+  copy.style.scale=String(frame.zoom);
+  copy.src=frame.src;
+  ghost.append(copy);
+  // Avoid late flights and empty snapshots on a slow connection. While decoding
+  // both images the real page keeps its normal loading and focus behaviour.
+  Promise.all([img.decode(),copy.decode()]).then(()=>{
+   if(signal.aborted)return;
+   requestAnimationFrame(()=>{
+    if(signal.aborted)return;
+    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
+    clearTimeout(deadline);
+    root.dataset.saTravel=back?'back':'open';
+    box.setAttribute('data-sa-waiting','');
+    ghost.setAttribute('data-sa-shot','');
+    document.body.append(ghost);
+    try{
+     vt=document.startViewTransition(()=>{
+      if(signal.aborted)return;
+      ghost.remove();
+      box.removeAttribute('data-sa-waiting');
+      box.setAttribute('data-sa-shot','');
+     });
+     vt.ready.catch(clear);
+     vt.finished.then(clear,clear);
+    }catch{clear()}
+   });
+  },clear);
+ }
+ function reveal(){
+  const state=read(),next=state.next;
+  if(!next)return;
+  delete state.next;
+  save(state);
+  const {pair,back,time}=next;
+  const entry=navigation.currentEntry;
+  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
+     navigation.activation?.navigationType==='reload'||!entry?.key)return;
+  const origin=navigation.activation?.from?.key;
+  if(origin&&origin!==(back?pair.detail:pair.list))return;
+  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
+  if(!back){
+   pair.detail=entry.key;
+   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
+   save(state);
+  }
+  fly(next,back?restore(pair):detail());
+ }
+ const arrive=()=>{try{reveal()}catch{release?.()}};
+ window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
+ window.addEventListener('pagehide',()=>{picked=null;release?.()});
+ window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
+ document.addEventListener('DOMContentLoaded',arrive,{once:true});
+})();
+
+</script><script>
+/* Allow an offline copy to lose a high-resolution asset without losing the picture. */
+document.addEventListener('error',function(e){
+ const img=e.target;
+ if(img instanceof HTMLImageElement && img.hasAttribute('data-hd') && img.hasAttribute('srcset') && !img.naturalWidth){
+  img.removeAttribute('srcset');
+ }
+},true);
+</script>
+</head><body class="inner inner-catalog" id="start">
+<a class="skip" href="#main">К содержанию</a>
+<header class="site-header">
+<div class="site-mast">
+<div class="mast-info">
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
+<a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
+<div class="mast-phones">
+<a href="tel:+74957784559">+7 (495) 778-45-59</a>
+<a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<span>(мы в мессенджерах)</span>
+</div>
+<div class="mast-mail">Напишите нам:<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+</div>
+<button aria-haspopup="dialog" class="order-call" data-open="callback" type="button">Заказать звонок</button>
+<div class="mast-menu">
+<button aria-haspopup="dialog" aria-label="Открыть меню" class="browse" data-open="menu" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"></path></svg>Меню</button>
+<nav aria-label="Основное меню" class="site-nav">
+<div class="nav-unit nav-catalog selected"><a href="/shopsart-preview/catalog/">Каталог</a></div>
+<div class="nav-unit nav-group nav-planning">
+<button aria-controls="links-planning" aria-expanded="false" class="nav-toggle" type="button">Проектирование магазинов<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-planning"><a href="/shopsart-preview/dizajn-proekty-2/">Разработка дизайн-проекта</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Разработка дизайна интерьера</a></div>
+</div>
+<div class="nav-unit nav-design"><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a></div>
+<div class="nav-unit nav-projects"><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a></div>
+<div class="nav-unit nav-home"><a href="/shopsart-preview/homesart/">Мебель для дома</a></div>
+<div class="nav-unit nav-offer"><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция!</a></div>
+<div class="nav-unit nav-group nav-company">
+<button aria-controls="links-company" aria-expanded="false" class="nav-toggle" type="button">О компании<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-company"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div>
+</div>
+<div class="nav-unit nav-contacts"><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+</nav>
+<button aria-haspopup="dialog" aria-label="Поиск по сайту" class="site-search" data-open="find" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"></path></svg></button>
+</div>
+</div>
+</header>
+<main id="main"><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none">
+ <defs>
+  <filter id="sa-print-edges" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
+   <feConvolveMatrix order="3" kernelMatrix="0 -0.10 0 -0.10 1.40 -0.10 0 -0.10 0" divisor="1" edgeMode="duplicate" preserveAlpha="true"/>
+  </filter>
+ </defs>
+</svg>
+<section class="split-shell"><div class="wrap split-intro">
+ <div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a> <b>/</b> <a href="/shopsart-preview/catalog/">Каталог</a></div><h1>Автосалоны и автотовары</h1><p>Мебель для автосалонов, автотехцентров, шинсервисов, автотоваров, автозапчастей всегда должна отвечать требованиям бренда производителя.</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="#selection">Смотреть варианты <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div>
+ <span class="sketch opening" style="--mobile-frame:1.449735"><img fetchpriority="high" src="/shopsart-preview/media/cat/b509676e660c5461.jpg" alt="Мебель для автосалонов автотоваров автозапчастей" data-photo-view="print"></span></div></section><div id="selection" class="wrap collection catalog-groups"><div class="catalog-tools"><div class="project-search"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"/></svg><input type="search" id="list-query" placeholder="Поиск по разделу" aria-label="Поиск по разделу"></div>
+        <details class="catalog-filter"><summary aria-label="Выбрать раздел" title="Выбрать раздел"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0"/></svg></summary>
+          <div class="filters" role="group" aria-label="Разделы каталога"><button type="button" aria-pressed="true" data-filter="">Все разделы</button><button type="button" data-filter="Мебель для автосалона" aria-pressed="false">Мебель для автосалона<span>28</span></button><button type="button" data-filter="Дизайн-проекты" aria-pressed="false">Дизайн-проекты<span>1</span></button><button type="button" data-filter="Интерьеры" aria-pressed="false">Дизайн интерьера<span>3</span></button><button type="button" data-filter="Реализованные проекты" aria-pressed="false">Реализованные магазины<span>3</span></button></div>
+        </details></div>
+      <section class="catalog-band" aria-labelledby="catalog-heading-1" data-section="Мебель для автосалона">
+          <div class="sec-head"><h2 id="catalog-heading-1">Мебель для автосалона</h2></div>
+          <div class="samples products"><article class="sample" data-group="Мебель для автосалона">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/07249e6491eee1f6.jpg" alt="01 ШИН. Стеллаж для колес. Размер: 2500(h)х4680х500(300)мм. Стеллаж для колес, шин и дисков производится из металлической сварной трубы с порошковой окраской в черный, матовый цвет. Используется в офисах продаж колес, шин и дисков в шинсервисах, автотехцентрах, автосалонах, магазинах автотоваров, магазинах автозапчастей, автомагазинов." data-photo-view="print"></span><span class="sample-caption"><strong>Стеллаж для колес</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>01 ШИН</p>
+  </article><article class="sample" data-group="Мебель для автосалона">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/45cad73741a3dfbb.jpg" alt="02 ШИН. Стеллаж для шин. Размер: 2500(h)х4680х500(300)мм. Стеллаж для колес, шин и дисков производится из металлической сварной трубы с порошковой окраской в черный, матовый цвет. Стеллажи для шин используются в шинсервисах, автотехцентрах, автосалонах, магазинах автотоваров, магазинах автозапчастей, автомагазинов как демонстрационные стеллажи." data-photo-view="print"></span><span class="sample-caption"><strong>Стеллаж для шин</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>02 ШИН</p>
+  </article><article class="sample" data-group="Мебель для автосалона">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/a662579ad983f260.jpg" alt="03 ШИН. Стеллаж для дисков и шин. Размер: 2500(h)х1560х500(300)мм. Стеллаж пристенный для дисков и шин изготавливается в любой цветовой гамме. Предназначен для демонстрационной выкладки дисков и шин. Используется в магазинах автотоваров, автосалонов, автозапчастей в отделах по продажи шин и дисков." data-photo-view="print"></span><span class="sample-caption"><strong>Стеллаж для дисков и шин</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>03 ШИН</p>
+  </article><article class="sample" data-group="Мебель для автосалона">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/9865c3f4b36d87f9.jpg" alt="04 ШИН. Стеллаж для хранения колес. Размер: 2500(h)х960х500(300)мм. Стеллаж пристенный для колес, дисков и шин изготавливается в любой цветовой гамме. Стеллаж предназначен для компактного и удобного хранения колес, шин или дисков, а также для демонстрационной выкладки продукции для продажи в специализированных магазинах." data-photo-view="print"></span><span class="sample-caption"><strong>Стеллаж для хранения колес</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>04 ШИН</p>
+  </article><article class="sample" data-group="Мебель для автосалона">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/43e75b995b3dc357.jpg" alt="05 ШИН. Витрина для автозапчастей. Размер: 2000(h)х1000х350мм. Стеклянная витрина на подиуме для автосалонов, автотоваров, автозапчастей, автомагазинов, автотехцентров, шинсервисов. Используется для продажи автозапчастей, аксессуаров или сувенирной продукции." data-photo-view="print"></span><span class="sample-caption"><strong>Витрина для автозапчастей</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>05 ШИН · 2000 × 1000 × 350 мм</p>
+  </article><article class="sample" data-group="Мебель для автосалона">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/b987a142efd98436.jpg" alt="06 ШИН. Витрина для магазина автозапчастей. Размер: 2000(h)х1000х350мм. Стеклянная витрина с накопителем и распашными дверками. Запасник в нижней части закрывается на замок. Витрина стеклянная имеет 3 полки и распашные дверки с замком. Возможна установка светодиодной подсветки внутри витрины." data-photo-view="print"></span><span class="sample-caption"><strong>Витрина для магазина автозапчастей</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>06 ШИН · 2000 × 1000 × 350 мм</p>
+  </article><article class="sample" data-group="Мебель для автосалона">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/4bc228d4a7fc4232.jpg" alt="07 ШИН. Шкаф для автотоваров. Размер: 1800(h)х970х400мм. Шкаф-витрина с полками из ЛДСП, в нижней части устанавливается запасник с выдвижными ящиками. Шкаф имеет распашные стеклянные дверки с замком. По желанию Заказчика устанавливается светодиодная подсветка внутри шкафа." data-photo-view="print"></span><span class="sample-caption"><strong>Шкаф для автотоваров</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>07 ШИН · 1800 × 970 × 400 мм</p>
+  </article><article class="sample" data-group="Мебель для автосалона">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/03fd0726ad775ccf.jpg" alt="08 ШИН. Стеллаж для автосалона. Размер: 1800(h)х700х400мм. Стеллаж с полками, пристенный, открытый. Используется для продажи автотоваров или сувениров. Может быть расположен в зоне ожидания или в детской игровой зоне." data-photo-view="print"></span><span class="sample-caption"><strong>Стеллаж для автосалона</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>08 ШИН · 1800 × 700 × 400 мм</p>
+  </article><article class="sample" data-group="Мебель для автосалона">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/b0eea2eefdd21c35.jpg" alt="09 ШИН. Шкаф-витрина для автосалона, угловая. Размер: 1800(h)х700х700мм. Угловой шкаф-витрина устанавливается в углу помещения и соединяется с линией прямых шкафов и витрин, образуя единую линию из мебели для автотоваров." data-photo-view="print"></span><span class="sample-caption"><strong>Шкаф-витрина для автосалона, угловая</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>09 ШИН · 1800 × 700 × 700 мм</p>
+  </article><article class="sample" data-group="Мебель для автосалона">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/b1d7789cc893603d.jpg" alt="10 ШИН. Стеллаж для документации автосалона. Размер: 2212(h)х1200х400мм. Стеллаж для документации автосалона с наклонными полками. Изготавливается из ЛДСП. Используется в автосалонах и автомагазинах в зоне рецепции или офисном помещении." data-photo-view="print"></span><span class="sample-caption"><strong>Стеллаж для документации автосалона</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>10 ШИН · 2212 × 1200 × 400 мм</p>
+  </article><article class="sample" data-group="Мебель для автосалона">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/33998bbf46fa3300.jpg" alt="11 ШИН. Стеллаж для документов автосалона. Размер: 2212(h)х1200х400мм. Стеллаж открытого типа с полками, для документов автосалона. Изготавливается из ЛДСП. Полки из ЛДСП выдерживают большую нагрузку, что позволяет использовать подобный стеллаж для различных целей." data-photo-view="print"></span><span class="sample-caption"><strong>Стеллаж для документов автосалона</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>11 ШИН · 2212 × 1200 × 400 мм</p>
+  </article><article class="sample" data-group="Мебель для автосалона">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/d645ba483e720445.jpg" alt="12 ШИН. Стеллаж для запчастей. Размер: 2212(h)х1200х400мм. Стеллаж открытого типа с горизонтальными и наклонными полками с ячейками. Стеллаж используется в автосалонах, в зоне приемки автомобилей или выдачи мелкого товара. Удобен для размещения документов, ключей от автомобилей или размещения мелких автозапчастей." data-photo-view="print"></span><span class="sample-caption"><strong>Стеллаж для запчастей</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>12 ШИН · 2212 × 1200 × 400 мм</p>
+  </article><article class="sample" data-group="Мебель для автосалона">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/9c2a0df759cdcc4e.jpg" alt="13 ШИН. Мебель для автотоваров: стеллаж островной. Размер: 1400(h)х2570х900мм. Стеллаж островной для навески и выкладки автозапчастей. Островной стеллаж для автотоваров состоит из двух блоков стеллажей, удобен в использовании, многофункционален. Боковые стенки оформлены экономпанелями и служат для навески мелкогабаритных товаров или аксессуаров." data-photo-view="print"></span><span class="sample-caption"><strong>Стеллаж островной</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>13 ШИН · 1400 × 2570 × 900 мм</p>
+  </article><article class="sample" data-group="Мебель для автосалона">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/d8b6d1e45c3da0df.jpg" alt="14 ШИН. Стеллаж для запчастей, островной. Размер: 1400(h)х2570х900мм. Стеллаж островной четырехсторонний для навески и выкладки товара. Стеллаж для запчастей состоит из двух блоков, торцевые части стеллажа оформлены экономпанелями для навески мелкогабаритных автотоваров, в нижней части устанавливаются подиумы." data-photo-view="print"></span><span class="sample-caption"><strong>Стеллаж для запчастей, островной</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>14 ШИН · 1400 × 2570 × 900 мм</p>
+  </article><article class="sample" data-group="Мебель для автосалона">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/f59fc5f6f3f649a2.jpg" alt="15 ШИН. Мебель для автотоваров: горка островная “Ёлка”. Размер: 1096(h)х1600х800мм. Горка островная “Елка” со ступенчатой выкладкой товара имеет оригинальный вид, удобна в использовании. Изготавливается из ЛДСП, имеет открытые полки. Предназначена для выкладки мелкогабаритных автозапчастей, и других товаров." data-photo-view="print"></span><span class="sample-caption"><strong>Горка островная «Ёлка»</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>15 ШИН · 1096 × 1600 × 800 мм</p>
+  </article><article class="sample" data-group="Мебель для автосалона">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/861f226315b9d0e8.jpg" alt="16 ШИН. Мебель для автозапчастей: горка островная. Размер: 1096(h)х1600х800мм. Горка островная с полками. Изготавливается из ЛДСП, имеет открытые полки одинаковой величины. Предназначена для выкладки мелкогабаритных автотоваров и сопутствующих аксессуаров в автомагазинах, автосалонах, шинсервисах." data-photo-view="print"></span><span class="sample-caption"><strong>Горка островная</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>16 ШИН · 1096 × 1600 × 800 мм</p>
+  </article><article class="sample" data-group="Мебель для автосалона">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/6e98b162adbc638a.jpg" alt="17 ШИН. Мебель для автотоваров: стойка островная “Ёлка”. Размер: 1096(h)х800х800мм. Островная стойка “Ёлка” для автозапчастей и аксессуаров в автосалон, автомагазин или шинсервис. Изготавливается из ЛДСП имеет открытые полки. Используется для продажи масел и автоаксессуаров." data-photo-view="print"></span><span class="sample-caption"><strong>Стойка островная «Ёлка»</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>17 ШИН · 1096 × 800 × 800 мм</p>
+  </article><article class="sample" data-group="Мебель для автосалона">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/215c9427b9962db0.jpg" alt="18 ШИН. Мебель для автозапчастей: стойка островная. Размер: 1096(h)х800х800мм. Островная стойка для автосалона с полками одного размера служит для презентации и продажи автотоваров и аксессуаров. Изготавливается из ЛДСП. Выкладка товара осуществляется по периметру стойки." data-photo-view="print"></span><span class="sample-caption"><strong>Стойка островная</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>18 ШИН · 1096 × 800 × 800 мм</p>
+  </article><article class="sample" data-group="Мебель для автосалона">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/113354d730a67762.jpg" alt="19 ШИН. Мебель для автосалона: тумба для документов. Размер: 800(h)х1000х400мм. Тумба для документов используется в зоне кассы, на рабочем месте менеджера или в административной зоне автосалона. Предназначена для складирования и хранения документов, сверху тумбы можно поставить принтер." data-photo-view="print"></span><span class="sample-caption"><strong>Тумба для документов</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>19 ШИН · 800 × 1000 × 400 мм</p>
+  </article><article class="sample" data-group="Мебель для автосалона">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/e9c39056ee0dbf7d.jpg" alt="20 ШИН. Мебель для автосалона: тумба-шкаф для документов. Размер: 800(h)х2000х400мм. Тумба-шкаф используется для хранения документов в прикассовой зоне или в офисе менеджеров. Тумба имеет увеличенную длину, что позволяет разместить на верхней полке разнообразную оргтехнику." data-photo-view="print"></span><span class="sample-caption"><strong>Тумба-шкаф для документов</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>20 ШИН · 800 × 2000 × 400 мм</p>
+  </article><article class="sample" data-group="Мебель для автосалона">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/162699234245d2c8.jpg" alt="21 ШИН. Ресепшн для автосалона угловой, со стеклянным прилавком. Размер: 996(h)х2400х1400(600)мм. Ресепшн угловой со стеклянным прилавком для администратора или кассира. Ресепшен изготавливается из ЛДСП. Прилавок со стеклянным колпаком служит для размещения сопутствующих товаров." data-photo-view="print"></span><span class="sample-caption"><strong>Ресепшн для автосалона угловой, со стеклянным прилавком</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>21 ШИН</p>
+  </article><article class="sample" data-group="Мебель для автосалона">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/a270ccd738914f20.jpg" alt="22 ШИН. Ресепшн для автосалона, угловой. Размер: 996(h)х2400х1400(600)мм. Ресепшн угловой для автосалона или автомагазина служит рабочим метом администратора автосалона. Может быть использован как рабочее место кассира. Внутреннее наполнение ресепшена может быть любым, по желанию Заказчика." data-photo-view="print"></span><span class="sample-caption"><strong>Ресепшн для автосалона, угловой</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>22 ШИН</p>
+  </article><article class="sample" data-group="Мебель для автосалона">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/4a020ae2c04951ca.jpg" alt="23 ШИН. Стойка администратора автосалона. Размер: 1250(h)х2200х900мм. Стойка администатора автосалона устанавливается во входной зоне. Стойка имеет одно рабочее место. На фасад стойки может быть нанесен фирменный логотип компании." data-photo-view="print"></span><span class="sample-caption"><strong>Стойка администратора автосалона</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>23 ШИН · 1250 × 2200 × 900 мм</p>
+  </article><article class="sample" data-group="Мебель для автосалона">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/935a0562e99f738d.jpg" alt="24 ШИН. Стойка менеджера автосалона. Размер: 1250(h)х2200х900мм. Стойка менеджера автосалона устанавливается во входной зоне. Стойка имеет одно рабочее место. Внутреннее наполнение стойки может быть любым, по желанию Заказчика." data-photo-view="print"></span><span class="sample-caption"><strong>Стойка менеджера автосалона</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>24 ШИН · 1250 × 2200 × 900 мм</p>
+  </article><article class="sample" data-group="Мебель для автосалона">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/db1da73e3c9778d0.jpg" alt="25 ШИН. Ресепшн для автосалона радиусный. Размер: 1100(h)х2500х2400(700)мм. Большой, радиусный ресепшен для автосалона или шинсервиса рассчитан на рабочие места для нескольких менеджеров. Устанавливается возле стены." data-photo-view="print"></span><span class="sample-caption"><strong>Ресепшн для автосалона радиусный</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>25 ШИН</p>
+  </article><article class="sample" data-group="Мебель для автосалона">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/23221865663c7170.jpg" alt="26 ШИН. Ресепшн для автосалона радиусный, круговой. Размер: 1100(h)х2500х2500(700)мм. Большой, радиусный, круговой, островной ресепшен для автосалона или шинсервиса рассчитан на рабочие места для нескольких менеджеров. Устанавливается как островная конструкция в центре зала." data-photo-view="print"></span><span class="sample-caption"><strong>Ресепшн для автосалона радиусный, круговой</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>26 ШИН</p>
+  </article><article class="sample" data-group="Мебель для автосалона">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/ecb9babf142beade.jpg" alt="27 ШИН. Рабочее место менеджера автосалона, радиусное. Размер: 1100(h)х600х600мм. Рабочее место менеджера автосалона или шинсервиса – радиусный модуль, который может быть состыкован с прямым модулем." data-photo-view="print"></span><span class="sample-caption"><strong>Рабочее место менеджера автосалона, радиусное</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>27 ШИН · 1100 × 600 × 600 мм</p>
+  </article><article class="sample" data-group="Мебель для автосалона">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/d202162b97539ae1.jpg" alt="28 ШИН. Рабочее место менеджера автосалона. Размер: 1100(h)х1000х600мм. Рабочее место менеджера автосалона или шинсервиса – прямой модуль. На фасад модуля может быть нанесен фирменный логотип компании." data-photo-view="print"></span><span class="sample-caption"><strong>Рабочее место менеджера автосалона</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>28 ШИН · 1100 × 1000 × 600 мм</p>
+  </article></div></section><section class="catalog-band" aria-labelledby="catalog-heading-2" data-section="Дизайн-проекты">
+          <div class="sec-head"><h2 id="catalog-heading-2">Дизайн-проекты</h2><a class="txt" href="/shopsart-preview/dizajn-proekty-dlya-avtosalonov-avtoservisov-avtomagazinov/">Все дизайн-проекты <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
+          <div class="samples "><article class="sample" data-group="Дизайн-проекты">
+   <a href="/shopsart-preview/dizajn-proekt-dlya-avtoservisa-shinservis/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.451080"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/e11b84bba8fc9cea.jpg" alt="Дизайн-проект автосервиса “Шинсервис” Москва Ленинградское ш."></span><span class="sample-caption"><strong>Шинсервис</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+  </article></div></section><section class="catalog-band" aria-labelledby="catalog-heading-3" data-section="Интерьеры">
+          <div class="sec-head"><h2 id="catalog-heading-3">Дизайн интерьера</h2><a class="txt" href="/shopsart-preview/dizajn-interera-dlya-avtosalonov-avtotovarov-avtozapchastej/">Все интерьеры <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
+          <div class="samples "><article class="sample" data-group="Интерьеры">
+   <a href="/shopsart-preview/dizajn-interera-dlya-avtoservisa-shinservis/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/533472e59e55d049.jpg" alt="Дизайн интерьера для автосервиса “Шинсервис”" data-photo-view="print"></span><span class="sample-caption"><strong>Шинсервис</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+  </article><article class="sample" data-group="Интерьеры">
+   <a href="/shopsart-preview/dizajn-interera-dlya-servisnogo-salona-michelin/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/5e816bfb83320bf7.webp" alt="Дизайн интерьера для сервисного салона «Michelin»" data-photo-view="print"></span><span class="sample-caption"><strong>Michelin</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+  </article><article class="sample" data-group="Интерьеры">
+   <a href="/shopsart-preview/dizajn-interera-dlya-servisnogo-salona-pirelli/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/3894c95f5f98676c.webp" alt="Дизайн интерьера для сервисного салона «Pirelli»" data-photo-view="print"></span><span class="sample-caption"><strong>Pirelli</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+  </article></div></section><section class="catalog-band" aria-labelledby="catalog-heading-4" data-section="Реализованные проекты">
+          <div class="sec-head"><h2 id="catalog-heading-4">Реализованные магазины</h2><a class="txt" href="/shopsart-preview/fotografii-mebeli-dlya-avtotovarov/">Все работы <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
+          <div class="samples "><article class="sample" data-group="Реализованные проекты">
+   <a href="/shopsart-preview/fotografii-mebeli-dlya-avtotovarov-v-avtoservise-shinservis/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.449735"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/90387d301a306e11.jpg" alt="Фотографии мебели для автотоваров в открытом автосервисе ШИНСЕРВИС, Москва, Ленинградское ш." data-photo-view="print"></span><span class="sample-caption"><strong>Шинсервис</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+  </article><article class="sample" data-group="Реализованные проекты">
+   <a href="/shopsart-preview/fotografii-mebeli-dlya-avtotovarov-v-avtosalone-bn-motors-gorod-bryansk/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/8ed4db17de45ae69.jpg" alt="Фотографии мебели для автотоваров в автосалоне БН-Моторс город Брянск, Московский пр." data-photo-view="print"></span><span class="sample-caption"><strong>БН-Моторс</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+  </article><article class="sample" data-group="Реализованные проекты">
+   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-shinnogo-servisa-bridgestone/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/380b297be0969cfe.webp" alt="Фотографии торгового оборудования шинного сервиса «Bridgestone»" data-photo-view="print"></span><span class="sample-caption"><strong>Bridgestone</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+  </article></div></section><div hidden class="no-projects"><p>По вашему запросу ничего не найдено.</p><button class="under" data-reset>Сбросить фильтры</button></div></div><div class="wrap next-links"><a class="txt" href="/shopsart-preview/catalog/">Каталог <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="txt" href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Расстановка оборудования в 3D — бесплатно <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="txt" href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>Мебель для автосалонов, автотехцентров, шинсервисов, автотоваров, автозапчастей всегда должна отвечать требованиям бренда производителя.</p><p>Необходимо декорировать и тщательно проработать каждое изделие в цветовой гамме сочетающейся с логотипом бренда производителя продукции, представленной в автосалоне или шинсервисе.</p><p>Наша компания «Искусство интерьеров» предусмотрит все требования владельцев автобизнеса и продумает организацию и зонирование пространства автосалона или шинсервиса. Дизайнеры и мерчандайзеры нашей компании смогут создать дизайн любой сложности, разработать и изготовить мебель и торговое оборудование соответствующее всем требованиям Вашего бизнеса. При этом будут соблюдены все правила организации пространства, созданные интерьерные решения будут максимально функциональны, индивидуальны, удобны и красивы.</p><p>Создавая общую концепцию дизайна помещения и мебели, мы подбираем цветовую гамму и материалы, гармонирующие с внутренним и наружным пространством здания. Если в наружной отделке преобладают металл и стекло, то для внутренних помещений мы сочетаем эти материалы с более теплыми и натуральными покрытиями достигая при этом уютного комфорта в интерьере.</p><p>На производстве мы можем изготовить мебель для автосалона на заказ, конкретно для вашего помещения по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя Вашим пожеланиям.</p><h3>Коллекция мебели для автосалонов автотоваров автозапчастей</h3><p>Торговое оборудование для объектов, реализующих товары и услуги для обслуживания автомобилей, должна соответствовать корпоративному стилю бренда производителя. Поэтому оснащение автосалона, автоцентра, магазина автотоваров или шинсервиса требует скрупулезного подхода к дизайну каждой детали. Все элементы интерьера должны выглядеть гармонично и сочетаться друг с другом и с логотипом компании как по цветовой гамме, так и по стилю.</p><p>Заказать стеллаж для колес и другую мебель для автотоваров можно в компании «Искусство интерьеров». Наши специалисты изготавливают оборудование различной сложности. Они обладают достаточным опытом и профессиональными навыками. Мы изготавливаем функциональную и прочную мебель, практичную и удобную в использовании.</p><p>При выполнении каждого заказа специалисты компании применяют индивидуальный подход. Они стараются подобрать именно ту цветовую гамму и материалы, которые оптимально подойдут для оформления внутреннего пространства коммерческого объекта.</p><h3>Какая мебель для автотоваров необходима</h3><p>Ошибаются те, кто думает, будто стеллаж для шин является единственным типом торговых конструкций, необходимых для оснащения автосалона или шинсервиса. Не менее нужна витрина для автозапчастей, а также стойка ресепшн для автосалона. Полноценная организация рабочего процесса в таких заведениях предполагает использование различного оборудования. Так, возникнет необходимость в:</p><ul><li>специальных вешалах под оплетки;</li><li>вешалах для вывешивания автомобильных ковриков;</li><li>стендах для презентации автомобильных приборов и размещения технической литературы;</li><li>решетках настенного типа;</li><li>пристенных стеллажах.</li></ul><p>Мебель для автозапчастей должна быть достаточно вместительной и прочной, для того чтобы выдержать немалую весовую нагрузку. Например, стеллажи для хранения колес следует покупать, ориентируясь в первую очередь на критерий надежности и устойчивости. Всем известно, что колеса имеют немалый вес, а в большом количестве такой товар создаст существенную нагрузку на торговую конструкцию. Не менее прочным должен быть стеллаж для хранения шин.</p><p>Для размещения и презентации автомобильных ковриков удобна в применении островная гондола. Такую конструкцию можно использовать также для презентации других аксессуаров. Гондолу можно при необходимости без особых усилий перемещать по территории автосалона. Она мобильна и проста в установке.</p><p>Эффектную демонстрацию мелких автотоваров возможно обеспечить с помощью закрытой островной витрины, оснащенной раздвижными дверьми. Её следует установить в центральной части помещения. Такое оборудование отличается хорошей круговой обзорностью. К тому же на нём возможна многоуровневая выкладка товаров. С виду компактные, такие витрины способны вместить в себя до сотни мелких товаров. Такая мебель для автосалона очень удобна в тех случаях, когда площадь помещения небольшая.</p><p>При выборе оборудования для шинсервиса или автомагазина следует обращать отдельное внимание на фурнитуру и крепления, которые использовались при производстве конструкций. Эти детали должны быть прочными и надежно закрепленными. Если при изготовлении мебели была использована качественная фурнитура, при возможной перевозке, монтаже и демонтаже таких конструкций не возникнет проблем. Оборудование будет не менее прочным, чем после первичной сборки.</p><p>Приобретая мебель для автосалонов, автотоваров, автозапчастей, не забывайте о таком важной составляющей, как освещение. Оснащенные подсветкой торговые конструкции позволяют представить любую продукцию в выгодном свете, подчеркивая ее преимущества. Эффектная презентация автотоваров, несомненно, привлечет к ним внимание посетителей автосалона.</p><p>Сегодня очень модно использовать для размещения товаров вращающиеся витрины. Они смотрятся очень эффектно и стильно. Несмотря на создаваемую невесомым видом конструкций иллюзию легкости, это довольно устойчивая мебель, на которой можно разместить товары на нескольких уровнях.</p><p>В маленьком помещении удобно использовать усиленные сетчатые решетки, связанные со стеллажной системой. Такое оборудование способно выдержать немалый вес (вплоть до 100 кг). Последнее немаловажно, ведь речь идет о размещении автотоваров. Также изрядно выручит предпринимателя, решившего открыть автомагазин или шинсервис на маленькой территории, навесное торговое оборудование.</p><p>Качественная торговая мебель на заказ производится в нашей компании «Искусство интерьеров». Мы учитываем все пожелания клиентов. Поэтому, заказывая оборудование для шинсервиса или автотехцентра у нас, вы получите желаемый результат.</p><h3>Почему стоит обратиться к нам</h3><p>Для автосалонов, автотехцентров и шинсервисов мы предлагаем широкий ассортимент мебели, выполненной на основе бренда и цветовой гамме Вашей компании:</p><ul><li>ресепшн;</li><li>стойки администратора;</li><li>рабочие зоны для менеджеров;</li><li>зону касс;</li><li>зоны приема заказов;</li><li>зону ожидания;</li><li>кафетерий;</li><li>стеллаж для колес;</li><li>стеллажи для шин и дисков;</li><li>стеллажи для запчастей;</li><li>стойки оформления заказов в автосалоне;</li><li>витрины для автозапчастей;</li><li>выставочные витрины;</li><li>мебель для автотоваров;</li><li>витрины в салоне мототехники;</li><li>столы менеджеров автосалона;</li><li>столы для персонала.</li></ul><p>Мебель, которая производится для автосалонов, автотехцентров и шинсервисов, всегда индивидуальна по цветовой гамме и дизайну, а самое главное – всегда соответствует фирменному бренду производителей. Для производства мебели и торгового оборудования мы используем только высокопрочные и высококачественные материалы, соответствующие европейским стандартам.</p><p>Мебель для зон продаж всегда функциональна и удобна, а торговые зоны для аксессуаров, шин и дисков всегда прорабатываются по всем правилам создания торгового пространства.</p><p>Специализированная мебель для обустройства автосалонов, автотехцентров, шинсервисов, магазинов автотоваров, автозапчастей должна быть не только эстетически привлекательной, но и отвечать определенным техническим требованиям:</p><ul><li>устойчивость к силовым нагрузкам;</li><li>высокий уровень эксплуатационной безопасности;</li><li>соответствие основной концепции бренда производителя.</li></ul><p>Каждое изделие, созданное специалистами компании «Искусство интерьеров», выглядит так, как этого хочет заказчик. Тщательная проработка цветовой гаммы, сочетание палитры с логотипом торговой марки и грамотное применение контраста позволяют получить мебель, выдержанную в духе конкретного заказчика.</p><h3>Почему так важна уникальность?</h3><p>Мы считаем, что эффектный дизайн — это визитная карточка любого заведения. Разработанный по индивидуальному проекту, он не будет встречаться ни в одном другом торговом зале. Интерьер, оформленный в лучших корпоративных традициях, поможет сохранить индивидуальность, подчеркнет значимость и сделает бренд еще более запоминающимся. Мы осуществляем производство торгового оборудования на заказ, а также предлагаем готовые типовые решения для организации пространства торговых площадей. С примерами наших работ вы можете ознакомиться в разделе «Фотографии магазинов».</p></div></details><details class="more-info"><summary>Описание фотографий и характеристики<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>01 ШИН. Стеллаж для колес. Размер: 2500(h)х4680х500(300)мм. Стеллаж для колес, шин и дисков производится из металлической сварной трубы с порошковой окраской в черный, матовый цвет. Используется в офисах продаж колес, шин и дисков в шинсервисах, автотехцентрах, автосалонах, магазинах автотоваров, магазинах автозапчастей, автомагазинов.</p><p>02 ШИН. Стеллаж для шин. Размер: 2500(h)х4680х500(300)мм. Стеллаж для колес, шин и дисков производится из металлической сварной трубы с порошковой окраской в черный, матовый цвет. Стеллажи для шин используются в шинсервисах, автотехцентрах, автосалонах, магазинах автотоваров, магазинах автозапчастей, автомагазинов как демонстрационные стеллажи.</p><p>03 ШИН. Стеллаж для дисков и шин. Размер: 2500(h)х1560х500(300)мм. Стеллаж пристенный для дисков и шин изготавливается в любой цветовой гамме. Предназначен для демонстрационной выкладки дисков и шин. Используется в магазинах автотоваров, автосалонов, автозапчастей в отделах по продажи шин и дисков.</p><p>04 ШИН. Стеллаж для хранения колес. Размер: 2500(h)х960х500(300)мм. Стеллаж пристенный для колес, дисков и шин изготавливается в любой цветовой гамме. Стеллаж предназначен для компактного и удобного хранения колес, шин или дисков, а также для демонстрационной выкладки продукции для продажи в специализированных магазинах.</p><p>05 ШИН. Витрина для автозапчастей. Размер: 2000(h)х1000х350мм. Стеклянная витрина на подиуме для автосалонов, автотоваров, автозапчастей, автомагазинов, автотехцентров, шинсервисов. Используется для продажи автозапчастей, аксессуаров или сувенирной продукции.</p><p>06 ШИН. Витрина для магазина автозапчастей. Размер: 2000(h)х1000х350мм. Стеклянная витрина с накопителем и распашными дверками. Запасник в нижней части закрывается на замок. Витрина стеклянная имеет 3 полки и распашные дверки с замком. Возможна установка светодиодной подсветки внутри витрины.</p><p>07 ШИН. Шкаф для автотоваров. Размер: 1800(h)х970х400мм. Шкаф-витрина с полками из ЛДСП, в нижней части устанавливается запасник с выдвижными ящиками. Шкаф имеет распашные стеклянные дверки с замком. По желанию Заказчика устанавливается светодиодная подсветка внутри шкафа.</p><p>08 ШИН. Стеллаж для автосалона. Размер: 1800(h)х700х400мм. Стеллаж с полками, пристенный, открытый. Используется для продажи автотоваров или сувениров. Может быть расположен в зоне ожидания или в детской игровой зоне.</p><p>09 ШИН. Шкаф-витрина для автосалона, угловая. Размер: 1800(h)х700х700мм. Угловой шкаф-витрина устанавливается в углу помещения и соединяется с линией прямых шкафов и витрин, образуя единую линию из мебели для автотоваров.</p><p>10 ШИН. Стеллаж для документации автосалона. Размер: 2212(h)х1200х400мм. Стеллаж для документации автосалона с наклонными полками. Изготавливается из ЛДСП. Используется в автосалонах и автомагазинах в зоне рецепции или офисном помещении.</p><p>11 ШИН. Стеллаж для документов автосалона. Размер: 2212(h)х1200х400мм. Стеллаж открытого типа с полками, для документов автосалона. Изготавливается из ЛДСП. Полки из ЛДСП выдерживают большую нагрузку, что позволяет использовать подобный стеллаж для различных целей.</p><p>12 ШИН. Стеллаж для запчастей. Размер: 2212(h)х1200х400мм. Стеллаж открытого типа с горизонтальными и наклонными полками с ячейками. Стеллаж используется в автосалонах, в зоне приемки автомобилей или выдачи мелкого товара. Удобен для размещения документов, ключей от автомобилей или размещения мелких автозапчастей.</p><p>13 ШИН. Мебель для автотоваров: стеллаж островной. Размер: 1400(h)х2570х900мм. Стеллаж островной для навески и выкладки автозапчастей. Островной стеллаж для автотоваров состоит из двух блоков стеллажей, удобен в использовании, многофункционален. Боковые стенки оформлены экономпанелями и служат для навески мелкогабаритных товаров или аксессуаров.</p><p>14 ШИН. Стеллаж для запчастей, островной. Размер: 1400(h)х2570х900мм. Стеллаж островной четырехсторонний для навески и выкладки товара. Стеллаж для запчастей состоит из двух блоков, торцевые части стеллажа оформлены экономпанелями для навески мелкогабаритных автотоваров, в нижней части устанавливаются подиумы.</p><p>15 ШИН. Мебель для автотоваров: горка островная “Ёлка”. Размер: 1096(h)х1600х800мм. Горка островная “Елка” со ступенчатой выкладкой товара имеет оригинальный вид, удобна в использовании. Изготавливается из ЛДСП, имеет открытые полки. Предназначена для выкладки мелкогабаритных автозапчастей, и других товаров.</p><p>16 ШИН. Мебель для автозапчастей: горка островная. Размер: 1096(h)х1600х800мм. Горка островная с полками. Изготавливается из ЛДСП, имеет открытые полки одинаковой величины. Предназначена для выкладки мелкогабаритных автотоваров и сопутствующих аксессуаров в автомагазинах, автосалонах, шинсервисах.</p><p>17 ШИН. Мебель для автотоваров: стойка островная “Ёлка”. Размер: 1096(h)х800х800мм. Островная стойка “Ёлка” для автозапчастей и аксессуаров в автосалон, автомагазин или шинсервис. Изготавливается из ЛДСП имеет открытые полки. Используется для продажи масел и автоаксессуаров.</p><p>18 ШИН. Мебель для автозапчастей: стойка островная. Размер: 1096(h)х800х800мм. Островная стойка для автосалона с полками одного размера служит для презентации и продажи автотоваров и аксессуаров. Изготавливается из ЛДСП. Выкладка товара осуществляется по периметру стойки.</p><p>19 ШИН. Мебель для автосалона: тумба для документов. Размер: 800(h)х1000х400мм. Тумба для документов используется в зоне кассы, на рабочем месте менеджера или в административной зоне автосалона. Предназначена для складирования и хранения документов, сверху тумбы можно поставить принтер.</p><p>20 ШИН. Мебель для автосалона: тумба-шкаф для документов. Размер: 800(h)х2000х400мм. Тумба-шкаф используется для хранения документов в прикассовой зоне или в офисе менеджеров. Тумба имеет увеличенную длину, что позволяет разместить на верхней полке разнообразную оргтехнику.</p><p>21 ШИН. Ресепшн для автосалона угловой, со стеклянным прилавком. Размер: 996(h)х2400х1400(600)мм. Ресепшн угловой со стеклянным прилавком для администратора или кассира. Ресепшен изготавливается из ЛДСП. Прилавок со стеклянным колпаком служит для размещения сопутствующих товаров.</p><p>22 ШИН. Ресепшн для автосалона, угловой. Размер: 996(h)х2400х1400(600)мм. Ресепшн угловой для автосалона или автомагазина служит рабочим метом администратора автосалона. Может быть использован как рабочее место кассира. Внутреннее наполнение ресепшена может быть любым, по желанию Заказчика.</p><p>23 ШИН. Стойка администратора автосалона. Размер: 1250(h)х2200х900мм. Стойка администатора автосалона устанавливается во входной зоне. Стойка имеет одно рабочее место. На фасад стойки может быть нанесен фирменный логотип компании.</p><p>24 ШИН. Стойка менеджера автосалона. Размер: 1250(h)х2200х900мм. Стойка менеджера автосалона устанавливается во входной зоне. Стойка имеет одно рабочее место. Внутреннее наполнение стойки может быть любым, по желанию Заказчика.</p><p>25 ШИН. Ресепшн для автосалона радиусный. Размер: 1100(h)х2500х2400(700)мм. Большой, радиусный ресепшен для автосалона или шинсервиса рассчитан на рабочие места для нескольких менеджеров. Устанавливается возле стены.</p><p>26 ШИН. Ресепшн для автосалона радиусный, круговой. Размер: 1100(h)х2500х2500(700)мм. Большой, радиусный, круговой, островной ресепшен для автосалона или шинсервиса рассчитан на рабочие места для нескольких менеджеров. Устанавливается как островная конструкция в центре зала.</p><p>27 ШИН. Рабочее место менеджера автосалона, радиусное. Размер: 1100(h)х600х600мм. Рабочее место менеджера автосалона или шинсервиса – радиусный модуль, который может быть состыкован с прямым модулем.</p><p>28 ШИН. Рабочее место менеджера автосалона. Размер: 1100(h)х1000х600мм. Рабочее место менеджера автосалона или шинсервиса – прямой модуль. На фасад модуля может быть нанесен фирменный логотип компании.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО МЕБЕЛИ ДЛЯ АВТОСАЛОНОВ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы).</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры мебели, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего автосалона.</p><h3>ПРОДАЖА МЕБЕЛИ ДЛЯ АВТОСАЛОНА</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления мебели для автосалона от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж мебели в Вашем автосалоне. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем мебель для автосалона транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/dizajn-proekty-dlya-avtosalonov-avtoservisov-avtomagazinov/">На страницу дизайн-проектов автосалонов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-dlya-avtosalonov-avtotovarov-avtozapchastej/">На страницу дизайна интерьера автосалонов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-mebeli-dlya-avtotovarov/">На страницу фотографий мебели для автотоваров <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekt-dlya-avtoservisa-shinservis/">Дизайн-проект автосервиса “Шинсервис” Москва Ленинградское ш. <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-dlya-avtoservisa-shinservis/">Дизайн интерьера для автосервиса “Шинсервис” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-dlya-servisnogo-salona-michelin/">Дизайн интерьера для сервисного салона «Michelin» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-dlya-servisnogo-salona-pirelli/">Дизайн интерьера для сервисного салона «Pirelli» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-mebeli-dlya-avtotovarov-v-avtoservise-shinservis/">Фотографии мебели для автотоваров в открытом автосервисе ШИНСЕРВИС, Москва, Ленинградское ш. <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-mebeli-dlya-avtotovarov-v-avtosalone-bn-motors-gorod-bryansk/">Фотографии мебели для автотоваров в автосалоне БН-Моторс город Брянск, Московский пр. <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-shinnogo-servisa-bridgestone/">Фотографии торгового оборудования шинного сервиса «Bridgestone» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<footer id="contacts"><div class="wrap">
+<div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
+<div class="bottom">
+<div><a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a><a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+<div><span>Московская область, пос. Нагорное,<br/>ул. Полковника Романова, 11</span><span>Пн–пт, 10:00–18:00</span><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Как добраться <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></div>
+<div><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/garantijnoe-obsluzhivanie/">Гарантия</a><a href="/shopsart-preview/homesart/">Мебель для дома <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/predlozhenie-sotrudnichestva/">Сотрудничество</a><a href="/shopsart-preview/otkrytie-roznichnoj-seti-magazinov/">Открытие розничной сети</a></div></div>
+<div class="end"><span>Искусство интерьеров · Концепция главной страницы</span><a href="#start">Наверх ↑</a></div></div>
+</footer>
+<dialog aria-labelledby="search-title" id="find"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="search-title">Поиск по сайту</h2><label for="q">Магазин, оборудование или коллекция</label><input aria-controls="results" autocomplete="off" autofocus="" enterkeyhint="search" id="q" maxlength="120" placeholder="Например, стеллажи для обуви" type="search"/><p aria-atomic="true" aria-live="polite" id="count"></p><div id="results"></div><button class="txt" hidden="" id="more">Показать ещё <svg aria-hidden="true" class="i i-down" focusable="false" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></button></dialog>
+<dialog aria-labelledby="all-title" id="catalog-all"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2 id="all-title">Все направления</h2><div class="all directory-list"><section><h3>Оборудование для магазинов</h3><a class="small-link" href="/shopsart-preview/detskie-magaziny-2/">Для детских магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">Для магазинов одежды<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-obuvi/">Для магазинов обуви<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/yuvelirnyj-magaziny/">Для ювелирных магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-sumok/">Для магазинов сумок<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/magaziny-podarki-to/">Для магазинов подарков<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki/">Для магазинов косметики<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-bizhuterii/">Для магазинов бижутерии<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-oruzhiya-i-rybalki/">Для магазинов оружия и рыбалки<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-v-magaziny-posudy/">Для магазинов посуды и постельного белья<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-cvetov/">Для магазинов цветов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-knizhnyx-magazinov-kollekcii-knigolyub/">Для магазинов книг<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-vina-kollekcii-bordo/">Для магазинов вина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovye-stellazhi/">Стеллажи торговые металлические<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kassovye-stoly-resepshn-dlya-magazinov-i-ofisov/">Кассовые столы и стойки ресепшн<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/steklyannye-vitriny/">Стеклянные витрины для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Мебель для бизнеса</h3><a class="small-link" href="/shopsart-preview/mebel-dlya-kafe-barov-restoranov-kollekcii-loft/">Для кафе, баров, ресторанов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-salonov-krasoty-parikmaxerskix-barbershopov/">Для салонов красоты, барбершопов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" aria-current="page" href="/shopsart-preview/mebel-dlya-avtosalonov-avtotovarov-avtozapchastej/">Для автосалонов, автотоваров<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-ofisov/">Мебель для офисов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/resepshny-dlya-ofisa/">Ресепшн для офиса<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-garderobnyx/">Мебель для гардеробных<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-muzeev/">Мебель для музеев<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Торговые системы</h3><a class="small-link" href="/shopsart-preview/vertikalnye-perforirovannye-sistemy/">Вертикальные перфорированные торговые системы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/zerkala-dlya-magazinov/">Зеркала для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/pufiki-banketki-divany-dlya-magazinov/">Пуфики, банкетки, диваны для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Свет и оформление</h3><a class="small-link" href="/shopsart-preview/osveshhenie-dlya-magazinov/">Освещение для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kartiny-dlya-interera/">Картины для интерьера<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/reklamnoe-oformlenie-magazinov/">Рекламное оформление магазина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/manekeny-torsy/">Торговые манекены, торсы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Материалы для мебели</h3><a class="small-link" href="/shopsart-preview/cvetovaya-gamma-panelej-ldsp-dlya-proizvodstva-torgovogo-oborudovaniya/">Цветовая гамма панелей ЛДСП<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/vysokoglyancevye-paneli-mdf-dlya-proizvodstva-torgovogo-oborudovaniya/">Высокоглянцевые панели МДФ<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/elementy-iz-naturalnogo-dereva-dlya-proizvodstva-torgovogo-oborudovaniya/">Элементы из массива дерева<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/metallizirovannyj-plastik-dlya-otdelki-torgovogo-oborudovaniya/">Металлизированный пластик<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section></div></dialog>
+<dialog aria-label="Меню" id="menu"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2>Меню</h2><button aria-label="Поиск по сайту" class="find-link" data-open="find"><svg aria-hidden="true" class="i i-search" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 1 1 17 0"></path></svg>Поиск по сайту</button><div class="menulinks"><a href="/shopsart-preview/">Главная</a><a href="/shopsart-preview/catalog/">Каталог</a><a href="/shopsart-preview/dizajn-proekty-2/">Проектирование магазинов</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн интерьера</a><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a><a href="/shopsart-preview/homesart/">Мебель для дома</a><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция! Бесплатная расстановка в 3D</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+<details class="other-links"><summary>Услуги и компания <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M5 9l7 7 7-7"></path></svg></summary><div class="menulinks"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div></details>
+<div class="menucontacts"><span>ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</span>
+<a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></dialog>
+<template id="result-icon"><svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></template><dialog aria-labelledby="callback-title" id="callback">
+<button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="callback-title">Заказать звонок</h2>
+<form id="callback-form">
+<label for="callback-name">Ваше имя</label>
+<input autocomplete="name" autofocus="" id="callback-name" maxlength="80" required="" type="text"/>
+<label for="callback-phone">Ваш телефон</label>
+<input autocomplete="tel" id="callback-phone" maxlength="32" placeholder="+7 (___) ___-__-__" required="" type="tel"/>
+<label class="callback-consent"><input required="" type="checkbox"/>
+<span>Соглашаюсь на обработку персональных данных в соответствии с <a href="/shopsart-preview/politika-konfidencialnosti/">политикой конфиденциальности</a>.</span>
+</label>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Отправьте его в почтовой программе, чтобы заказать звонок.</p>
+</form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a>
+</dialog>
+<dialog aria-labelledby="qt" id="quote"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<div class="eyebrow"><i></i>Искусство интерьеров</div><h2 id="qt">Расчёт проекта</h2>
+<p id="quote-note">Опишите задачу. Если есть план с размерами, приложите его к письму в почтовой программе.</p>
+<form id="request"><label for="kind">Что нужно рассчитать</label><select id="kind"><option>Оборудование для магазина</option><option>Бесплатная 3D-расстановка</option><option>Дизайн-проект</option><option>Отдельная мебель</option><option>Мебель для дома</option></select>
+<label for="brief">Расскажите о задаче</label><textarea id="brief" maxlength="850" placeholder="Город, размеры помещения и ваши пожелания" rows="3"></textarea>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Проверьте текст и отправьте его из почтовой программы.</p></form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a></dialog>
+<template id="font-license">Copyright 2021 The Onest Project Authors (https://github.com/simpals/onest)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+</template>
+<template id="search-source"><script id="data" src="/shopsart-preview/shared/search.js"></script></template><script src="/shopsart-preview/shared/sections.js"></script>
+</body></html>

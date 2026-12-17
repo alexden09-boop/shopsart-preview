@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+
+<html lang="ru"><head>
+<link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/183e1517573419a7.woff2" rel="preload" type="font/woff2"/><link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/cac2255f51dd84da.woff2" rel="preload" type="font/woff2"/><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="no-referrer" name="referrer"/><meta content="noindex,nofollow,noarchive" name="robots"/>
+<title>Наши награды — Искусство интерьеров</title>
+<link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
+
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
+(()=>{
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const key='shopsart.section';
+ let next=null,timer=0,guard=0,fromDialog=null;
+ const stop=()=>{
+  clearTimeout(timer);clearTimeout(guard);
+  next=null;
+  if(fromDialog?.open)fromDialog.close();
+  fromDialog=null;
+  root.classList.remove('section-leaving','section-entering','section-full');
+ };
+ // Включаем вход до первого кадра только для ссылки из этой же вкладки.
+ try{
+  const memo=JSON.parse(sessionStorage.getItem(key));
+  sessionStorage.removeItem(key);
+  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
+  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
+     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
+   root.classList.toggle('section-full',!!memo.full);
+   root.classList.add('section-entering');
+   guard=setTimeout(stop,950);
+  }
+ }catch{}
+ document.addEventListener('animationend',e=>{
+  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
+ });
+ function go(){
+  if(!next)return;
+  const url=next;
+  next=null;
+  try{
+   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
+    time:Date.now(),full:root.classList.contains('section-full')}));
+  }catch{}
+  // При отмене перехода в самом браузере страница должна остаться доступной.
+  guard=setTimeout(stop,800);
+  location.assign(url.href);
+ }
+ function choose(e){
+  const a=e.target.closest?.('a[href]');
+  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
+     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
+     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
+     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
+  stop();
+  next=new URL(a.href);
+  e.preventDefault();
+  fromDialog=a.closest('dialog[open]');
+  if(fromDialog)e.stopPropagation();
+  const bar=document.querySelector('.site-header');
+  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
+  root.classList.add('section-leaving');
+  timer=setTimeout(go,128);
+ }
+ // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
+ document.addEventListener('click',e=>{
+  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
+ },true);
+ window.addEventListener('click',choose);
+ window.addEventListener('pagehide',stop);
+ window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
+ window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
+ window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
+ reduced.addEventListener?.('change',()=>{if(next)go();stop()});
+})();
+
+// The browser still navigates immediately. On arrival the native compositor
+// animates just the two photo frames, never a frozen copy of the full document.
+(()=>{
+ if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
+    !CSS.supports('view-transition-name: sa-selected-shot'))return;
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const selector='a.piece:is([data-project],[data-photo-link])';
+ const key='shopsart.photo.v1';
+ let picked=null,release=null;
+ function matches(a){
+  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
+    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
+ }
+ // If storage is unavailable, the existing project link fallback remains active.
+ try{sessionStorage.getItem(key)}catch{return}
+ window.shopsartNativePhoto={matches};
+ window.addEventListener('click',e=>{
+  const a=e.target.closest?.(selector);
+  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
+   !e.altKey&&!reduced.matches?a:null;
+ });
+ const cards=()=>Array.from(document.querySelectorAll(selector));
+ const detail=()=>document.querySelector('main .detail-main');
+ const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
+ function read(){
+  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
+  return Array.isArray(state.pairs)?state:{pairs:[]};
+ }
+ function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
+ function capture(box){
+  const img=box?.querySelector('img');
+  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
+  const r=box.getBoundingClientRect();
+  if(!visible(r))return;
+  const rect=img.getBoundingClientRect();
+  const css=getComputedStyle(img);
+  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
+   position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
+   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
+ }
+ function swap(event){
+  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
+  if(!to||!from?.key||reduced.matches)return;
+  const state=read();
+  let pair,back=false,box;
+  if(a.navigationType==='traverse'){
+   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
+   // and the same project visited from two different cards in a single tab.
+   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
+   if(!pair)return;
+   back=to.key===pair.list;
+   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
+  }else if(picked&&picked.href===to.url&&matches(picked)){
+   const index=cards().indexOf(picked);
+   if(index<0)return;
+   pair={list:from.key,index,url:to.url,src:location.href,
+         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
+         query:document.querySelector('#list-query')?.value||''};
+   box=picked.querySelector('.sketch');
+  }else return;
+  if(to.url&&to.url!==(back?pair.src:pair.url))return;
+  const frame=capture(box);
+  if(!frame)return;
+  state.next={pair,back,time:Date.now(),frame};
+  save(state);
+ }
+ function restore(pair){
+  const input=document.querySelector('#list-query');
+  const buttons=Array.from(document.querySelectorAll('.filters button'));
+  if(pair.query&&input)input.value=pair.query;
+  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
+  if(pair.query||pair.filter)window.applyList?.();
+  const link=cards()[pair.index];
+  if(link?.href===pair.url)return link.querySelector('.sketch');
+ }
+ function fly({frame,back},box){
+  const img=box?.querySelector('img');
+  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
+     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
+  const controller=new AbortController(),signal=controller.signal;
+  const ghost=document.createElement('span'),copy=new Image();
+  let vt;
+  function clear(){
+   if(signal.aborted)return;
+   controller.abort();
+   clearTimeout(deadline);
+   ghost.remove();
+   box.removeAttribute('data-sa-shot');
+   box.removeAttribute('data-sa-waiting');
+   delete root.dataset.saTravel;
+   release=null;
+  }
+  release=()=>{vt?.skipTransition();clear()};
+  const deadline=setTimeout(release,160);
+  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
+   window.addEventListener(name,release,{signal,passive:true,capture:true});
+  }
+  // Mobile Chromium also fires resize while committing its initial viewport.
+  const width=innerWidth,height=innerHeight;
+  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
+  window.addEventListener('resize',resized,{signal,passive:true});
+  reduced.addEventListener('change',release,{signal});
+  ghost.className='sa-photo-source';
+  ghost.setAttribute('aria-hidden','true');
+  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
+  copy.alt='';
+  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
+   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
+  copy.style.scale=String(frame.zoom);
+  copy.src=frame.src;
+  ghost.append(copy);
+  // Avoid late flights and empty snapshots on a slow connection. While decoding
+  // both images the real page keeps its normal loading and focus behaviour.
+  Promise.all([img.decode(),copy.decode()]).then(()=>{
+   if(signal.aborted)return;
+   requestAnimationFrame(()=>{
+    if(signal.aborted)return;
+    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
+    clearTimeout(deadline);
+    root.dataset.saTravel=back?'back':'open';
+    box.setAttribute('data-sa-waiting','');
+    ghost.setAttribute('data-sa-shot','');
+    document.body.append(ghost);
+    try{
+     vt=document.startViewTransition(()=>{
+      if(signal.aborted)return;
+      ghost.remove();
+      box.removeAttribute('data-sa-waiting');
+      box.setAttribute('data-sa-shot','');
+     });
+     vt.ready.catch(clear);
+     vt.finished.then(clear,clear);
+    }catch{clear()}
+   });
+  },clear);
+ }
+ function reveal(){
+  const state=read(),next=state.next;
+  if(!next)return;
+  delete state.next;
+  save(state);
+  const {pair,back,time}=next;
+  const entry=navigation.currentEntry;
+  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
+     navigation.activation?.navigationType==='reload'||!entry?.key)return;
+  const origin=navigation.activation?.from?.key;
+  if(origin&&origin!==(back?pair.detail:pair.list))return;
+  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
+  if(!back){
+   pair.detail=entry.key;
+   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
+   save(state);
+  }
+  fly(next,back?restore(pair):detail());
+ }
+ const arrive=()=>{try{reveal()}catch{release?.()}};
+ window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
+ window.addEventListener('pagehide',()=>{picked=null;release?.()});
+ window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
+ document.addEventListener('DOMContentLoaded',arrive,{once:true});
+})();
+
+</script><script>
+/* Allow an offline copy to lose a high-resolution asset without losing the picture. */
+document.addEventListener('error',function(e){
+ const img=e.target;
+ if(img instanceof HTMLImageElement && img.hasAttribute('data-hd') && img.hasAttribute('srcset') && !img.naturalWidth){
+  img.removeAttribute('srcset');
+ }
+},true);
+</script>
+</head><body class="inner inner-company" id="start">
+<a class="skip" href="#main">К содержанию</a>
+<header class="site-header">
+<div class="site-mast">
+<div class="mast-info">
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
+<a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
+<div class="mast-phones">
+<a href="tel:+74957784559">+7 (495) 778-45-59</a>
+<a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<span>(мы в мессенджерах)</span>
+</div>
+<div class="mast-mail">Напишите нам:<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+</div>
+<button aria-haspopup="dialog" class="order-call" data-open="callback" type="button">Заказать звонок</button>
+<div class="mast-menu">
+<button aria-haspopup="dialog" aria-label="Открыть меню" class="browse" data-open="menu" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"></path></svg>Меню</button>
+<nav aria-label="Основное меню" class="site-nav">
+<div class="nav-unit nav-catalog"><a href="/shopsart-preview/catalog/">Каталог</a></div>
+<div class="nav-unit nav-group nav-planning">
+<button aria-controls="links-planning" aria-expanded="false" class="nav-toggle" type="button">Проектирование магазинов<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-planning"><a href="/shopsart-preview/dizajn-proekty-2/">Разработка дизайн-проекта</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Разработка дизайна интерьера</a></div>
+</div>
+<div class="nav-unit nav-design"><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a></div>
+<div class="nav-unit nav-projects"><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a></div>
+<div class="nav-unit nav-home"><a href="/shopsart-preview/homesart/">Мебель для дома</a></div>
+<div class="nav-unit nav-offer"><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция!</a></div>
+<div class="nav-unit nav-group nav-company selected">
+<button aria-controls="links-company" aria-expanded="false" class="nav-toggle" type="button">О компании<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-company"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a aria-current="page" href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div>
+</div>
+<div class="nav-unit nav-contacts"><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+</nav>
+<button aria-haspopup="dialog" aria-label="Поиск по сайту" class="site-search" data-open="find" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"></path></svg></button>
+</div>
+</div>
+</header>
+<main id="main"><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none">
+ <defs>
+  <filter id="sa-print-edges" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
+   <feConvolveMatrix order="3" kernelMatrix="0 -0.10 0 -0.10 1.40 -0.10 0 -0.10 0" divisor="1" edgeMode="duplicate" preserveAlpha="true"/>
+  </filter>
+ </defs>
+</svg>
+<section class="split-shell"><div class="wrap split-intro">
+      <div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a> <b>/</b> <a href="/shopsart-preview/o-kompanii/">О компании</a></div><h1>Наши награды</h1><p>Наша компания «Искусство интерьеров» удостоилась чести быть награжденной Всероссийской премией «НАЦИОНАЛЬНАЯ МАРКА КАЧЕСТВА» – 2015 с присуждением предприятию высокого звания «ВЫСОКИЙ СТАНДАРТ КАЧЕСТВА» и вручением руководителю Почетного Знака «За качество управленческих решений»</p>
+      <div class="actions"><a class="primary" href="#selection">Смотреть награды <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><a class="txt" href="#letters">Грамоты и дипломы <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="company-prize"><span class="sketch opening" style="--mobile-frame:0.738544" data-contain><img fetchpriority="high" src="/shopsart-preview/media/company/awards-00.png" alt="Диплом компании «Искусство интерьеров» — Национальная марка качества" data-photo-view="whole" data-limit="274" style="--source-width:274px"></span></div></div></section><section class="wrap collection" id="selection"><div class="sec-head"><h2>Национальная марка качества</h2><span class="tally">2015 год</span></div><div class="samples paper prize-row"><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.738544"><img loading="lazy" decoding="async" src="/shopsart-preview/media/company/awards-00.png" alt="Диплом компании «Искусство интерьеров» — Национальная марка качества" data-photo-view="whole" data-limit="274" style="--source-width:274px"></span><span class="sample-caption"><strong>Диплом компании «Искусство интерьеров» — Национальная марка качества</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.389578"><img loading="lazy" decoding="async" src="/shopsart-preview/media/company/awards-01.png" alt="Свидетельство компании «Искусство интерьеров»"></span><span class="sample-caption"><strong>Свидетельство компании «Искусство интерьеров»</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.735849"><img loading="lazy" decoding="async" src="/shopsart-preview/media/company/awards-02.png" alt="Наградной кубок компании «Искусство интерьеров»" data-photo-view="whole" data-limit="273" style="--source-width:273px"></span><span class="sample-caption"><strong>Наградной кубок компании «Искусство интерьеров»</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article></div><details class="more-info"><summary>О награждении<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="reading company-text"><p>В приветственном слове к Почетным лауреатам премии Председатель Организационного комитета А.А.Тягунов подчеркнул:</p><p>Миссия премии – открытие обществу успешных проектов, талантливых бизнесменов и руководителей российских компаний. Опыт прошлых лет показал ее востребованность и признание со стороны общественно-делового сектора.</p><p>Премия «Национальная марка качества» – это своего рода обратная связь, подтверждение того, что компания движется в верном направлении и позитивные изменения ощутимы и для клиентов, и для бизнес-сообщества А.А.Тягунов</p><p>А.А.Тягунов</p><p>Депутат Государственной Думы Российской Федерации II, III, IV, V созывов, Заслуженный строитель Российской Федерации, Лауреат Государственной премии</p><p>В напутственных обращениях к Лауреатам высокие гости мероприятия отметили, что «подобные премии чрезвычайно важны для имиджа. Особенно в нашей стране, где понятие «репутация» еще не прижилось».</p><p>В завершении Церемонии награждения Лауреаты премии подчеркнули, что «самый главный эффект премии – воодушевление и желание продолжать работать, проводить новые успешные реформы на благо нашей Великой Родины и всего российского народа».</p><p>В концертной программе в честь Лауреатов премии приняли участие звезды отечественной эстрады: Народный артист России Олег Газманов, Заслуженная артистка России Алена Апина, популярная поп-исполнительница Азиза, Алина Перова и кавер-группа «Moscow Drive Band», популярный артист кино и театра Николай Сахаров, солист группы «Белый орел» Леонид Лютвинский, ВИА «Цветы», шоумен, певец и композитор Алексей Зардинов и др.</p><p>Вели праздничное мероприятие легендарные телеведущие, народные артисты СССР Игорь Леонидович Кириллов и Анна Николаевна Шатилова. Мероприятие прошло в праздничной и очень тёплой атмосфере, участники смогли пообщаться в неформальной обстановке, установить новые деловые контакты и взаимовыгодные партнерские отношения.</p><p>Премия состоялась благодаря тесному сотрудничеству депутатов Государственной Думы Российской Федерации, ответственных руководителей федеральных и региональных министерств и ведомств, а также Организатора Мероприятия – Фонда поддержки предпринимательских инициатив. Почетными гостями мероприятия стали депутаты Государственной Думы и Совета Федерации ФС РФ, руководители федеральных министерств и ведомств, представители экспертного сообщества, крупных бизнес-структур, профессиональных общественных объединений и средств массовой информации.</p></div></div></details></section><section class="wrap collection" id="letters"><div class="sec-head"><h2>Наши грамоты, дипломы, награды</h2></div><div class="samples paper"><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.700000" data-contain><img loading="lazy" decoding="async" src="/shopsart-preview/media/company/awards-41.jpg" alt="Благодарность компании «Искусство интерьеров», 2016 год" data-photo-view="whole" data-limit="448" style="--source-width:448px"></span><span class="sample-caption"><strong>Благодарность компании «Искусство интерьеров», 2016 год</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.701562" data-contain><img loading="lazy" decoding="async" src="/shopsart-preview/media/company/awards-42.jpg" alt="Благодарственное письмо компании «Искусство интерьеров»" data-photo-view="whole" data-limit="449" style="--source-width:449px"></span><span class="sample-caption"><strong>Благодарственное письмо компании «Искусство интерьеров»</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.700000" data-contain><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/9a1a59f18ec5681625c8.jpg" alt="Благодарственное письмо сотруднику компании"></span><span class="sample-caption"><strong>Благодарственное письмо сотруднику компании</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.700000" data-contain><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/9ef953e961baa85b013c.png" alt="Письмо о деятельности компании «Искусство интерьеров»"></span><span class="sample-caption"><strong>Письмо о деятельности компании «Искусство интерьеров»</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.701562" data-contain><img loading="lazy" decoding="async" src="/shopsart-preview/media/company/awards-45.png" alt="Диплом компании «Искусство интерьеров»" data-photo-view="whole" data-limit="449" style="--source-width:449px"></span><span class="sample-caption"><strong>Диплом компании «Искусство интерьеров»</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.700000" data-contain><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/ad623ee522d4110ea8be.png" alt="Официальное письмо компании «Искусство интерьеров»"></span><span class="sample-caption"><strong>Официальное письмо компании «Искусство интерьеров»</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.700000" data-contain><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/51826585797956d8f458.png" alt="Публикация о мероприятии Национальной марки качества"></span><span class="sample-caption"><strong>Публикация о мероприятии Национальной марки качества</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.701562" data-contain><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/0be62162202b5cff9f6d.png" alt="Продолжение публикации о мероприятии Национальной марки качества"></span><span class="sample-caption"><strong>Продолжение публикации о мероприятии Национальной марки качества</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.700000" data-contain><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/e1118a5acd1bf58bdc21.png" alt="Официальный документ о деятельности компании"></span><span class="sample-caption"><strong>Официальный документ о деятельности компании</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.700000" data-contain><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/137b9aafd37596d950fb.png" alt="Благодарственное письмо компании, 2021 год"></span><span class="sample-caption"><strong>Благодарственное письмо компании, 2021 год</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.701562" data-contain><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/a75da93f1098594c13fc.png" alt="Благодарственное письмо компании, 2022 год"></span><span class="sample-caption"><strong>Благодарственное письмо компании, 2022 год</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.700000" data-contain><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/e332256dfac752ab1828.png" alt="Благодарственное письмо компании, 2023 год"></span><span class="sample-caption"><strong>Благодарственное письмо компании, 2023 год</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.700000" data-contain><img loading="lazy" decoding="async" src="/shopsart-preview/media/company/awards-53.png" alt="Благодарность компании «Искусство интерьеров», 2019 год" data-photo-view="whole" data-limit="448" style="--source-width:448px"></span><span class="sample-caption"><strong>Благодарность компании «Искусство интерьеров», 2019 год</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.701562" data-contain><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/8ba05312db9b121eea2f.png" alt="Благодарность за участие в благотворительной акции «Ёлка желаний»"></span><span class="sample-caption"><strong>Благодарность за участие в благотворительной акции «Ёлка желаний»</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.700000" data-contain><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/34bfb1a4e487a5b3d52e.png" alt="Письмо на имя Людмилы Федоровны Головиной"></span><span class="sample-caption"><strong>Письмо на имя Людмилы Федоровны Головиной</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.700000" data-contain><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/8ad89b3efa0fb47c33d1.png" alt="Благодарственное письмо компании за помощь детям"></span><span class="sample-caption"><strong>Благодарственное письмо компании за помощь детям</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.701562" data-contain><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/0b0d364e830ce7c80933.png" alt="Благодарственное письмо компании «Искусство интерьеров» за благотворительную помощь"></span><span class="sample-caption"><strong>Благодарственное письмо компании «Искусство интерьеров» за благотворительную помощь</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.700000" data-contain><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/05c6396ae9bbcb722be1.png" alt="Благодарственное письмо компании, 2017 год"></span><span class="sample-caption"><strong>Благодарственное письмо компании, 2017 год</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.700000" data-contain><img loading="lazy" decoding="async" src="/shopsart-preview/media/company/awards-59.png" alt="Благодарность компании, 2018 год" data-photo-view="whole" data-limit="448" style="--source-width:448px"></span><span class="sample-caption"><strong>Благодарность компании, 2018 год</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.701562" data-contain><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/8915d2014385c459b100.png" alt="Благодарственное письмо компании за помощь"></span><span class="sample-caption"><strong>Благодарственное письмо компании за помощь</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.700000" data-contain><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/ab2518c38294172b11e4.png" alt="Благодарственное письмо компании от благотворительной организации"></span><span class="sample-caption"><strong>Благодарственное письмо компании от благотворительной организации</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.421384" data-contain><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/c6f0592033340970238e.png" alt="Диплом компании «Искусство интерьеров»"></span><span class="sample-caption"><strong>Диплом компании «Искусство интерьеров»</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.421384" data-contain><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/015fbea66856e6bc2811.png" alt="Сертификат компании «Искусство интерьеров»"></span><span class="sample-caption"><strong>Сертификат компании «Искусство интерьеров»</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article></div></section><div class="wrap company-end"><details class="more-info"><summary>Фотографии церемонии<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="samples "><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.985119"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/cb0d4dd5d1fdd78d0a16.png" alt="Портрет участника мероприятия, посвящённого наградам компании"></span><span class="sample-caption"><strong>Портрет участника мероприятия, посвящённого наградам компании</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.706260"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/17f18847810467d38974.png" alt="Выступление певицы на церемонии Национальной марки качества"></span><span class="sample-caption"><strong>Выступление певицы на церемонии Национальной марки качества</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.649254"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/3b34e6f163d176a70181.png" alt="Выступление ведущего на церемонии Национальной марки качества"></span><span class="sample-caption"><strong>Выступление ведущего на церемонии Национальной марки качества</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.642066"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/4d4acd7e0020aaa932cf.png" alt="Гости на церемонии вручения Национальной марки качества"></span><span class="sample-caption"><strong>Гости на церемонии вручения Национальной марки качества</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.586022"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/be43bb7f9313a862450f.png" alt="Музыкальная группа на сцене церемонии награждения"></span><span class="sample-caption"><strong>Музыкальная группа на сцене церемонии награждения</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.612319"><img loading="lazy" decoding="async" src="/shopsart-preview/media/company/awards-09.png" alt="Сцена церемонии Национальной марки качества"></span><span class="sample-caption"><strong>Сцена церемонии Национальной марки качества</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.622468"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/d9ca2ba5d92def0bf9bc.png" alt="Ведущий с микрофоном на церемонии награждения"></span><span class="sample-caption"><strong>Ведущий с микрофоном на церемонии награждения</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.580645"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/8005d569c571f62a9443.png" alt="Гости в зале во время церемонии награждения"></span><span class="sample-caption"><strong>Гости в зале во время церемонии награждения</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.542757"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/d929a5503ea64412219a.png" alt="Выступление на сцене Национальной марки качества"></span><span class="sample-caption"><strong>Выступление на сцене Национальной марки качества</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.599271"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/cc17491e9263b9d9c028.png" alt="Певица у баннера Национальной марки качества"></span><span class="sample-caption"><strong>Певица у баннера Национальной марки качества</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.662614"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/2fa66407cbfd93862157.png" alt="Ведущий на фоне баннера премии"></span><span class="sample-caption"><strong>Ведущий на фоне баннера премии</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.689063"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/047c087e84b5c5813a8e.png" alt="Гитарист на церемонии награждения"></span><span class="sample-caption"><strong>Гитарист на церемонии награждения</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.672727"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/232209e6b379994a7f3d.png" alt="Музыкант с гитарой на церемонии награждения"></span><span class="sample-caption"><strong>Музыкант с гитарой на церемонии награждения</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.686822"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/48c63096af1078e23ec3.png" alt="Музыкальное выступление на церемонии награждения"></span><span class="sample-caption"><strong>Музыкальное выступление на церемонии награждения</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.593918"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/94c47c3356404d183e34.png" alt="Артист на сцене церемонии награждения"></span><span class="sample-caption"><strong>Артист на сцене церемонии награждения</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.698587"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/11e92444a50c85592fcf.png" alt="Танцевальный номер на церемонии награждения"></span><span class="sample-caption"><strong>Танцевальный номер на церемонии награждения</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.564831"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/0a6dc7f02063e944ae0f.png" alt="Выступление артиста на сцене Национальной марки качества"></span><span class="sample-caption"><strong>Выступление артиста на сцене Национальной марки качества</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.598553"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/ae4995ba9e5a7ee3aea5.png" alt="Танцевальная группа на сцене церемонии награждения"></span><span class="sample-caption"><strong>Танцевальная группа на сцене церемонии награждения</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.699681"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/9968aa4d7805fda6fff1.png" alt="Танцевальное выступление на церемонии награждения"></span><span class="sample-caption"><strong>Танцевальное выступление на церемонии награждения</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.680556"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/3d39bd4d8d9a6ca2254a.png" alt="Участница танцевального номера на церемонии награждения"></span><span class="sample-caption"><strong>Участница танцевального номера на церемонии награждения</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.611418"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/0e1f89f0d88b55aa90e1.png" alt="Артисты танцевальной группы на сцене"></span><span class="sample-caption"><strong>Артисты танцевальной группы на сцене</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.614260"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/327f4af3bef187f85e6c.png" alt="Сценическое выступление при красном освещении"></span><span class="sample-caption"><strong>Сценическое выступление при красном освещении</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.641651"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/919b6fb49ad03f620c69.png" alt="Танцевальный номер при красном сценическом освещении"></span><span class="sample-caption"><strong>Танцевальный номер при красном сценическом освещении</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.697933"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/76cc658904e5018591c8.png" alt="Танцовщица во время выступления на церемонии"></span><span class="sample-caption"><strong>Танцовщица во время выступления на церемонии</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.580817"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/6dc2fc80acde9bb1cfed.png" alt="Вручение награды на церемонии Национальной марки качества"></span><span class="sample-caption"><strong>Вручение награды на церемонии Национальной марки качества</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.603604"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/3a7e53ed1e02b8882e17.png" alt="Участники вручения премии Национальная марка качества"></span><span class="sample-caption"><strong>Участники вручения премии Национальная марка качества</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.590340"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/5fe7c9eb37aa9cb3e333.png" alt="Выступление лауреата на церемонии награждения"></span><span class="sample-caption"><strong>Выступление лауреата на церемонии награждения</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.631193"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/b19c195f2a7e04737f14.png" alt="Гости за столами на церемонии награждения"></span><span class="sample-caption"><strong>Гости за столами на церемонии награждения</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.593525"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/155a4b07bc65cdcefe33.png" alt="Вручение награды у трибуны Национальной марки качества"></span><span class="sample-caption"><strong>Вручение награды у трибуны Национальной марки качества</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.696825"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/aadc6cd8fa2b1d1f3601.png" alt="Лауреат у трибуны на церемонии награждения"></span><span class="sample-caption"><strong>Лауреат у трибуны на церемонии награждения</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.675549"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/1ef8478dc7d1d133cbdb.png" alt="Выступление участницы церемонии награждения"></span><span class="sample-caption"><strong>Выступление участницы церемонии награждения</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.699213"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/fed9f6eb1e1ee3b136a1.png" alt="Выступление участника церемонии награждения"></span><span class="sample-caption"><strong>Выступление участника церемонии награждения</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:0.681115"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/37e8c214adba0f47d6e0.png" alt="Танцовщица в белом сценическом костюме"></span><span class="sample-caption"><strong>Танцовщица в белом сценическом костюме</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.610507"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/c16c7eca9281b3ae1333.png" alt="Танцевальная группа в белых сценических костюмах"></span><span class="sample-caption"><strong>Танцевальная группа в белых сценических костюмах</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.629834"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/431795d424c22264a26c.png" alt="Сценический танец в белых костюмах"></span><span class="sample-caption"><strong>Сценический танец в белых костюмах</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.600000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/0e335812740adc993c92.png" alt="Танцевальный номер с белыми сценическими тканями"></span><span class="sample-caption"><strong>Танцевальный номер с белыми сценическими тканями</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.573975"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/bf4e5f2ee0d77f5e2488.png" alt="Выступление артиста у баннера Национальной марки качества"></span><span class="sample-caption"><strong>Выступление артиста у баннера Национальной марки качества</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article></div></div></details></div><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span></div></dialog></main>
+<footer id="contacts"><div class="wrap">
+<div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
+<div class="bottom">
+<div><a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a><a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+<div><span>Московская область, пос. Нагорное,<br/>ул. Полковника Романова, 11</span><span>Пн–пт, 10:00–18:00</span><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Как добраться <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></div>
+<div><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/garantijnoe-obsluzhivanie/">Гарантия</a><a href="/shopsart-preview/homesart/">Мебель для дома <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a aria-current="page" href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/predlozhenie-sotrudnichestva/">Сотрудничество</a><a href="/shopsart-preview/otkrytie-roznichnoj-seti-magazinov/">Открытие розничной сети</a></div></div>
+<div class="end"><span>Искусство интерьеров · Концепция главной страницы</span><a href="#start">Наверх ↑</a></div></div>
+</footer>
+<dialog aria-labelledby="search-title" id="find"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="search-title">Поиск по сайту</h2><label for="q">Магазин, оборудование или коллекция</label><input aria-controls="results" autocomplete="off" autofocus="" enterkeyhint="search" id="q" maxlength="120" placeholder="Например, стеллажи для обуви" type="search"/><p aria-atomic="true" aria-live="polite" id="count"></p><div id="results"></div><button class="txt" hidden="" id="more">Показать ещё <svg aria-hidden="true" class="i i-down" focusable="false" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></button></dialog>
+<dialog aria-labelledby="all-title" id="catalog-all"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2 id="all-title">Все направления</h2><div class="all directory-list"><section><h3>Оборудование для магазинов</h3><a class="small-link" href="/shopsart-preview/detskie-magaziny-2/">Для детских магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">Для магазинов одежды<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-obuvi/">Для магазинов обуви<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/yuvelirnyj-magaziny/">Для ювелирных магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-sumok/">Для магазинов сумок<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/magaziny-podarki-to/">Для магазинов подарков<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki/">Для магазинов косметики<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-bizhuterii/">Для магазинов бижутерии<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-oruzhiya-i-rybalki/">Для магазинов оружия и рыбалки<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-v-magaziny-posudy/">Для магазинов посуды и постельного белья<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-cvetov/">Для магазинов цветов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-knizhnyx-magazinov-kollekcii-knigolyub/">Для магазинов книг<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-vina-kollekcii-bordo/">Для магазинов вина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovye-stellazhi/">Стеллажи торговые металлические<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kassovye-stoly-resepshn-dlya-magazinov-i-ofisov/">Кассовые столы и стойки ресепшн<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/steklyannye-vitriny/">Стеклянные витрины для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Мебель для бизнеса</h3><a class="small-link" href="/shopsart-preview/mebel-dlya-kafe-barov-restoranov-kollekcii-loft/">Для кафе, баров, ресторанов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-salonov-krasoty-parikmaxerskix-barbershopov/">Для салонов красоты, барбершопов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-avtosalonov-avtotovarov-avtozapchastej/">Для автосалонов, автотоваров<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-ofisov/">Мебель для офисов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/resepshny-dlya-ofisa/">Ресепшн для офиса<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-garderobnyx/">Мебель для гардеробных<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-muzeev/">Мебель для музеев<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Торговые системы</h3><a class="small-link" href="/shopsart-preview/vertikalnye-perforirovannye-sistemy/">Вертикальные перфорированные торговые системы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/zerkala-dlya-magazinov/">Зеркала для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/pufiki-banketki-divany-dlya-magazinov/">Пуфики, банкетки, диваны для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Свет и оформление</h3><a class="small-link" href="/shopsart-preview/osveshhenie-dlya-magazinov/">Освещение для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kartiny-dlya-interera/">Картины для интерьера<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/reklamnoe-oformlenie-magazinov/">Рекламное оформление магазина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/manekeny-torsy/">Торговые манекены, торсы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Материалы для мебели</h3><a class="small-link" href="/shopsart-preview/cvetovaya-gamma-panelej-ldsp-dlya-proizvodstva-torgovogo-oborudovaniya/">Цветовая гамма панелей ЛДСП<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/vysokoglyancevye-paneli-mdf-dlya-proizvodstva-torgovogo-oborudovaniya/">Высокоглянцевые панели МДФ<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/elementy-iz-naturalnogo-dereva-dlya-proizvodstva-torgovogo-oborudovaniya/">Элементы из массива дерева<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/metallizirovannyj-plastik-dlya-otdelki-torgovogo-oborudovaniya/">Металлизированный пластик<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section></div></dialog>
+<dialog aria-label="Меню" id="menu"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2>Меню</h2><button aria-label="Поиск по сайту" class="find-link" data-open="find"><svg aria-hidden="true" class="i i-search" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 1 1 17 0"></path></svg>Поиск по сайту</button><div class="menulinks"><a href="/shopsart-preview/">Главная</a><a href="/shopsart-preview/catalog/">Каталог</a><a href="/shopsart-preview/dizajn-proekty-2/">Проектирование магазинов</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн интерьера</a><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a><a href="/shopsart-preview/homesart/">Мебель для дома</a><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция! Бесплатная расстановка в 3D</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+<details class="other-links"><summary>Услуги и компания <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M5 9l7 7 7-7"></path></svg></summary><div class="menulinks"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a aria-current="page" href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div></details>
+<div class="menucontacts"><span>ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</span>
+<a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></dialog>
+<template id="result-icon"><svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></template><dialog aria-labelledby="callback-title" id="callback">
+<button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="callback-title">Заказать звонок</h2>
+<form id="callback-form">
+<label for="callback-name">Ваше имя</label>
+<input autocomplete="name" autofocus="" id="callback-name" maxlength="80" required="" type="text"/>
+<label for="callback-phone">Ваш телефон</label>
+<input autocomplete="tel" id="callback-phone" maxlength="32" placeholder="+7 (___) ___-__-__" required="" type="tel"/>
+<label class="callback-consent"><input required="" type="checkbox"/>
+<span>Соглашаюсь на обработку персональных данных в соответствии с <a href="/shopsart-preview/politika-konfidencialnosti/">политикой конфиденциальности</a>.</span>
+</label>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Отправьте его в почтовой программе, чтобы заказать звонок.</p>
+</form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a>
+</dialog>
+<dialog aria-labelledby="qt" id="quote"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<div class="eyebrow"><i></i>Искусство интерьеров</div><h2 id="qt">Расчёт проекта</h2>
+<p id="quote-note">Опишите задачу. Если есть план с размерами, приложите его к письму в почтовой программе.</p>
+<form id="request"><label for="kind">Что нужно рассчитать</label><select id="kind"><option>Оборудование для магазина</option><option>Бесплатная 3D-расстановка</option><option>Дизайн-проект</option><option>Отдельная мебель</option><option>Мебель для дома</option></select>
+<label for="brief">Расскажите о задаче</label><textarea id="brief" maxlength="850" placeholder="Город, размеры помещения и ваши пожелания" rows="3"></textarea>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Проверьте текст и отправьте его из почтовой программы.</p></form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a></dialog>
+<template id="font-license">Copyright 2021 The Onest Project Authors (https://github.com/simpals/onest)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+</template>
+<template id="search-source"><script id="data" src="/shopsart-preview/shared/search.js"></script></template><script src="/shopsart-preview/shared/sections.js"></script>
+</body></html>

@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+
+<html lang="ru"><head>
+<link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/183e1517573419a7.woff2" rel="preload" type="font/woff2"/><link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/cac2255f51dd84da.woff2" rel="preload" type="font/woff2"/><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="no-referrer" name="referrer"/><meta content="noindex,nofollow,noarchive" name="robots"/>
+<title>Реклама и навигация — Искусство интерьеров</title>
+<link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
+
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
+(()=>{
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const key='shopsart.section';
+ let next=null,timer=0,guard=0,fromDialog=null;
+ const stop=()=>{
+  clearTimeout(timer);clearTimeout(guard);
+  next=null;
+  if(fromDialog?.open)fromDialog.close();
+  fromDialog=null;
+  root.classList.remove('section-leaving','section-entering','section-full');
+ };
+ // Включаем вход до первого кадра только для ссылки из этой же вкладки.
+ try{
+  const memo=JSON.parse(sessionStorage.getItem(key));
+  sessionStorage.removeItem(key);
+  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
+  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
+     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
+   root.classList.toggle('section-full',!!memo.full);
+   root.classList.add('section-entering');
+   guard=setTimeout(stop,950);
+  }
+ }catch{}
+ document.addEventListener('animationend',e=>{
+  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
+ });
+ function go(){
+  if(!next)return;
+  const url=next;
+  next=null;
+  try{
+   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
+    time:Date.now(),full:root.classList.contains('section-full')}));
+  }catch{}
+  // При отмене перехода в самом браузере страница должна остаться доступной.
+  guard=setTimeout(stop,800);
+  location.assign(url.href);
+ }
+ function choose(e){
+  const a=e.target.closest?.('a[href]');
+  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
+     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
+     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
+     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
+  stop();
+  next=new URL(a.href);
+  e.preventDefault();
+  fromDialog=a.closest('dialog[open]');
+  if(fromDialog)e.stopPropagation();
+  const bar=document.querySelector('.site-header');
+  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
+  root.classList.add('section-leaving');
+  timer=setTimeout(go,128);
+ }
+ // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
+ document.addEventListener('click',e=>{
+  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
+ },true);
+ window.addEventListener('click',choose);
+ window.addEventListener('pagehide',stop);
+ window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
+ window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
+ window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
+ reduced.addEventListener?.('change',()=>{if(next)go();stop()});
+})();
+
+// The browser still navigates immediately. On arrival the native compositor
+// animates just the two photo frames, never a frozen copy of the full document.
+(()=>{
+ if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
+    !CSS.supports('view-transition-name: sa-selected-shot'))return;
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const selector='a.piece:is([data-project],[data-photo-link])';
+ const key='shopsart.photo.v1';
+ let picked=null,release=null;
+ function matches(a){
+  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
+    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
+ }
+ // If storage is unavailable, the existing project link fallback remains active.
+ try{sessionStorage.getItem(key)}catch{return}
+ window.shopsartNativePhoto={matches};
+ window.addEventListener('click',e=>{
+  const a=e.target.closest?.(selector);
+  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
+   !e.altKey&&!reduced.matches?a:null;
+ });
+ const cards=()=>Array.from(document.querySelectorAll(selector));
+ const detail=()=>document.querySelector('main .detail-main');
+ const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
+ function read(){
+  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
+  return Array.isArray(state.pairs)?state:{pairs:[]};
+ }
+ function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
+ function capture(box){
+  const img=box?.querySelector('img');
+  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
+  const r=box.getBoundingClientRect();
+  if(!visible(r))return;
+  const rect=img.getBoundingClientRect();
+  const css=getComputedStyle(img);
+  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
+   position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
+   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
+ }
+ function swap(event){
+  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
+  if(!to||!from?.key||reduced.matches)return;
+  const state=read();
+  let pair,back=false,box;
+  if(a.navigationType==='traverse'){
+   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
+   // and the same project visited from two different cards in a single tab.
+   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
+   if(!pair)return;
+   back=to.key===pair.list;
+   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
+  }else if(picked&&picked.href===to.url&&matches(picked)){
+   const index=cards().indexOf(picked);
+   if(index<0)return;
+   pair={list:from.key,index,url:to.url,src:location.href,
+         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
+         query:document.querySelector('#list-query')?.value||''};
+   box=picked.querySelector('.sketch');
+  }else return;
+  if(to.url&&to.url!==(back?pair.src:pair.url))return;
+  const frame=capture(box);
+  if(!frame)return;
+  state.next={pair,back,time:Date.now(),frame};
+  save(state);
+ }
+ function restore(pair){
+  const input=document.querySelector('#list-query');
+  const buttons=Array.from(document.querySelectorAll('.filters button'));
+  if(pair.query&&input)input.value=pair.query;
+  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
+  if(pair.query||pair.filter)window.applyList?.();
+  const link=cards()[pair.index];
+  if(link?.href===pair.url)return link.querySelector('.sketch');
+ }
+ function fly({frame,back},box){
+  const img=box?.querySelector('img');
+  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
+     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
+  const controller=new AbortController(),signal=controller.signal;
+  const ghost=document.createElement('span'),copy=new Image();
+  let vt;
+  function clear(){
+   if(signal.aborted)return;
+   controller.abort();
+   clearTimeout(deadline);
+   ghost.remove();
+   box.removeAttribute('data-sa-shot');
+   box.removeAttribute('data-sa-waiting');
+   delete root.dataset.saTravel;
+   release=null;
+  }
+  release=()=>{vt?.skipTransition();clear()};
+  const deadline=setTimeout(release,160);
+  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
+   window.addEventListener(name,release,{signal,passive:true,capture:true});
+  }
+  // Mobile Chromium also fires resize while committing its initial viewport.
+  const width=innerWidth,height=innerHeight;
+  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
+  window.addEventListener('resize',resized,{signal,passive:true});
+  reduced.addEventListener('change',release,{signal});
+  ghost.className='sa-photo-source';
+  ghost.setAttribute('aria-hidden','true');
+  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
+  copy.alt='';
+  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
+   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
+  copy.style.scale=String(frame.zoom);
+  copy.src=frame.src;
+  ghost.append(copy);
+  // Avoid late flights and empty snapshots on a slow connection. While decoding
+  // both images the real page keeps its normal loading and focus behaviour.
+  Promise.all([img.decode(),copy.decode()]).then(()=>{
+   if(signal.aborted)return;
+   requestAnimationFrame(()=>{
+    if(signal.aborted)return;
+    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
+    clearTimeout(deadline);
+    root.dataset.saTravel=back?'back':'open';
+    box.setAttribute('data-sa-waiting','');
+    ghost.setAttribute('data-sa-shot','');
+    document.body.append(ghost);
+    try{
+     vt=document.startViewTransition(()=>{
+      if(signal.aborted)return;
+      ghost.remove();
+      box.removeAttribute('data-sa-waiting');
+      box.setAttribute('data-sa-shot','');
+     });
+     vt.ready.catch(clear);
+     vt.finished.then(clear,clear);
+    }catch{clear()}
+   });
+  },clear);
+ }
+ function reveal(){
+  const state=read(),next=state.next;
+  if(!next)return;
+  delete state.next;
+  save(state);
+  const {pair,back,time}=next;
+  const entry=navigation.currentEntry;
+  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
+     navigation.activation?.navigationType==='reload'||!entry?.key)return;
+  const origin=navigation.activation?.from?.key;
+  if(origin&&origin!==(back?pair.detail:pair.list))return;
+  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
+  if(!back){
+   pair.detail=entry.key;
+   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
+   save(state);
+  }
+  fly(next,back?restore(pair):detail());
+ }
+ const arrive=()=>{try{reveal()}catch{release?.()}};
+ window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
+ window.addEventListener('pagehide',()=>{picked=null;release?.()});
+ window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
+ document.addEventListener('DOMContentLoaded',arrive,{once:true});
+})();
+
+</script><script>
+/* Allow an offline copy to lose a high-resolution asset without losing the picture. */
+document.addEventListener('error',function(e){
+ const img=e.target;
+ if(img instanceof HTMLImageElement && img.hasAttribute('data-hd') && img.hasAttribute('srcset') && !img.naturalWidth){
+  img.removeAttribute('srcset');
+ }
+},true);
+</script>
+</head><body class="inner inner-catalog" id="start">
+<a class="skip" href="#main">К содержанию</a>
+<header class="site-header">
+<div class="site-mast">
+<div class="mast-info">
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
+<a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
+<div class="mast-phones">
+<a href="tel:+74957784559">+7 (495) 778-45-59</a>
+<a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<span>(мы в мессенджерах)</span>
+</div>
+<div class="mast-mail">Напишите нам:<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+</div>
+<button aria-haspopup="dialog" class="order-call" data-open="callback" type="button">Заказать звонок</button>
+<div class="mast-menu">
+<button aria-haspopup="dialog" aria-label="Открыть меню" class="browse" data-open="menu" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"></path></svg>Меню</button>
+<nav aria-label="Основное меню" class="site-nav">
+<div class="nav-unit nav-catalog selected"><a href="/shopsart-preview/catalog/">Каталог</a></div>
+<div class="nav-unit nav-group nav-planning">
+<button aria-controls="links-planning" aria-expanded="false" class="nav-toggle" type="button">Проектирование магазинов<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-planning"><a href="/shopsart-preview/dizajn-proekty-2/">Разработка дизайн-проекта</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Разработка дизайна интерьера</a></div>
+</div>
+<div class="nav-unit nav-design"><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a></div>
+<div class="nav-unit nav-projects"><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a></div>
+<div class="nav-unit nav-home"><a href="/shopsart-preview/homesart/">Мебель для дома</a></div>
+<div class="nav-unit nav-offer"><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция!</a></div>
+<div class="nav-unit nav-group nav-company">
+<button aria-controls="links-company" aria-expanded="false" class="nav-toggle" type="button">О компании<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-company"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div>
+</div>
+<div class="nav-unit nav-contacts"><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+</nav>
+<button aria-haspopup="dialog" aria-label="Поиск по сайту" class="site-search" data-open="find" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"></path></svg></button>
+</div>
+</div>
+</header>
+<main id="main"><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none">
+ <defs>
+  <filter id="sa-print-edges" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
+   <feConvolveMatrix order="3" kernelMatrix="0 -0.10 0 -0.10 1.40 -0.10 0 -0.10 0" divisor="1" edgeMode="duplicate" preserveAlpha="true"/>
+  </filter>
+ </defs>
+</svg>
+<section class="split-shell"><div class="wrap split-intro">
+ <div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a> <b>/</b> <a href="/shopsart-preview/catalog/">Каталог</a></div><h1>Реклама и навигация</h1><p>На этой странице Вы можете ознакомиться с фотографиями рекламного оформления магазинов открытых в Москве и других городах России.</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="#selection">Смотреть варианты <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div>
+ <span class="sketch opening" style="--mobile-frame:1.415330"><img fetchpriority="high" src="/shopsart-preview/media/cat/7bdd34e035d33fd3.jpg" alt="Рекламное оформление магазина Фото 01" data-photo-view="print"></span></div></section><div id="selection" class="wrap collection catalog-groups"><div class="catalog-tools"><div class="project-search"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"/></svg><input type="search" id="list-query" placeholder="Поиск по разделу" aria-label="Поиск по разделу"></div></div>
+      <section class="catalog-band" aria-labelledby="catalog-heading-1" data-section="Оформление магазинов">
+          <div class="sec-head"><h2 id="catalog-heading-1">Примеры оформления</h2></div>
+          <div class="samples products"><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/7bdd34e035d33fd3.jpg" alt="Рекламное оформление магазина Фото 01" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 01</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/e96a35e4a9933119.jpg" alt="Рекламное оформление магазина Фото 02" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 02</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/b8c558d290056aa4.jpg" alt="Рекламное оформление магазина Фото 03" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 03</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/88e8f8bc470eee6b.jpg" alt="Рекламное оформление магазина Фото 04" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 04</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/2322913d006341cb.jpg" alt="Рекламное оформление магазина Фото 05" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 05</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/57e784f268f09c06.jpg" alt="Рекламное оформление магазина Фото 06" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 06</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/1edfdcc01020baeb.jpg" alt="Рекламное оформление магазина Фото 07" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 07</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/334a416250af2f11.jpg" alt="Рекламное оформление магазина Фото 08" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 08</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/c23e02cd72e165ed.jpg" alt="Рекламное оформление магазина Фото 09" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 09</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/d72a2780e17310da.jpg" alt="Рекламное оформление магазина Фото 10" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 10</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/0c9581a6ca3e30f9.jpg" alt="Рекламное оформление магазина Фото 11" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 11</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/cf7a7d02e5254b15.jpg" alt="Рекламное оформление магазина Фото 12" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 12</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/cbc931cf9627e58c.jpg" alt="Рекламное оформление магазина Фото 13" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 13</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/29cbcf683c83279a.jpg" alt="Рекламное оформление магазина Фото 14" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 14</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/178b419c49013767.jpg" alt="Рекламное оформление магазина Фото 15" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 15</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/6cca2942d3119326.jpg" alt="Рекламное оформление магазина Фото 16" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 16</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/b75037cbf968618c.jpg" alt="Рекламное оформление магазина Фото 17" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 17</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/3dbc92970685e4f3.jpg" alt="Рекламное оформление магазина Фото 18" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 18</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/6d44c4b47488b2f3.jpg" alt="Рекламное оформление магазина Фото 19" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 19</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/c14e9fca4a078bba.jpg" alt="Рекламное оформление магазина Фото 20" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 20</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/e4ef62b17fe3284c.jpg" alt="Рекламное оформление магазина Фото 21" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 21</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/c5ee9bd68dddf653.jpg" alt="Рекламное оформление магазина Фото 22" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 22</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/b0a30d24973e9059.jpg" alt="Рекламное оформление магазина Фото 23" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 23</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/77024272f08da51c.jpg" alt="Рекламное оформление магазина Фото 24" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 24</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/41d4846629af9bcc.jpg" alt="Рекламное оформление магазина Фото 25" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 25</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/f559e62139586662.jpg" alt="Рекламное оформление магазина Фото 26" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 26</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/97336572b04be73f.jpg" alt="Рекламное оформление магазина Фото 27" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 27</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/519af92118fe6a57.jpg" alt="Рекламное оформление магазина Фото 28" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 28</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/b451eea94437664e.jpg" alt="Рекламное оформление магазина Фото 29" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 29</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/411596f7e01d9100.jpg" alt="Рекламное оформление магазина Фото 30" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 30</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/31ff300d498f1ad9.jpg" alt="Рекламное оформление магазина Фото 31" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 31</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/900c32dd1d36dc3a.jpg" alt="Рекламное оформление магазина Фото 32" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 32</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/e10bbd9a15f68f29.jpg" alt="Рекламное оформление магазина Фото 33" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 33</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/75df6ddf6188376f.jpg" alt="Рекламное оформление магазина Фото 34" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 34</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/be1d73f22f3531ce.jpg" alt="Рекламное оформление магазина Фото 35" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 35</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/e0ae3e23b0c5d745.jpg" alt="Рекламное оформление магазина Фото 36" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 36</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/50f548d7df8cbc32.jpg" alt="Рекламное оформление магазина Фото 37" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 37</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/0d344fbb54171a30.jpg" alt="Рекламное оформление магазина Фото 38" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 38</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/4fe06c78671180bb.jpg" alt="Рекламное оформление магазина Фото 39" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 39</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/7609097bad1b55fa.jpg" alt="Рекламное оформление магазина Фото 40" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 40</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/68b92ef246a54145.jpg" alt="Рекламное оформление магазина Фото 41" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 41</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/379860f39afbec0a.jpg" alt="Рекламное оформление магазина Фото 42" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 42</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/d9a76e277e287d1e.jpg" alt="Рекламное оформление магазина Фото 43" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 43</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/461365d17989450e.jpg" alt="Рекламное оформление магазина Фото 44" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 44</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/5ebc91f971b4ab0f.jpg" alt="Рекламное оформление магазина Фото 45" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 45</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/1995859b002588e2.jpg" alt="Рекламное оформление магазина Фото 46" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 46</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/b719d63f705f0582.jpg" alt="Рекламное оформление магазина Фото 47" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 47</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/f5daf4a9fb559850.jpg" alt="Рекламное оформление магазина Фото 48" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 48</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/7ec2533d31c9b48a.jpg" alt="Рекламное оформление магазина Фото 49" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 49</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/cbae625773a01885.jpg" alt="Рекламное оформление магазина Фото 50" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 50</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/99c5253c9cc3b747.jpg" alt="Рекламное оформление магазина Фото 51" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 51</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/df3aae964f8c334e.jpg" alt="Рекламное оформление магазина Фото 52" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 52</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/5692c32388933617.jpg" alt="Рекламное оформление магазина Фото 53" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 53</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/8075c589dee56821.jpg" alt="Рекламное оформление магазина Фото 54" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 54</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/09feb7bfe299ec31.jpg" alt="Рекламное оформление магазина Фото 55" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 55</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/3f919955f6744a22.jpg" alt="Рекламное оформление магазина Фото 56" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 56</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/3d79c117bd0cb4c3.jpg" alt="Рекламное оформление магазина Фото 57" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 57</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/ef4149472766b6ec.jpg" alt="Рекламное оформление магазина Фото 58" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 58</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/e140808e91134d68.jpg" alt="Рекламное оформление магазина Фото 59" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 59</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/a14721070e584653.jpg" alt="Рекламное оформление магазина Фото 60" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 60</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/2ede5af944ff134e.jpg" alt="Рекламное оформление магазина Фото 61" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 61</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/d47399fee70aa377.jpg" alt="Рекламное оформление магазина Фото 62" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 62</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/e937403fdef7a507.jpg" alt="Рекламное оформление магазина Фото 63" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 63</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/e5200b025f92ea98.jpg" alt="Рекламное оформление магазина Фото 64" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 64</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/f66f019eee54e427.jpg" alt="Рекламное оформление магазина Фото 65" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 65</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="Оформление магазинов">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/f1838b05dac75160.jpg" alt="Рекламное оформление магазина Фото 66" data-photo-view="print"></span><span class="sample-caption"><strong>Оформление магазина № 66</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article></div></section><div hidden class="no-projects"><p>По вашему запросу ничего не найдено.</p><button class="under" data-reset>Сбросить фильтры</button></div></div><div class="wrap next-links"><a class="txt" href="/shopsart-preview/catalog/">Каталог <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="txt" href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Расстановка оборудования в 3D — бесплатно <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="txt" href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с фотографиями рекламного оформления магазинов открытых в Москве и других городах России.</p><p>Создавая магазины, наша компания “Искусство интерьеров” занимается не только производством торгового оборудования, но и предлагает наполнение магазинов “под ключ”, в том числе наружной и внутренней рекламой, а также навигацией в магазинах.</p><p>На производстве мы можем изготовить рекламу на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также в любом цвете и дизайне следуя вашим пожеланиям.</p><p>Наружная реклама пока остается довольно популярной у рекламодателей, несмотря на ее сравнительно высокие цены. Возможно, она менее эффективна, чем интернет реклама, приобретающая все больше своих сторонников в последние годы, но бесспорно приносит «дивиденды» и вряд ли в ближайшем будущем уступит свои лидирующие позиции. Вся наружная реклама сегодня регламентирована положениями Федерального Закона “О рекламе” от 13.03.2006 N 38-ФЗ.</p><p>Основные конструкции наружной рекламы – лайтбоксы (рекламные световые короба), объемные буквы (световые и не световые), крышные установки, панель-кронштейны, козырьки и маркизы, стелы и пилоны (отдельно стоящие рекламные конструкции), брэндмауеры (настенные панно), рекламные вывески, перетяжки, штендеры, неоновые световые конструкции. Сравнительно недавно в нашей стране появилась и стала довольно спрашиваемой из-за невысокой цены и большой географии охвата наружная реклама на транспорте (автомобили, общественный и грузовой транспорт, железнодорожный транспорт).</p><h3>Объемные буквы</h3><p>Могут быть световыми и не световыми. Не световые объемные буквы изготавливают из металла (анодированного алюминия, окрашенной стали). Для световых букв каркас выполняется из металлического профиля (чаще всего оцинкованной стали), на который крепится светопропускающий материал (сотовый поликарбонат, баннерная ткань, пластик). Изнутри буквы подсвечиваются светодиодными, люминесцентными или неоновыми лампами.</p><h3>Лайтбоксы, крышные установки, панель-кронштейны</h3><p>По сути, крышные установки и панель-кронштейны это частные случаи светового короба (лайтбокса), отличающиеся местом установки. Так панель-кронштейны крепятся к стене здания, мачте освещения, собственной опоре с помощью боковых кронштейнов. Все лайтбоксы имеют боковые панели из алюминия, композитных панелей, пластика и лицевую сторону из акрилового стекла, поликарбоната, композитного материала, на которую методом аппликации или накатки нанесена пленка с отпечатанным на ней при помощи полноцветного широкоформатного принтера изображением. Во внутренней части лайтбокса располагается подсветка из светодиодных, люминесцентных или неоновых ламп.</p><h3>Брэндмауеры, перетяжки и вывески</h3><p>Брэндмауеры имеют большие размеры и их крепят на стенах зданий. Изготавливают из баннерной ткани, на которую нанесено изображение и подсвечиваются снаружи металлогалогеновыми прожекторами. Перетяжки и вывески аналогично брэндмауерам выполняют из баннерной ткани с изображением и размещают: перетяжки – на тросах через дороги, вывески – на стенах зданий.</p><h3>Штендеры</h3><p>Это наиболее распространенный сегодня мобильный рекламоноситель. Штендеры могут быть одно- и двухсторонними, иметь различную геометрическую форму. Обычно это каркас из профиля оцинкованной (реже алюминиевой) стали с информационным полем из пластика, стали, алюминия или поликарбоната. На жесткую основу информационного поля накатана самоклеящаяся пленка с изображением, полученным при печати на сольвентных широкоформатных принтерах или аппликацией после вырезки на режущем плоттере.</p><h3>Реклама на транспорте</h3><p>Наклейки на транспорте сегодня стали очень популярны из-за большой географии охвата потенциальных покупателей. Эффективность такой рекламы в сравнению с другими типами рекламоносителей чрезвычайно высока, причем цена рекламы на транспорте сравнима с самыми дешевыми видами наружной рекламы. Так наклейка на автомобиле или общественном транспорте, рекламирующая недвижимость в Испании, на поверку приносит гораздо больше желающих купить недвижимость в Испании, чем любой брэндмауер, размещенный на стене высотного здания. Связано это в большей степени с психологией наших жителей, несколько агрессивно относящихся к традиционным типам наружной рекламы.</p><p>И с тем, что за световой день в 12-16 часов проезжающий транспорт поневоле рассматривает огромное количество пешеходов и автомобилистов. Изготавливаются наклейки из самоклеящейся пленки, на которую при помощи широкоформатного принтера нанесено изображение.</p><h3>Изготовление и монтаж рекламы в витринах</h3><p>Рекламу в витринах сегодня можно рассматривать как самый перспективный для нашей страны и в то же время самый неорганизованный вид существующей рекламы. В большей степени это связано с тем, что во многих случаях огромное рекламное поле витрин заполняется сумбурно и с явным предпочтением извлечения дополнительных средств от продажи рекламных мест в витрине. Помимо того, что сама реклама в витрине на 20-25% дешевле наружной рекламы, она не включена в перечень запретов для наружной рекламы, установленных Федеральным Законом «О рекламе».</p><p>Крупные компании, чья продукция запрещена к рекламированию на улице, заключают договора с ритейлерами на аренду рекламного места в витрине и выставляют там рекламу своих товаров. И даже компании с «разрешенным» к наружной рекламе товаром, стремясь увеличить приток посетителей в свои торговые точки, поступают аналогичным образом, размещая свою рекламу в витринах абсолютно не схожих по тематике заведений. Поэтому в витрине салона, где продается итальянская мебель, сегодня можно встретить муляж бутылки спиртного. А сама итальянская мебель в виде макета мирно соседствует с «лекарственным» постером в витрине аптеки.</p><p>Основными методами изготовления рекламы в витрине остаются широкоформатная печать с подсветкой, или аппликация цветными пленками на стекле витрины. Это наиболее дешевая реклама, позволяющая время от времени обновлять экспозиции, снимая самоклеящиеся пленки со стекла. Но наряду с этим в витринах сегодня используют тонкие световые короба ограниченных размеров, информационные стенды, рекламные надписи смывающимися светоотражающими красками и т.д. Достаточно популярна художественная роспись витрин, в которой оформительско-интерьерные решения искусно сочетаются с рекламной информацией. Технология изготовления этих рекламоносителей традиционна для средств наружной и интерьерной рекламы.</p><p>Но в случае рекламы в витрине больше внимания уделяется подсветке, которая может быть, как статической, так и динамической, эффективно акцентирующей внимание прохожих.</p><p>Чисто «витринными» средствами рекламы можно считать муляжи и макеты продукции, продаваемой в магазине, одетые манекены и т.п. А так же только начинающие мигрировать в нашу страну из западных государств «живые» витрины, где группы актеров периодически разыгрывают рекламные сцены. Наиболее перспективным и дорогим рекламоносителем сегодня считают эксклюзивные зеркальные панели POLI N, которые могут динамично изменять изображение или бегущую строку в зависимости от заданных программе параметров.</p><p>Все витрины, вне зависимости от их размера по оформлению сегодня делят на открытые, закрытые и частично закрытые. В закрытых витринах за стеклом на различном расстоянии устанавливают стенд с постерами или другими материалами, прикрывая от взгляда прохожих само помещение. В частично закрытых витринах на стекло клеятся рекламные постеры или же располагаются другие рекламоносители, оставляя часть помещения открытой.</p><p>И хотя по мнению отечественных статистиков, открытые витрины, дающие больше света в помещение, увеличивают число продаж на 15% в сравнении с закрытыми витринами, владельцы наших магазинов продолжают максимально использовать пространство витрин в рекламных целях, извлекая небольшую прибыль и забывая об утраченных возможностях.</p><h3>Изготовление и монтаж внутренней рекламы</h3><p>Внутренняя (интерьерная) реклама – сравнительно новое направление в нашей стране. Безликие помещения магазинов, учреждений, развлекательных центров и т.п. с конца прошлого века понемногу начали искусно оформлять декоративными элементами и, безусловно, реклама не могла не найти здесь своего места. Многие рекламные конструкции из наружной рекламы плавно перетекли в интерьерный дизайн помещений.</p><p>Используемых материалов стало больше, поскольку рекламоносители в помещениях не подвержены разрушающему воздействию климатических условий. Но требования к качеству изготовления существенно возросли, ведь в помещении расстояние до рекламной вывески или информационного стенда минимально.</p><p>Сама информация (графическая или текстовая) в подавляющем большинстве случаев выполняется нанесением на самоклеящиеся пленки изображения методом полноцветной печати или аппликации вырезанных на режущих плоттерах элементов и накатывается на жесткую основу рекламоносителя. Исключение составляют объемные буквы и таблички с нанесением информации способом лазерной гравировки или химического травления.</p><p>Обычные рекламные штендеры «раскладушки» или «на стойке» так же используются в интерьерной рекламе, как и в наружной рекламе, но в помещении для жесткого информационного поля стало возможным использовать менее дорогой пенокартон или пластик.</p><p>Световые короба в интерьерной рекламе ограничены размерами помещений, потому на смену большим конструкциям пришли тонкие и сверхтонкие световые панели с толщиной порядка 50 мм, выполненные из алюминиевого профиля с лицевой поверхностью из специального рассеивающего пластика.</p><p>Уличные огромные стелы в помещениях заменили изящные интерьерные пилоны, изготовленные из оргстекла, пластика, алюминия методом склейки (термогибки, вакуумной формовки и т.д.). Часто пилонами скрывают напольные вентиляционные установки, добиваясь большего дизайнерского эффекта. Пилоны могут быть, как световыми, так и не световыми (в этом случае вентиляционные установки скрывают снизу пилона). Световые пилоны подсвечивают галогенными, люминесцентными или неоновыми лампами.</p><p>Широко используют в интерьерной рекламе световые буквы (логотипы на стене). Их изготавливают из ПВХ, оргстекла, нержавеющей стали, анодированного алюминия. Для подсветки используют неоновые лампы или светодиоды.</p><p>Неоновые лампы в интерьерной рекламе заменяют перспективным неоновым проводом (технология «холодного неона»), который можно изгибать под любым углом, создавая выразительные рекламные композиции.</p><p>Помимо пришедших «с улицы» рекламных конструкций во внутренней рекламе используется большое количество POS-материалов (Points of sales – точки конечного приобретения). Это диспенсеры (подставки/контейнера с логотипом на лицевой части), дисплеи (настольные, напольные, навесные для акцентирования внимания на конкретной продукции), холдеры (для размещения полиграфической продукции с нанесением информации лазерной резкой, термогибкой, шелкографией), торговые стойки, акрилайты (тонкие световые таблички из акрила с подсветкой и гравировкой изображения), стрип-ленты (держатели товара из синтетической бумаги или декоративного пластика) и т.д. и т.п.</p><p>Это далеко не полный перечень POS-материалов, понемногу мигрирующих в нашу страну из более развитых в отношении рекламы западных стран. Причем наш производитель рекламы в последние годы начал изготовление собственных оригинальных рекламных материалов, работая непосредственно под требования заказчика.</p><p>Разработка и изготовление индивидуальной внутренней рекламы, правильное оформление навигации в магазине, использование современных технологий и материалов привлечет внимание покупателя, сформирует единый образ магазина.</p><h3>Внимание! Новое в оформлении световых коробов!</h3><p>Мы предлагаем световые короба с подсветкой светодиодами. Световые короба выполняются из клеёного оргстекла не имеющего металлического каркаса, а светодиодная подсветка позволяет добиться равномерного свечения. Благодаря использованию светопроникающего пластика Ваш световой короб будет светиться не только по фронту, но и по бокам.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/dizajn-proekty-2/">На страницу дизайн-проектов всех магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">На страницу фоторафий торгового оборудования в открытых магазинах <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/osveshhenie-dlya-magazinov/">На страницу освещения для магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/detskie-magaziny-2/">Торговое оборудование для детских магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/yuvelirnyj-magaziny/">Торговое оборудование для ювелирных магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">Торговое оборудование для магазинов одежды <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-detskix-magazinov/">Дизайн-проекты детских магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-yuvelirnyx-magazinov/">Дизайн-проекты ювелирных магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-magazinov-odezhdy/">Дизайн-проекты магазинов одежды <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-detskix-magazinov/">Дизайн интерьера детских магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-yuvelirnyx-magazinov/">Дизайн интерьера ювелирных магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-odezhdy/">Дизайн интерьера магазинов одежды <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-detskix-magazinax/">Фотографии торгового оборудования в открытых детских магазинах <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-yuvelirnyx-magazinax/">Фотографии торгового оборудования в открытых ювелирных магазинах <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-odezhdy/">Фотографии торгового оборудования в открытых магазинах одежды <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/osveshhenie-dlya-magazinov-trekovye-svetodiodnye-svetilniki/">Трековые светодиодные светильники для магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/osveshhenie-dlya-magazinov-vstraivaemye-svetodiodnye-svetilniki/">Встраиваемые светодиодные светильники для магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/osveshhenie-dlya-magazinov-podvesnye-svetodiodnye-svetilniki/">Подвесные светодиодные светильники для магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<footer id="contacts"><div class="wrap">
+<div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
+<div class="bottom">
+<div><a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a><a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+<div><span>Московская область, пос. Нагорное,<br/>ул. Полковника Романова, 11</span><span>Пн–пт, 10:00–18:00</span><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Как добраться <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></div>
+<div><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/garantijnoe-obsluzhivanie/">Гарантия</a><a href="/shopsart-preview/homesart/">Мебель для дома <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/predlozhenie-sotrudnichestva/">Сотрудничество</a><a href="/shopsart-preview/otkrytie-roznichnoj-seti-magazinov/">Открытие розничной сети</a></div></div>
+<div class="end"><span>Искусство интерьеров · Концепция главной страницы</span><a href="#start">Наверх ↑</a></div></div>
+</footer>
+<dialog aria-labelledby="search-title" id="find"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="search-title">Поиск по сайту</h2><label for="q">Магазин, оборудование или коллекция</label><input aria-controls="results" autocomplete="off" autofocus="" enterkeyhint="search" id="q" maxlength="120" placeholder="Например, стеллажи для обуви" type="search"/><p aria-atomic="true" aria-live="polite" id="count"></p><div id="results"></div><button class="txt" hidden="" id="more">Показать ещё <svg aria-hidden="true" class="i i-down" focusable="false" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></button></dialog>
+<dialog aria-labelledby="all-title" id="catalog-all"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2 id="all-title">Все направления</h2><div class="all directory-list"><section><h3>Оборудование для магазинов</h3><a class="small-link" href="/shopsart-preview/detskie-magaziny-2/">Для детских магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">Для магазинов одежды<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-obuvi/">Для магазинов обуви<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/yuvelirnyj-magaziny/">Для ювелирных магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-sumok/">Для магазинов сумок<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/magaziny-podarki-to/">Для магазинов подарков<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki/">Для магазинов косметики<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-bizhuterii/">Для магазинов бижутерии<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-oruzhiya-i-rybalki/">Для магазинов оружия и рыбалки<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-v-magaziny-posudy/">Для магазинов посуды и постельного белья<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-cvetov/">Для магазинов цветов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-knizhnyx-magazinov-kollekcii-knigolyub/">Для магазинов книг<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-vina-kollekcii-bordo/">Для магазинов вина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovye-stellazhi/">Стеллажи торговые металлические<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kassovye-stoly-resepshn-dlya-magazinov-i-ofisov/">Кассовые столы и стойки ресепшн<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/steklyannye-vitriny/">Стеклянные витрины для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Мебель для бизнеса</h3><a class="small-link" href="/shopsart-preview/mebel-dlya-kafe-barov-restoranov-kollekcii-loft/">Для кафе, баров, ресторанов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-salonov-krasoty-parikmaxerskix-barbershopov/">Для салонов красоты, барбершопов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-avtosalonov-avtotovarov-avtozapchastej/">Для автосалонов, автотоваров<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-ofisov/">Мебель для офисов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/resepshny-dlya-ofisa/">Ресепшн для офиса<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-garderobnyx/">Мебель для гардеробных<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-muzeev/">Мебель для музеев<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Торговые системы</h3><a class="small-link" href="/shopsart-preview/vertikalnye-perforirovannye-sistemy/">Вертикальные перфорированные торговые системы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/zerkala-dlya-magazinov/">Зеркала для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/pufiki-banketki-divany-dlya-magazinov/">Пуфики, банкетки, диваны для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Свет и оформление</h3><a class="small-link" href="/shopsart-preview/osveshhenie-dlya-magazinov/">Освещение для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kartiny-dlya-interera/">Картины для интерьера<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" aria-current="page" href="/shopsart-preview/reklamnoe-oformlenie-magazinov/">Рекламное оформление магазина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/manekeny-torsy/">Торговые манекены, торсы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Материалы для мебели</h3><a class="small-link" href="/shopsart-preview/cvetovaya-gamma-panelej-ldsp-dlya-proizvodstva-torgovogo-oborudovaniya/">Цветовая гамма панелей ЛДСП<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/vysokoglyancevye-paneli-mdf-dlya-proizvodstva-torgovogo-oborudovaniya/">Высокоглянцевые панели МДФ<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/elementy-iz-naturalnogo-dereva-dlya-proizvodstva-torgovogo-oborudovaniya/">Элементы из массива дерева<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/metallizirovannyj-plastik-dlya-otdelki-torgovogo-oborudovaniya/">Металлизированный пластик<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section></div></dialog>
+<dialog aria-label="Меню" id="menu"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2>Меню</h2><button aria-label="Поиск по сайту" class="find-link" data-open="find"><svg aria-hidden="true" class="i i-search" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 1 1 17 0"></path></svg>Поиск по сайту</button><div class="menulinks"><a href="/shopsart-preview/">Главная</a><a href="/shopsart-preview/catalog/">Каталог</a><a href="/shopsart-preview/dizajn-proekty-2/">Проектирование магазинов</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн интерьера</a><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a><a href="/shopsart-preview/homesart/">Мебель для дома</a><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция! Бесплатная расстановка в 3D</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+<details class="other-links"><summary>Услуги и компания <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M5 9l7 7 7-7"></path></svg></summary><div class="menulinks"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div></details>
+<div class="menucontacts"><span>ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</span>
+<a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></dialog>
+<template id="result-icon"><svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></template><dialog aria-labelledby="callback-title" id="callback">
+<button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="callback-title">Заказать звонок</h2>
+<form id="callback-form">
+<label for="callback-name">Ваше имя</label>
+<input autocomplete="name" autofocus="" id="callback-name" maxlength="80" required="" type="text"/>
+<label for="callback-phone">Ваш телефон</label>
+<input autocomplete="tel" id="callback-phone" maxlength="32" placeholder="+7 (___) ___-__-__" required="" type="tel"/>
+<label class="callback-consent"><input required="" type="checkbox"/>
+<span>Соглашаюсь на обработку персональных данных в соответствии с <a href="/shopsart-preview/politika-konfidencialnosti/">политикой конфиденциальности</a>.</span>
+</label>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Отправьте его в почтовой программе, чтобы заказать звонок.</p>
+</form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a>
+</dialog>
+<dialog aria-labelledby="qt" id="quote"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<div class="eyebrow"><i></i>Искусство интерьеров</div><h2 id="qt">Расчёт проекта</h2>
+<p id="quote-note">Опишите задачу. Если есть план с размерами, приложите его к письму в почтовой программе.</p>
+<form id="request"><label for="kind">Что нужно рассчитать</label><select id="kind"><option>Оборудование для магазина</option><option>Бесплатная 3D-расстановка</option><option>Дизайн-проект</option><option>Отдельная мебель</option><option>Мебель для дома</option></select>
+<label for="brief">Расскажите о задаче</label><textarea id="brief" maxlength="850" placeholder="Город, размеры помещения и ваши пожелания" rows="3"></textarea>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Проверьте текст и отправьте его из почтовой программы.</p></form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a></dialog>
+<template id="font-license">Copyright 2021 The Onest Project Authors (https://github.com/simpals/onest)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+</template>
+<template id="search-source"><script id="data" src="/shopsart-preview/shared/search.js"></script></template><script src="/shopsart-preview/shared/sections.js"></script>
+</body></html>

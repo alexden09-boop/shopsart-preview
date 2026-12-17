@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+
+<html lang="ru"><head>
+<link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/183e1517573419a7.woff2" rel="preload" type="font/woff2"/><link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/cac2255f51dd84da.woff2" rel="preload" type="font/woff2"/><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="no-referrer" name="referrer"/><meta content="noindex,nofollow,noarchive" name="robots"/>
+<title>О компании — Искусство интерьеров</title>
+<link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
+
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
+(()=>{
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const key='shopsart.section';
+ let next=null,timer=0,guard=0,fromDialog=null;
+ const stop=()=>{
+  clearTimeout(timer);clearTimeout(guard);
+  next=null;
+  if(fromDialog?.open)fromDialog.close();
+  fromDialog=null;
+  root.classList.remove('section-leaving','section-entering','section-full');
+ };
+ // Включаем вход до первого кадра только для ссылки из этой же вкладки.
+ try{
+  const memo=JSON.parse(sessionStorage.getItem(key));
+  sessionStorage.removeItem(key);
+  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
+  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
+     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
+   root.classList.toggle('section-full',!!memo.full);
+   root.classList.add('section-entering');
+   guard=setTimeout(stop,950);
+  }
+ }catch{}
+ document.addEventListener('animationend',e=>{
+  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
+ });
+ function go(){
+  if(!next)return;
+  const url=next;
+  next=null;
+  try{
+   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
+    time:Date.now(),full:root.classList.contains('section-full')}));
+  }catch{}
+  // При отмене перехода в самом браузере страница должна остаться доступной.
+  guard=setTimeout(stop,800);
+  location.assign(url.href);
+ }
+ function choose(e){
+  const a=e.target.closest?.('a[href]');
+  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
+     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
+     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
+     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
+  stop();
+  next=new URL(a.href);
+  e.preventDefault();
+  fromDialog=a.closest('dialog[open]');
+  if(fromDialog)e.stopPropagation();
+  const bar=document.querySelector('.site-header');
+  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
+  root.classList.add('section-leaving');
+  timer=setTimeout(go,128);
+ }
+ // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
+ document.addEventListener('click',e=>{
+  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
+ },true);
+ window.addEventListener('click',choose);
+ window.addEventListener('pagehide',stop);
+ window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
+ window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
+ window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
+ reduced.addEventListener?.('change',()=>{if(next)go();stop()});
+})();
+
+// The browser still navigates immediately. On arrival the native compositor
+// animates just the two photo frames, never a frozen copy of the full document.
+(()=>{
+ if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
+    !CSS.supports('view-transition-name: sa-selected-shot'))return;
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const selector='a.piece:is([data-project],[data-photo-link])';
+ const key='shopsart.photo.v1';
+ let picked=null,release=null;
+ function matches(a){
+  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
+    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
+ }
+ // If storage is unavailable, the existing project link fallback remains active.
+ try{sessionStorage.getItem(key)}catch{return}
+ window.shopsartNativePhoto={matches};
+ window.addEventListener('click',e=>{
+  const a=e.target.closest?.(selector);
+  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
+   !e.altKey&&!reduced.matches?a:null;
+ });
+ const cards=()=>Array.from(document.querySelectorAll(selector));
+ const detail=()=>document.querySelector('main .detail-main');
+ const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
+ function read(){
+  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
+  return Array.isArray(state.pairs)?state:{pairs:[]};
+ }
+ function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
+ function capture(box){
+  const img=box?.querySelector('img');
+  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
+  const r=box.getBoundingClientRect();
+  if(!visible(r))return;
+  const rect=img.getBoundingClientRect();
+  const css=getComputedStyle(img);
+  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
+   position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
+   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
+ }
+ function swap(event){
+  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
+  if(!to||!from?.key||reduced.matches)return;
+  const state=read();
+  let pair,back=false,box;
+  if(a.navigationType==='traverse'){
+   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
+   // and the same project visited from two different cards in a single tab.
+   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
+   if(!pair)return;
+   back=to.key===pair.list;
+   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
+  }else if(picked&&picked.href===to.url&&matches(picked)){
+   const index=cards().indexOf(picked);
+   if(index<0)return;
+   pair={list:from.key,index,url:to.url,src:location.href,
+         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
+         query:document.querySelector('#list-query')?.value||''};
+   box=picked.querySelector('.sketch');
+  }else return;
+  if(to.url&&to.url!==(back?pair.src:pair.url))return;
+  const frame=capture(box);
+  if(!frame)return;
+  state.next={pair,back,time:Date.now(),frame};
+  save(state);
+ }
+ function restore(pair){
+  const input=document.querySelector('#list-query');
+  const buttons=Array.from(document.querySelectorAll('.filters button'));
+  if(pair.query&&input)input.value=pair.query;
+  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
+  if(pair.query||pair.filter)window.applyList?.();
+  const link=cards()[pair.index];
+  if(link?.href===pair.url)return link.querySelector('.sketch');
+ }
+ function fly({frame,back},box){
+  const img=box?.querySelector('img');
+  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
+     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
+  const controller=new AbortController(),signal=controller.signal;
+  const ghost=document.createElement('span'),copy=new Image();
+  let vt;
+  function clear(){
+   if(signal.aborted)return;
+   controller.abort();
+   clearTimeout(deadline);
+   ghost.remove();
+   box.removeAttribute('data-sa-shot');
+   box.removeAttribute('data-sa-waiting');
+   delete root.dataset.saTravel;
+   release=null;
+  }
+  release=()=>{vt?.skipTransition();clear()};
+  const deadline=setTimeout(release,160);
+  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
+   window.addEventListener(name,release,{signal,passive:true,capture:true});
+  }
+  // Mobile Chromium also fires resize while committing its initial viewport.
+  const width=innerWidth,height=innerHeight;
+  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
+  window.addEventListener('resize',resized,{signal,passive:true});
+  reduced.addEventListener('change',release,{signal});
+  ghost.className='sa-photo-source';
+  ghost.setAttribute('aria-hidden','true');
+  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
+  copy.alt='';
+  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
+   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
+  copy.style.scale=String(frame.zoom);
+  copy.src=frame.src;
+  ghost.append(copy);
+  // Avoid late flights and empty snapshots on a slow connection. While decoding
+  // both images the real page keeps its normal loading and focus behaviour.
+  Promise.all([img.decode(),copy.decode()]).then(()=>{
+   if(signal.aborted)return;
+   requestAnimationFrame(()=>{
+    if(signal.aborted)return;
+    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
+    clearTimeout(deadline);
+    root.dataset.saTravel=back?'back':'open';
+    box.setAttribute('data-sa-waiting','');
+    ghost.setAttribute('data-sa-shot','');
+    document.body.append(ghost);
+    try{
+     vt=document.startViewTransition(()=>{
+      if(signal.aborted)return;
+      ghost.remove();
+      box.removeAttribute('data-sa-waiting');
+      box.setAttribute('data-sa-shot','');
+     });
+     vt.ready.catch(clear);
+     vt.finished.then(clear,clear);
+    }catch{clear()}
+   });
+  },clear);
+ }
+ function reveal(){
+  const state=read(),next=state.next;
+  if(!next)return;
+  delete state.next;
+  save(state);
+  const {pair,back,time}=next;
+  const entry=navigation.currentEntry;
+  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
+     navigation.activation?.navigationType==='reload'||!entry?.key)return;
+  const origin=navigation.activation?.from?.key;
+  if(origin&&origin!==(back?pair.detail:pair.list))return;
+  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
+  if(!back){
+   pair.detail=entry.key;
+   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
+   save(state);
+  }
+  fly(next,back?restore(pair):detail());
+ }
+ const arrive=()=>{try{reveal()}catch{release?.()}};
+ window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
+ window.addEventListener('pagehide',()=>{picked=null;release?.()});
+ window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
+ document.addEventListener('DOMContentLoaded',arrive,{once:true});
+})();
+
+</script><script>
+/* Allow an offline copy to lose a high-resolution asset without losing the picture. */
+document.addEventListener('error',function(e){
+ const img=e.target;
+ if(img instanceof HTMLImageElement && img.hasAttribute('data-hd') && img.hasAttribute('srcset') && !img.naturalWidth){
+  img.removeAttribute('srcset');
+ }
+},true);
+</script>
+</head><body class="inner inner-company" id="start">
+<a class="skip" href="#main">К содержанию</a>
+<header class="site-header">
+<div class="site-mast">
+<div class="mast-info">
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
+<a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
+<div class="mast-phones">
+<a href="tel:+74957784559">+7 (495) 778-45-59</a>
+<a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<span>(мы в мессенджерах)</span>
+</div>
+<div class="mast-mail">Напишите нам:<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+</div>
+<button aria-haspopup="dialog" class="order-call" data-open="callback" type="button">Заказать звонок</button>
+<div class="mast-menu">
+<button aria-haspopup="dialog" aria-label="Открыть меню" class="browse" data-open="menu" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"></path></svg>Меню</button>
+<nav aria-label="Основное меню" class="site-nav">
+<div class="nav-unit nav-catalog"><a href="/shopsart-preview/catalog/">Каталог</a></div>
+<div class="nav-unit nav-group nav-planning">
+<button aria-controls="links-planning" aria-expanded="false" class="nav-toggle" type="button">Проектирование магазинов<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-planning"><a href="/shopsart-preview/dizajn-proekty-2/">Разработка дизайн-проекта</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Разработка дизайна интерьера</a></div>
+</div>
+<div class="nav-unit nav-design"><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a></div>
+<div class="nav-unit nav-projects"><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a></div>
+<div class="nav-unit nav-home"><a href="/shopsart-preview/homesart/">Мебель для дома</a></div>
+<div class="nav-unit nav-offer"><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция!</a></div>
+<div class="nav-unit nav-group nav-company selected">
+<button aria-controls="links-company" aria-expanded="false" class="nav-toggle" type="button">О компании<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-company"><a aria-current="page" href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div>
+</div>
+<div class="nav-unit nav-contacts"><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+</nav>
+<button aria-haspopup="dialog" aria-label="Поиск по сайту" class="site-search" data-open="find" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"></path></svg></button>
+</div>
+</div>
+</header>
+<main id="main"><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none">
+ <defs>
+  <filter id="sa-print-edges" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
+   <feConvolveMatrix order="3" kernelMatrix="0 -0.10 0 -0.10 1.40 -0.10 0 -0.10 0" divisor="1" edgeMode="duplicate" preserveAlpha="true"/>
+  </filter>
+ </defs>
+</svg>
+<section class="split-shell"><div class="wrap split-intro">
+      <div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a></div><h1>О компании</h1><p>Мы предоставляем комплекс услуг, связанных с дизайном магазина, бутика или павильона: от разработки дизайн-проекта до его реализации «под ключ»</p>
+      <div class="actions"><button type="button" class="primary" data-open="quote">Заказать расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="#selection">Подробнее <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><span class="sketch opening" style="--mobile-frame:2.758621"><img fetchpriority="high" src="/shopsart-preview/shared/company/f93e15164386d331c861.jpg" alt="Торговое оборудование компании «Искусство интерьеров»"></span></div></section><section id="selection" class="wrap collection company-info"><div class="reading company-text"><p>СПЕЦИАЛИСТЫ НАШЕЙ КОМПАНИИ РАБОТАЮТ НА РЫНКЕ МАГАЗИНОСТРОЕНИЯ С 1998 ГОДА</p><p>Компания «Искусство интерьеров» – эксперт в области оформления магазинов</p><h3>Наша компания предлагает различное торговое оборудование для магазинов: прилавки, стеклянные витрины, стеллажи, островные конструкции, торговые стойки</h3><p>За многие годы работы, нашими заказчиками были и являются сетевые магазины, элитные бутики, ведущие дизайнеры России, Италии и Франции, государственные структуры, абсолютные чемпионы мира.</p></div><div class="reading company-text"><h3>Эффективные решения для вашего бизнеса</h3><p>Наши дизайнеры концентрируют внимание на дизайне не только торгового помещения, но и оборудования, создавая и внедряя множество практичных решений.</p><h3>Индивидуальный подход</h3><p>Наша компания предлагает нестандартное торговое оборудование. У нас нет двух одинаковых магазинов, только если заказчик не является сетевым</p><h3>Профессиональные сотрудники</h3><p>В нашей компании работают дизайнеры, художники, проектировщики и мастера со стажем работы более 15 лет</p><h3>Создаём «продающие» интерьеры</h3><p>Мы стремимся создавать только успешные, интерьеры магазинов, бутиков и киосков, потому что заинтересованы в долговременном сотрудничестве и развитии новых торговых точек наших клиентов</p><h3>Большой опыт работы с торговыми центрами</h3><p>Мы наработали ценный опыт общения с руководством различных торговых и развлекательных центров.</p><p>Зная особенности и нюансы работы того или иного ТЦ, мы соблюдаем все его внутренние требования. Именно поэтому дизайн магазина, созданный в нашей компании, утверждается настолько быстро, насколько это позволяет сделать регламент.</p></div></section><section class="wrap attachments"><figure class="local-film"><video controls playsinline preload="metadata" src="/shopsart-preview/files/company.mp4" aria-label="Видео о компании"></video><figcaption>Видео о компании</figcaption></figure></section><div class="wrap company-pair"><span class="sketch opening" style="--mobile-frame:1.475375" data-contain><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/8deafa8abf4f84a2ab3c.png" alt="Разворот каталога торгового оборудования с примерами мебели"></span><div class="reading company-text"><h3>Дизайн магазина начинается с проектирования индивидуального торгового оборудования</h3><p>Зачастую именно от правильного выбора зависит успех точки продаж и её рентабельность. Затем следует производство торговой мебели, соответствующей заказу, и, наконец, инсталляция прилавков, стеллажей и витрин.</p><p>Интерьер торгового пространства должен приятно удивить посетителя магазина и пробудить в нем желание вернуться за покупками еще раз.</p></div></div><section class="wrap collection"><div class="sec-head"><h2>Детские магазины</h2></div><div class="reading company-text"><h3>Детские магазины и бутики, реализующие продукцию для детей, должны быть удобными как для детей, так и для их родителей</h3><p>Сочетание весёлой атмосферы, эксклюзивного интерьера и практичности торгового оборудования непременно понравится покупателям разных возрастов. Взрослые оценят удобное торговое оборудование для детских магазинов, которое будет безопасным для их чад. Детям интересен игровой дизайн магазина, возможность весело провести время пока взрослые совершают покупки. Такая комбинация гарантирует высокий уровень продаж и комфорт посетителей.</p><p>Большой детский магазин всегда требует правильного зонирования пространства на различные группы товаров, которые отличаются друг от друга, но должны создавать единое пространство. В производстве торгового оборудования для детских магазинов, мы используем материалы высокого качества, имеющие сертификаты соответствия. Цветовая гамма может быть различной, как ярких, так и пастельных цветов.</p></div><div class="samples "><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/4f980a4955c33fbe1bc6.png" alt="Торговые стойки и пристенные конструкции в светлом магазине одежды"></span><span class="sample-caption"><strong>Торговые стойки и пристенные конструкции в светлом магазине одежды</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/2f067b6d83049b7f5dde.png" alt="Игровое оборудование и торговая мебель детского магазина"></span><span class="sample-caption"><strong>Игровое оборудование и торговая мебель детского магазина</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/media/company/company-05.png" alt="Островная стойка с детской одеждой в торговом зале" data-photo-view="whole"></span><span class="sample-caption"><strong>Островная стойка с детской одеждой в торговом зале</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article></div><details class="more-info"><summary>Ещё фото (9)<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="samples "><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/e0cd871cfbc748a7fda3.png" alt="Светлые обувные стеллажи и оранжевые банкетки в магазине"></span><span class="sample-caption"><strong>Светлые обувные стеллажи и оранжевые банкетки в магазине</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/e7d5b233a7d46bd0d9a6.png" alt="Бирюзовый торговый прилавок с выдвижными ящиками"></span><span class="sample-caption"><strong>Бирюзовый торговый прилавок с выдвижными ящиками</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/864675729ceabff96b97.png" alt="Белый кассовый прилавок в магазине детских товаров"></span><span class="sample-caption"><strong>Белый кассовый прилавок в магазине детских товаров</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/becfbb0a012f69a7f392.png" alt="Витрина и стеллажи магазина детской обуви"></span><span class="sample-caption"><strong>Витрина и стеллажи магазина детской обуви</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/2b84a32c74068b28a043.png" alt="Кассовые стойки с подсветкой в тёмном торговом зале"></span><span class="sample-caption"><strong>Кассовые стойки с подсветкой в тёмном торговом зале</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/849c23912085f3815b70.png" alt="Островные стойки и пристенные конструкции для одежды"></span><span class="sample-caption"><strong>Островные стойки и пристенные конструкции для одежды</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/b05ef04304c561009400.png" alt="Белые торговые стойки с одеждой и полками для обуви"></span><span class="sample-caption"><strong>Белые торговые стойки с одеждой и полками для обуви</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/7ad2079db96e9f323576.png" alt="Пристенные полки магазина детской обуви Kapika"></span><span class="sample-caption"><strong>Пристенные полки магазина детской обуви Kapika</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/4a9c4aa7755e33155333.png" alt="Светлые стеллажи и островные конструкции детского магазина"></span><span class="sample-caption"><strong>Светлые стеллажи и островные конструкции детского магазина</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article></div></div></details></section><section class="wrap collection"><div class="sec-head"><h2>Магазины одежды</h2></div><div class="reading company-text"><h3>Наша компания предлагает большой ассортимент торгового оборудования для магазинов одежды</h3><p>Изготавливаем эксклюзивную торговую мебель с использованием современных материалов (ДСП, пластика, покраска МДФ, натурального шпона, нержавеющей стали, металла, стекла, искусственного камня) и фурнитуры европейских производителей.</p><p>Мы работаем с нестандартными проектами любой сложности</p><ul><li>Стандартное торговое оборудование всегда есть на складе (перфорированные стойки, кронштейны, вешала и пр.)</li><li>Индивидуальное торговое оборудование (кассовые стойки, подиумы, накопители для товара, гондолы, островное торговое оборудование) мы изготовим в кратчайшие сроки именно для Вашего магазина.</li></ul></div><div class="samples "><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/87cb9af41247af4ce2ff.png" alt="Настенная конструкция с одеждой и полками для обуви"></span><span class="sample-caption"><strong>Настенная конструкция с одеждой и полками для обуви</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/media/company/company-16.png" alt="Пристенные вешала и полки для магазина одежды" data-photo-view="whole"></span><span class="sample-caption"><strong>Пристенные вешала и полки для магазина одежды</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/3d7068d694306da0a00f.png" alt="Островные конструкции и столы в тёмном магазине одежды"></span><span class="sample-caption"><strong>Островные конструкции и столы в тёмном магазине одежды</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article></div><details class="more-info"><summary>Ещё фото (12)<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="samples "><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/82efcdb301d864e0888c.png" alt="Вход и торговый зал магазина Putin Team"></span><span class="sample-caption"><strong>Вход и торговый зал магазина Putin Team</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/0a8e8d212a30c872323d.png" alt="Пристенные вешала и стол с джинсами"></span><span class="sample-caption"><strong>Пристенные вешала и стол с джинсами</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/7c3f1528cc1533b1bb5b.png" alt="Одежда на пристенной конструкции в тёмном магазине"></span><span class="sample-caption"><strong>Одежда на пристенной конструкции в тёмном магазине</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/d228890fe91c73d027d1.png" alt="Демонстрационные столы и металлические конструкции магазина одежды"></span><span class="sample-caption"><strong>Демонстрационные столы и металлические конструкции магазина одежды</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/f4bf3cad162d5eb71908.png" alt="Пристенные вешала и обувные полки с подсветкой"></span><span class="sample-caption"><strong>Пристенные вешала и обувные полки с подсветкой</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/d311ba979af6d2eaa557.png" alt="Красная одежда на островной стойке в тёмном магазине"></span><span class="sample-caption"><strong>Красная одежда на островной стойке в тёмном магазине</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/media/company/company-24.png" alt="Островные вешала в светлом торговом зале" data-photo-view="whole"></span><span class="sample-caption"><strong>Островные вешала в светлом торговом зале</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/97da4f2df068aa7bcc00.png" alt="Тёмные торговые конструкции для одежды и обуви"></span><span class="sample-caption"><strong>Тёмные торговые конструкции для одежды и обуви</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/2d6eb6cc470042d773a6.png" alt="Островные вешала и пристенные полки в светлом магазине"></span><span class="sample-caption"><strong>Островные вешала и пристенные полки в светлом магазине</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/96d9f9ff42445f4dfadf.png" alt="Кассовый прилавок и одежда магазина Putin Team"></span><span class="sample-caption"><strong>Кассовый прилавок и одежда магазина Putin Team</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/ff1b6551c20df4692cb3.png" alt="Крупный план одежды на металлическом вешале"></span><span class="sample-caption"><strong>Крупный план одежды на металлическом вешале</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/1d268243dc71306c0f46.png" alt="Розовые демонстрационные столы и вешала магазина одежды"></span><span class="sample-caption"><strong>Розовые демонстрационные столы и вешала магазина одежды</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article></div></div></details></section><section class="wrap collection"><div class="sec-head"><h2>Магазины обуви</h2></div><div class="reading company-text"><h3>Мы создаём уникальный дизайн для магазинов обуви, используя приёмы и решения, выгодно преподносящие товар</h3><p>Зонирование магазина – важная часть мерчандайзинга. Необходимо выделять кассовые зоны, зоны примерки, разделять зоны женской и мужской обуви. Мы учитываем все нюансы выбранной площади, торгового оборудования, и, конечно же, тех торговых марок, которые будут представлены в магазине.</p><p>Мы имеем большой опыт в создании магазинов детской обуви. Учитывая психологию маленького покупателя, мы создаем нарядные, комфортные для детей и их родителей магазины. Проектируя магазин детской обуви важно все: и напольное покрытие (иногда маленькие покупатели любят побегать босиком), и потолок с хорошим освещением, и стены с декором, и навигация магазина и, конечно же, торговая мебель.</p></div><div class="samples "><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/dae7188b33dc22306cf2.jpeg" alt="Чёрные пристенные полки для обуви"></span><span class="sample-caption"><strong>Чёрные пристенные полки для обуви</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/571403b0c9e8e77177eb.jpg" alt="Торговое оборудование магазина обуви"></span><span class="sample-caption"><strong>Торговое оборудование магазина обуви</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/d9eafc13becdd0437153.jpg" alt="Обувь на чёрных настенных полках"></span><span class="sample-caption"><strong>Обувь на чёрных настенных полках</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article></div><details class="more-info"><summary>Ещё фото (6)<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="samples "><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/media/company/company-33.jpg" alt="Светлый магазин обуви с оранжевыми банкетками" data-photo-view="whole"></span><span class="sample-caption"><strong>Светлый магазин обуви с оранжевыми банкетками</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/bb777630390e06757fc6.jpg" alt="Кроссовки на белых настенных полках"></span><span class="sample-caption"><strong>Кроссовки на белых настенных полках</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/59b297ad5524e19ba195.jpeg" alt="Обувь на полках из чёрной металлической сетки"></span><span class="sample-caption"><strong>Обувь на полках из чёрной металлической сетки</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/d7b530559baa99bfa241.jpg" alt="Настенные обувные полки с рекламными панелями"></span><span class="sample-caption"><strong>Настенные обувные полки с рекламными панелями</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/c7d6585cc608adefe645.jpeg" alt="Кроссовки на металлических настенных полках"></span><span class="sample-caption"><strong>Кроссовки на металлических настенных полках</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/f5a859bb645fad1b6dda.jpg" alt="Торговый зал магазина детской обуви Kapika"></span><span class="sample-caption"><strong>Торговый зал магазина детской обуви Kapika</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article></div></div></details></section><section class="wrap collection"><div class="sec-head"><h2>Ювелирные магазины</h2></div><div class="reading company-text"><h3>Торговое оборудование для ювелирных магазинов в нашей компании представлено в большом ассортименте</h3><p>Выбор торгового оборудования зависит только от пожеланий заказчика. Мы изготавливаем торговое оборудование из различных современных и высококачественных материалов – массива дерева, высокоглянцевого МДФ, ЛДСП, пластика, стекла и металла. Правильно подобранное торговое оборудование ювелирного салона играет одну из главных ролей, влияющих на совершение той или иной покупки посетителем магазина. Удачная продажа может быть гарантирована неповторимым и притягательным обликом интерьера магазина золотых украшений. Интерьер – как шкатулка для драгоценностей!</p></div><div class="samples "><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/media/company/company-39.jpg" alt="Белые прилавки и пристенные витрины ювелирного магазина" data-photo-view="whole"></span><span class="sample-caption"><strong>Белые прилавки и пристенные витрины ювелирного магазина</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/c6e4ee7f64d613814623.jpg" alt="Стеклянные ювелирные прилавки с красными панелями"></span><span class="sample-caption"><strong>Стеклянные ювелирные прилавки с красными панелями</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/media/company/company-41.jpg" alt="Ювелирные украшения в стеклянном демонстрационном прилавке" data-photo-view="whole"></span><span class="sample-caption"><strong>Ювелирные украшения в стеклянном демонстрационном прилавке</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article></div><details class="more-info"><summary>Ещё фото (9)<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="samples "><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/e5dfd5bd4094ec903d02.jpg" alt="Белые стеклянные прилавки ювелирного магазина"></span><span class="sample-caption"><strong>Белые стеклянные прилавки ювелирного магазина</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/c6eb046fa35fc4571a25.jpg" alt="Ювелирные украшения в светлом стеклянном прилавке"></span><span class="sample-caption"><strong>Ювелирные украшения в светлом стеклянном прилавке</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/media/company/company-44.jpg" alt="Островные и пристенные ювелирные витрины в золотистом интерьере" data-photo-view="whole"></span><span class="sample-caption"><strong>Островные и пристенные ювелирные витрины в золотистом интерьере</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/4f7711c30051e47ffad7.jpg" alt="Классические стеклянные витрины ювелирного магазина"></span><span class="sample-caption"><strong>Классические стеклянные витрины ювелирного магазина</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/e1617beda941fd753759.jpg" alt="Ювелирный островной прилавок с нижней подсветкой"></span><span class="sample-caption"><strong>Ювелирный островной прилавок с нижней подсветкой</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/media/company/company-47.jpg" alt="Пристенные ювелирные витрины с внутренней подсветкой" data-photo-view="whole"></span><span class="sample-caption"><strong>Пристенные ювелирные витрины с внутренней подсветкой</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/4346332c6afc5248c789.jpg" alt="Ювелирные витрины с деревянным основанием"></span><span class="sample-caption"><strong>Ювелирные витрины с деревянным основанием</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/84cdde252f52238beb9b.jpg" alt="Классические деревянные прилавки и ювелирные витрины"></span><span class="sample-caption"><strong>Классические деревянные прилавки и ювелирные витрины</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/2d3ff4c2a1ac4e914f1c.png" alt="Белые классические ювелирные прилавки с декоративными фасадами"></span><span class="sample-caption"><strong>Белые классические ювелирные прилавки с декоративными фасадами</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article></div></div></details></section><section class="wrap collection"><div class="sec-head"><h2>Оборудование из металла</h2></div><div class="reading company-text"><h3>Торговое оборудование из металла часто пользуется спросом у наших покупателей</h3><p>Доступная цена, возможность использовать различную цветовую гамму и производство нестандартных элементов для металлических стеллажей, играет большую роль в выборе заказчиком производителя торгового оборудования.</p><p>Стеллажами из металла оснащаются: детские магазины, магазины торгующие канцелярией и полиграфической продукцией, магазины одежды и обуви с большим ассортиментом товара, магазины продуктов, бытовой химии, техники и многие другие.</p><p>Наши металлические стеллажи имеет усиленную стойку, и уже в стандартной комплектации выдерживает около 100 кг. Такая повышенная прочность достигается тем, что все стойки выполняются из цельного профиля.</p><p>Полки изготавливаются из холоднокатаной стали. Покрасочная линия обеспечивает покраску торговой мебели в любой цвет RAL. Все стеллажи могут комплектоваться фризами, ценникодержателями и подсветкой.</p></div><div class="samples "><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/media/company/company-51.png" alt="Вешала и полки из металлического профиля" data-photo-view="whole"></span><span class="sample-caption"><strong>Вешала и полки из металлического профиля</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/11678ca78338dc702f6b.png" alt="Металлические вешала в магазине одежды"></span><span class="sample-caption"><strong>Металлические вешала в магазине одежды</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/6b6a0575799b1d198450.png" alt="Металлические стеллажи для автомобильных дисков и шин"></span><span class="sample-caption"><strong>Металлические стеллажи для автомобильных дисков и шин</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article></div><details class="more-info"><summary>Ещё фото (10)<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="samples "><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/692d4e8b5f574b9c954c.png" alt="Металлические островные конструкции с зелёными элементами"></span><span class="sample-caption"><strong>Металлические островные конструкции с зелёными элементами</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/3bdb1dd46935d5cceb48.png" alt="Металлические островные полки для обуви"></span><span class="sample-caption"><strong>Металлические островные полки для обуви</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/a4de29209b5ffce1a0ae.png" alt="Торговые полки в бирюзовом магазине детских товаров"></span><span class="sample-caption"><strong>Торговые полки в бирюзовом магазине детских товаров</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/media/company/company-57.png" alt="Металлические вешала в торговом зале под круглыми светильниками" data-photo-view="whole"></span><span class="sample-caption"><strong>Металлические вешала в торговом зале под круглыми светильниками</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/1fd2a17a0080e3e9f84f.png" alt="Металлические торговые стеллажи в продуктовом магазине"></span><span class="sample-caption"><strong>Металлические торговые стеллажи в продуктовом магазине</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/6fad3f6110dfb054d480.png" alt="Крупный план вешалок на металлической торговой конструкции"></span><span class="sample-caption"><strong>Крупный план вешалок на металлической торговой конструкции</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/a4dfd61c4e365fb1395e.png" alt="Пристенное вешало с одеждой и верхней полкой"></span><span class="sample-caption"><strong>Пристенное вешало с одеждой и верхней полкой</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/media/company/company-61.png" alt="Верхняя полка и штанга пристенного вешала" data-photo-view="whole"></span><span class="sample-caption"><strong>Верхняя полка и штанга пристенного вешала</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/company/8bfa9e6008733a1eaa40.png" alt="Металлические стойки с одеждой в торговом зале"></span><span class="sample-caption"><strong>Металлические стойки с одеждой в торговом зале</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article><article class="sample" data-group="">
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.000000"><img loading="lazy" decoding="async" src="/shopsart-preview/media/company/company-63.png" alt="Крепление штанги к металлической стойке торгового оборудования" data-photo-view="whole"></span><span class="sample-caption"><strong>Крепление штанги к металлической стойке торгового оборудования</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+  </article></div></div></details></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span></div></dialog></main>
+<footer id="contacts"><div class="wrap">
+<div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
+<div class="bottom">
+<div><a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a><a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+<div><span>Московская область, пос. Нагорное,<br/>ул. Полковника Романова, 11</span><span>Пн–пт, 10:00–18:00</span><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Как добраться <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></div>
+<div><a aria-current="page" href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/garantijnoe-obsluzhivanie/">Гарантия</a><a href="/shopsart-preview/homesart/">Мебель для дома <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/predlozhenie-sotrudnichestva/">Сотрудничество</a><a href="/shopsart-preview/otkrytie-roznichnoj-seti-magazinov/">Открытие розничной сети</a></div></div>
+<div class="end"><span>Искусство интерьеров · Концепция главной страницы</span><a href="#start">Наверх ↑</a></div></div>
+</footer>
+<dialog aria-labelledby="search-title" id="find"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="search-title">Поиск по сайту</h2><label for="q">Магазин, оборудование или коллекция</label><input aria-controls="results" autocomplete="off" autofocus="" enterkeyhint="search" id="q" maxlength="120" placeholder="Например, стеллажи для обуви" type="search"/><p aria-atomic="true" aria-live="polite" id="count"></p><div id="results"></div><button class="txt" hidden="" id="more">Показать ещё <svg aria-hidden="true" class="i i-down" focusable="false" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></button></dialog>
+<dialog aria-labelledby="all-title" id="catalog-all"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2 id="all-title">Все направления</h2><div class="all directory-list"><section><h3>Оборудование для магазинов</h3><a class="small-link" href="/shopsart-preview/detskie-magaziny-2/">Для детских магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">Для магазинов одежды<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-obuvi/">Для магазинов обуви<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/yuvelirnyj-magaziny/">Для ювелирных магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-sumok/">Для магазинов сумок<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/magaziny-podarki-to/">Для магазинов подарков<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki/">Для магазинов косметики<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-bizhuterii/">Для магазинов бижутерии<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-oruzhiya-i-rybalki/">Для магазинов оружия и рыбалки<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-v-magaziny-posudy/">Для магазинов посуды и постельного белья<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-cvetov/">Для магазинов цветов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-knizhnyx-magazinov-kollekcii-knigolyub/">Для магазинов книг<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-vina-kollekcii-bordo/">Для магазинов вина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovye-stellazhi/">Стеллажи торговые металлические<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kassovye-stoly-resepshn-dlya-magazinov-i-ofisov/">Кассовые столы и стойки ресепшн<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/steklyannye-vitriny/">Стеклянные витрины для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Мебель для бизнеса</h3><a class="small-link" href="/shopsart-preview/mebel-dlya-kafe-barov-restoranov-kollekcii-loft/">Для кафе, баров, ресторанов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-salonov-krasoty-parikmaxerskix-barbershopov/">Для салонов красоты, барбершопов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-avtosalonov-avtotovarov-avtozapchastej/">Для автосалонов, автотоваров<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-ofisov/">Мебель для офисов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/resepshny-dlya-ofisa/">Ресепшн для офиса<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-garderobnyx/">Мебель для гардеробных<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-muzeev/">Мебель для музеев<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Торговые системы</h3><a class="small-link" href="/shopsart-preview/vertikalnye-perforirovannye-sistemy/">Вертикальные перфорированные торговые системы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/zerkala-dlya-magazinov/">Зеркала для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/pufiki-banketki-divany-dlya-magazinov/">Пуфики, банкетки, диваны для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Свет и оформление</h3><a class="small-link" href="/shopsart-preview/osveshhenie-dlya-magazinov/">Освещение для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kartiny-dlya-interera/">Картины для интерьера<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/reklamnoe-oformlenie-magazinov/">Рекламное оформление магазина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/manekeny-torsy/">Торговые манекены, торсы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Материалы для мебели</h3><a class="small-link" href="/shopsart-preview/cvetovaya-gamma-panelej-ldsp-dlya-proizvodstva-torgovogo-oborudovaniya/">Цветовая гамма панелей ЛДСП<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/vysokoglyancevye-paneli-mdf-dlya-proizvodstva-torgovogo-oborudovaniya/">Высокоглянцевые панели МДФ<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/elementy-iz-naturalnogo-dereva-dlya-proizvodstva-torgovogo-oborudovaniya/">Элементы из массива дерева<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/metallizirovannyj-plastik-dlya-otdelki-torgovogo-oborudovaniya/">Металлизированный пластик<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section></div></dialog>
+<dialog aria-label="Меню" id="menu"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2>Меню</h2><button aria-label="Поиск по сайту" class="find-link" data-open="find"><svg aria-hidden="true" class="i i-search" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 1 1 17 0"></path></svg>Поиск по сайту</button><div class="menulinks"><a href="/shopsart-preview/">Главная</a><a href="/shopsart-preview/catalog/">Каталог</a><a href="/shopsart-preview/dizajn-proekty-2/">Проектирование магазинов</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн интерьера</a><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a><a href="/shopsart-preview/homesart/">Мебель для дома</a><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция! Бесплатная расстановка в 3D</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+<details class="other-links"><summary>Услуги и компания <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M5 9l7 7 7-7"></path></svg></summary><div class="menulinks"><a aria-current="page" href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div></details>
+<div class="menucontacts"><span>ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</span>
+<a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></dialog>
+<template id="result-icon"><svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></template><dialog aria-labelledby="callback-title" id="callback">
+<button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="callback-title">Заказать звонок</h2>
+<form id="callback-form">
+<label for="callback-name">Ваше имя</label>
+<input autocomplete="name" autofocus="" id="callback-name" maxlength="80" required="" type="text"/>
+<label for="callback-phone">Ваш телефон</label>
+<input autocomplete="tel" id="callback-phone" maxlength="32" placeholder="+7 (___) ___-__-__" required="" type="tel"/>
+<label class="callback-consent"><input required="" type="checkbox"/>
+<span>Соглашаюсь на обработку персональных данных в соответствии с <a href="/shopsart-preview/politika-konfidencialnosti/">политикой конфиденциальности</a>.</span>
+</label>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Отправьте его в почтовой программе, чтобы заказать звонок.</p>
+</form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a>
+</dialog>
+<dialog aria-labelledby="qt" id="quote"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<div class="eyebrow"><i></i>Искусство интерьеров</div><h2 id="qt">Расчёт проекта</h2>
+<p id="quote-note">Опишите задачу. Если есть план с размерами, приложите его к письму в почтовой программе.</p>
+<form id="request"><label for="kind">Что нужно рассчитать</label><select id="kind"><option>Оборудование для магазина</option><option>Бесплатная 3D-расстановка</option><option>Дизайн-проект</option><option>Отдельная мебель</option><option>Мебель для дома</option></select>
+<label for="brief">Расскажите о задаче</label><textarea id="brief" maxlength="850" placeholder="Город, размеры помещения и ваши пожелания" rows="3"></textarea>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Проверьте текст и отправьте его из почтовой программы.</p></form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a></dialog>
+<template id="font-license">Copyright 2021 The Onest Project Authors (https://github.com/simpals/onest)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+</template>
+<template id="search-source"><script id="data" src="/shopsart-preview/shared/search.js"></script></template><script src="/shopsart-preview/shared/sections.js"></script>
+</body></html>

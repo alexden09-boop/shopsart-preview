@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+
+<html lang="ru"><head>
+<link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/183e1517573419a7.woff2" rel="preload" type="font/woff2"/><link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/cac2255f51dd84da.woff2" rel="preload" type="font/woff2"/><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="no-referrer" name="referrer"/><meta content="noindex,nofollow,noarchive" name="robots"/>
+<title>ЛЕАНА — Искусство интерьеров</title>
+<link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
+
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
+(()=>{
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const key='shopsart.section';
+ let next=null,timer=0,guard=0,fromDialog=null;
+ const stop=()=>{
+  clearTimeout(timer);clearTimeout(guard);
+  next=null;
+  if(fromDialog?.open)fromDialog.close();
+  fromDialog=null;
+  root.classList.remove('section-leaving','section-entering','section-full');
+ };
+ // Включаем вход до первого кадра только для ссылки из этой же вкладки.
+ try{
+  const memo=JSON.parse(sessionStorage.getItem(key));
+  sessionStorage.removeItem(key);
+  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
+  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
+     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
+   root.classList.toggle('section-full',!!memo.full);
+   root.classList.add('section-entering');
+   guard=setTimeout(stop,950);
+  }
+ }catch{}
+ document.addEventListener('animationend',e=>{
+  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
+ });
+ function go(){
+  if(!next)return;
+  const url=next;
+  next=null;
+  try{
+   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
+    time:Date.now(),full:root.classList.contains('section-full')}));
+  }catch{}
+  // При отмене перехода в самом браузере страница должна остаться доступной.
+  guard=setTimeout(stop,800);
+  location.assign(url.href);
+ }
+ function choose(e){
+  const a=e.target.closest?.('a[href]');
+  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
+     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
+     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
+     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
+  stop();
+  next=new URL(a.href);
+  e.preventDefault();
+  fromDialog=a.closest('dialog[open]');
+  if(fromDialog)e.stopPropagation();
+  const bar=document.querySelector('.site-header');
+  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
+  root.classList.add('section-leaving');
+  timer=setTimeout(go,128);
+ }
+ // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
+ document.addEventListener('click',e=>{
+  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
+ },true);
+ window.addEventListener('click',choose);
+ window.addEventListener('pagehide',stop);
+ window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
+ window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
+ window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
+ reduced.addEventListener?.('change',()=>{if(next)go();stop()});
+})();
+
+// The browser still navigates immediately. On arrival the native compositor
+// animates just the two photo frames, never a frozen copy of the full document.
+(()=>{
+ if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
+    !CSS.supports('view-transition-name: sa-selected-shot'))return;
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const selector='a.piece:is([data-project],[data-photo-link])';
+ const key='shopsart.photo.v1';
+ let picked=null,release=null;
+ function matches(a){
+  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
+    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
+ }
+ // If storage is unavailable, the existing project link fallback remains active.
+ try{sessionStorage.getItem(key)}catch{return}
+ window.shopsartNativePhoto={matches};
+ window.addEventListener('click',e=>{
+  const a=e.target.closest?.(selector);
+  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
+   !e.altKey&&!reduced.matches?a:null;
+ });
+ const cards=()=>Array.from(document.querySelectorAll(selector));
+ const detail=()=>document.querySelector('main .detail-main');
+ const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
+ function read(){
+  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
+  return Array.isArray(state.pairs)?state:{pairs:[]};
+ }
+ function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
+ function capture(box){
+  const img=box?.querySelector('img');
+  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
+  const r=box.getBoundingClientRect();
+  if(!visible(r))return;
+  const rect=img.getBoundingClientRect();
+  const css=getComputedStyle(img);
+  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
+   position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
+   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
+ }
+ function swap(event){
+  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
+  if(!to||!from?.key||reduced.matches)return;
+  const state=read();
+  let pair,back=false,box;
+  if(a.navigationType==='traverse'){
+   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
+   // and the same project visited from two different cards in a single tab.
+   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
+   if(!pair)return;
+   back=to.key===pair.list;
+   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
+  }else if(picked&&picked.href===to.url&&matches(picked)){
+   const index=cards().indexOf(picked);
+   if(index<0)return;
+   pair={list:from.key,index,url:to.url,src:location.href,
+         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
+         query:document.querySelector('#list-query')?.value||''};
+   box=picked.querySelector('.sketch');
+  }else return;
+  if(to.url&&to.url!==(back?pair.src:pair.url))return;
+  const frame=capture(box);
+  if(!frame)return;
+  state.next={pair,back,time:Date.now(),frame};
+  save(state);
+ }
+ function restore(pair){
+  const input=document.querySelector('#list-query');
+  const buttons=Array.from(document.querySelectorAll('.filters button'));
+  if(pair.query&&input)input.value=pair.query;
+  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
+  if(pair.query||pair.filter)window.applyList?.();
+  const link=cards()[pair.index];
+  if(link?.href===pair.url)return link.querySelector('.sketch');
+ }
+ function fly({frame,back},box){
+  const img=box?.querySelector('img');
+  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
+     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
+  const controller=new AbortController(),signal=controller.signal;
+  const ghost=document.createElement('span'),copy=new Image();
+  let vt;
+  function clear(){
+   if(signal.aborted)return;
+   controller.abort();
+   clearTimeout(deadline);
+   ghost.remove();
+   box.removeAttribute('data-sa-shot');
+   box.removeAttribute('data-sa-waiting');
+   delete root.dataset.saTravel;
+   release=null;
+  }
+  release=()=>{vt?.skipTransition();clear()};
+  const deadline=setTimeout(release,160);
+  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
+   window.addEventListener(name,release,{signal,passive:true,capture:true});
+  }
+  // Mobile Chromium also fires resize while committing its initial viewport.
+  const width=innerWidth,height=innerHeight;
+  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
+  window.addEventListener('resize',resized,{signal,passive:true});
+  reduced.addEventListener('change',release,{signal});
+  ghost.className='sa-photo-source';
+  ghost.setAttribute('aria-hidden','true');
+  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
+  copy.alt='';
+  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
+   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
+  copy.style.scale=String(frame.zoom);
+  copy.src=frame.src;
+  ghost.append(copy);
+  // Avoid late flights and empty snapshots on a slow connection. While decoding
+  // both images the real page keeps its normal loading and focus behaviour.
+  Promise.all([img.decode(),copy.decode()]).then(()=>{
+   if(signal.aborted)return;
+   requestAnimationFrame(()=>{
+    if(signal.aborted)return;
+    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
+    clearTimeout(deadline);
+    root.dataset.saTravel=back?'back':'open';
+    box.setAttribute('data-sa-waiting','');
+    ghost.setAttribute('data-sa-shot','');
+    document.body.append(ghost);
+    try{
+     vt=document.startViewTransition(()=>{
+      if(signal.aborted)return;
+      ghost.remove();
+      box.removeAttribute('data-sa-waiting');
+      box.setAttribute('data-sa-shot','');
+     });
+     vt.ready.catch(clear);
+     vt.finished.then(clear,clear);
+    }catch{clear()}
+   });
+  },clear);
+ }
+ function reveal(){
+  const state=read(),next=state.next;
+  if(!next)return;
+  delete state.next;
+  save(state);
+  const {pair,back,time}=next;
+  const entry=navigation.currentEntry;
+  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
+     navigation.activation?.navigationType==='reload'||!entry?.key)return;
+  const origin=navigation.activation?.from?.key;
+  if(origin&&origin!==(back?pair.detail:pair.list))return;
+  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
+  if(!back){
+   pair.detail=entry.key;
+   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
+   save(state);
+  }
+  fly(next,back?restore(pair):detail());
+ }
+ const arrive=()=>{try{reveal()}catch{release?.()}};
+ window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
+ window.addEventListener('pagehide',()=>{picked=null;release?.()});
+ window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
+ document.addEventListener('DOMContentLoaded',arrive,{once:true});
+})();
+
+</script><script>
+/* Allow an offline copy to lose a high-resolution asset without losing the picture. */
+document.addEventListener('error',function(e){
+ const img=e.target;
+ if(img instanceof HTMLImageElement && img.hasAttribute('data-hd') && img.hasAttribute('srcset') && !img.naturalWidth){
+  img.removeAttribute('srcset');
+ }
+},true);
+</script>
+</head><body class="inner inner-planning" id="start">
+<a class="skip" href="#main">К содержанию</a>
+<header class="site-header">
+<div class="site-mast">
+<div class="mast-info">
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
+<a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
+<div class="mast-phones">
+<a href="tel:+74957784559">+7 (495) 778-45-59</a>
+<a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<span>(мы в мессенджерах)</span>
+</div>
+<div class="mast-mail">Напишите нам:<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+</div>
+<button aria-haspopup="dialog" class="order-call" data-open="callback" type="button">Заказать звонок</button>
+<div class="mast-menu">
+<button aria-haspopup="dialog" aria-label="Открыть меню" class="browse" data-open="menu" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"></path></svg>Меню</button>
+<nav aria-label="Основное меню" class="site-nav">
+<div class="nav-unit nav-catalog"><a href="/shopsart-preview/catalog/">Каталог</a></div>
+<div class="nav-unit nav-group nav-planning selected">
+<button aria-controls="links-planning" aria-expanded="false" class="nav-toggle" type="button">Проектирование магазинов<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-planning"><a href="/shopsart-preview/dizajn-proekty-2/">Разработка дизайн-проекта</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Разработка дизайна интерьера</a></div>
+</div>
+<div class="nav-unit nav-design"><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a></div>
+<div class="nav-unit nav-projects"><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a></div>
+<div class="nav-unit nav-home"><a href="/shopsart-preview/homesart/">Мебель для дома</a></div>
+<div class="nav-unit nav-offer"><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция!</a></div>
+<div class="nav-unit nav-group nav-company">
+<button aria-controls="links-company" aria-expanded="false" class="nav-toggle" type="button">О компании<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-company"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div>
+</div>
+<div class="nav-unit nav-contacts"><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+</nav>
+<button aria-haspopup="dialog" aria-label="Поиск по сайту" class="site-search" data-open="find" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"></path></svg></button>
+</div>
+</div>
+</header>
+<main id="main"><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none">
+ <defs>
+  <filter id="sa-print-edges" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
+   <feConvolveMatrix order="3" kernelMatrix="0 -0.10 0 -0.10 1.40 -0.10 0 -0.10 0" divisor="1" edgeMode="duplicate" preserveAlpha="true"/>
+  </filter>
+ </defs>
+</svg>
+<section class="split-shell"><div class="wrap split-intro detail-intro"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/dizajn-proekty-2/">Проектирование</a><b>/</b><a href="/shopsart-preview/dizajn-proekty-magazinov-posudy/">Дизайн проекты магазинов посуды и постельного белья</a></div><div class="eyebrow"><i></i>Дизайн-проект</div><h1>ЛЕАНА</h1><p>Дизайн проект магазина посуды ЛЕАНА</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/dizajn-proekty-magazinov-posudy/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.414027"><img fetchpriority="high" src="/shopsart-photos/media/archive/3af37061b4eb410479.webp" alt="ЛЕАНА"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption="1. Титульный лист."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/3af37061b4eb410479.webp" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption="2. Состав проекта."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/cb96080875b4f96da5.webp" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption="3. Пояснительная записка."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/fae354b393743a8608.webp" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption="4. Первоначальный план магазина."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/ae726a1f96b7d0278b.webp" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption="5. План расстановки торгового оборудования."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/d35a03fa5500943416.webp" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption="6. План оборудования и освещения."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/c1f6f44635c1d2fd30.webp" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 7" aria-pressed="false" data-select="6" data-photo-caption="7. План расстановки освещения."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/7a01de95d48cb82a26.webp" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 8" aria-pressed="false" data-select="7" data-photo-caption="8. План розеток и электрических выводов."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/f1102b36459f4cf367.webp" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 9" aria-pressed="false" data-select="8" data-photo-caption="9. Электрические выводы на плане оборудования."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/d0709ddddacde19c83.webp" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 10" aria-pressed="false" data-select="9" data-photo-caption="10. Развёртка стен 01."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/b120bf6116a3e53ee4.webp" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 11" aria-pressed="false" data-select="10" data-photo-caption="11. Развёртка стен 02."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/208b5ef1e2b91e33ae.webp" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 12" aria-pressed="false" data-select="11" data-photo-caption="12. Развёртка стен 03."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/e1e62d34daad1fa0d6.webp" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 13" aria-pressed="false" data-select="12" data-photo-caption="13. Кассовый стол."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/3ca57a22b9bdceef2a.webp" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 14" aria-pressed="false" data-select="13" data-photo-caption="14. Островное торговое оборудование."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/2a129fe22501c59f3a.webp" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 15" aria-pressed="false" data-select="14" data-photo-caption="15. Стеллаж-пенал."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/24753a9ee050a158e3.webp" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 16" aria-pressed="false" data-select="15" data-photo-caption="16. Пристенная панель и тумба 01."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/c40a0da6ffa0a0c612.webp" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 17" aria-pressed="false" data-select="16" data-photo-caption="17. Пристенная панель и тумба 02."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/95e3fb9f537e4e124e.webp" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 18" aria-pressed="false" data-select="17" data-photo-caption="18. Колористическое решение интерьера 01."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/ae94bf4ec7fa4ef0db.webp" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 19" aria-pressed="false" data-select="18" data-photo-caption="19. Колористическое решение интерьера 02."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/9714317404ef515f0e.webp" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 20" aria-pressed="false" data-select="19" data-photo-caption="20. Колористическое решение интерьера 03."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/db21838bfb8e3fa68d.webp" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 21" aria-pressed="false" data-select="20" data-photo-caption="21. Колористическое решение интерьера 04."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/3153105b2a95ff2c0e.webp" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 22" aria-pressed="false" data-select="21" data-photo-caption="22. Колористическое решение интерьера 05."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/281406d772b3b15f1b.webp" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 23" aria-pressed="false" data-select="22" data-photo-caption="23. Колористическое решение интерьера 06."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/41bc1d5351058f34ab.webp" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 24" aria-pressed="false" data-select="23" data-photo-caption="24. Колористическое решение интерьера 07."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/b5878e1e0bd89926cd.webp" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 25" aria-pressed="false" data-select="24" data-photo-caption="25. Рекламное оформление."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/1fd950bec9d050a06f.webp" alt=""></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 25</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (25)</button></div></div></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>В галерее собраны 25 листов: планы торгового зала, расстановка торгового оборудования, освещение, электрические выводы, развёртки стен, чертежи торговой мебели и колористические решения интерьера. Светлые оттенки и древесная фактура помогают выделить посуду и предметы для дома. Другие решения нашей компании «Искусство интерьеров» можно посмотреть на странице торгового оборудования для магазинов посуды и постельного белья.</p><p>На нашем производстве мы можем изготовить торговую мебель для магазина посуды на заказ: по индивидуальному проекту, в нужном размере, с выбранными вами материалами и цветами. Планировку, оформление и состав торгового оборудования согласуем с учётом помещения и ассортимента.</p><p>Мы разработали дизайн помещения магазина по продаже посуды «ЛЕАНА». Общая площадь магазина составляет 45 м². В проекте использованы приёмы и решения, которые помогают представить покупателю посуду и предметы для дома.</p><p>Основу оформления составляют светлые бежевые оттенки, белая торговая мебель и элементы с древесной фактурой. Такая цветовая гамма помогает акцентировать внимание на товаре. Логотип и фирменные элементы поддерживают узнаваемость магазина. Светодиодная подсветка стеллажей, декоративные полки и постеры в рамах дополняют интерьер.</p><p>Планировка объединяет пристенные стеллажи, островное торговое оборудование, демонстрационные столы и кассовую зону. В проекте предусмотрены планы освещения и электрических выводов, развёртки стен и чертежи основных конструкций.</p><h3>СОСТАВ ДИЗАЙН ПРОЕКТА</h3><ul><li>1. Титульный лист</li><li>2. Состав проекта</li><li>3. Пояснительная записка</li><li>4. Первоначальный план магазина</li><li>5. План расстановки торгового оборудования</li><li>6. План оборудования и освещения</li><li>7. План расстановки освещения</li><li>8. План розеток и электрических выводов</li><li>9. Электрические выводы на плане оборудования</li><li>10. Развёртка стен 01</li><li>11. Развёртка стен 02</li><li>12. Развёртка стен 03</li><li>13. Кассовый стол</li><li>14. Островное торговое оборудование</li><li>15. Стеллаж-пенал</li><li>16. Пристенная панель и тумба 01</li><li>17. Пристенная панель и тумба 02</li><li>18. Колористическое решение интерьера 01</li><li>19. Колористическое решение интерьера 02</li><li>20. Колористическое решение интерьера 03</li><li>21. Колористическое решение интерьера 04</li><li>22. Колористическое решение интерьера 05</li><li>23. Колористическое решение интерьера 06</li><li>24. Колористическое решение интерьера 07</li><li>25. Рекламное оформление</li></ul><h3>ПОЯСНИТЕЛЬНАЯ ЗАПИСКА К ДИЗАЙН ПРОЕКТУ</h3><h3>Торговое оборудование:</h3><p>Торговое оборудование выполнено в виде пристенных стеллажей из ЛДСП и МДФ. Панели для демонстрации посуды, навески и выкладки товара оснащены кронштейнами и полками. Стеллажи расположены по периметру магазина; белые утолщённые полки имеют встроенную светодиодную подсветку.</p><p>В центральной части торгового зала размещены островные конструкции. Возле витрины предусмотрены демонстрационные столы с сервировкой: они помогают показать сочетания посуды и привлекают внимание покупателей.</p><p>На фоне фирменной стены с логотипом расположен кассовый стол с зоной упаковки. Предусмотрена дверь в подсобное помещение в дальней левой части торгового зала.</p><p>В комплект проекта входят чертежи кассового стола, островного торгового оборудования, стеллажа-пенала, пристенных панелей и тумб. На листах показаны габариты, конструктивные элементы и варианты размещения торговой мебели.</p><p>Визуализации показывают торговый зал с разных точек: расположение стеллажей, центральных конструкций, демонстрационных столов и кассовой зоны. Светлая отделка поддерживает единое оформление помещения.</p><p>Для торговой мебели предусмотрены белые поверхности и древесная фактура. В исходных листах указаны цвета RAL 9001 и RAL 9003; экранное отображение оттенков служит ориентиром при просмотре проекта.</p><p>При подготовке проекта к производству наша компания согласует размеры, материалы и отделку торгового оборудования с заказчиком по фактическому помещению.</p><h3>Используемые в отделке материалы:</h3><p>1. Напольное покрытие торгового зала — керамогранит 600 × 600 мм светлых бежевых оттенков.</p><p>2. Стены — металлический каркас с обшивкой гипсокартоном, последующей обработкой и окраской водоэмульсионной краской.</p><p>3. Потолок — гипсокартон. Для освещения магазина предусмотрены светодиодные трековые светильники и подсветка торгового оборудования.</p><p>4. Вентиляция и кондиционирование — отдельный проект.</p><p>5. Электрика — отдельный электрический проект. В дизайн-проекте показаны расположение розеток и электрических выводов, оборудование и освещение.</p><p>Управление освещением в исходной записке предусмотрено выключателями через магнитные пускатели по группам. Блок выключателей располагается в зоне входа в подсобное помещение.</p><p>Над выходами из магазина предусмотрен указатель «Выход» с аккумуляторным питанием, подключённый к отдельному автомату с постоянной подачей тока.</p><p>В исходной пояснительной записке указано, что электроустановка должна быть защищена от токов утечки. Электрические решения разрабатываются и проверяются в отдельном электрическом проекте.</p><p>Планы освещения и электрических выводов следует рассматривать совместно с планом расстановки торгового оборудования, чтобы подключения соответствовали положению конструкций.</p><p>При реализации проекта необходимо согласовать технические решения и требования к отделочным материалам с профильными проектировщиками и подрядчиками.</p><p>В исходной записке для отделки стен, потолков и полов торгового зала и путей эвакуации рекомендованы негорючие или слабогорючие материалы, а для каркасов — негорючие материалы.</p><p>Сертификаты на строительные и отделочные материалы подрядчики должны предоставить заказчику до начала отделочных работ.</p><h3>ПЛАНИРОВКА МАГАЗИНА ЛЕАНА И ВЫКЛАДКА ПОСУДЫ</h3><p>В дизайн-проекте магазина посуды «ЛЕАНА» мы объединили планировку торгового зала, оформление интерьера и разработку конструкций для выкладки товара. На площади 45 м² покупателю нужно видеть ассортимент, а сотруднику — обслуживать покупки и поддерживать порядок. Торговое оборудование и торговая мебель здесь составляют единую систему, которую можно рассмотреть на планах, чертежах и визуализациях.</p><p>На странице представлены 25 листов проекта: от титульного листа до рекламного оформления. Каждая иллюстрация подписана по составу, поэтому легко найти кассовый стол, островные конструкции или нужную развёртку стены. Сначала удобно изучить расположение зон, затем устройство торговой мебели и сопоставить чертежи с визуализациями.</p><p>В нашей компании «Искусство интерьеров» мы рассматриваем дизайн магазина посуды через задачи конкретного ассортимента. Чашки, тарелки, бокалы и кухонные принадлежности требуют разных способов демонстрации. Для ЛЕАНА предусмотрены пристенные полки, центральные острова и столы с сервировкой. Рассмотрим связь этих решений и детали, важные для небольшого зала.</p><p>Работу с проектом мы начинаем с исходного помещения. На четвёртом листе показан первоначальный план магазина, а на пятом — план расстановки торгового оборудования. Эти листы показывают, как торговая зона вписана в границы помещения. На площади 45 м² нельзя оценивать отдельный стеллаж без соседних конструкций: его глубина и положение влияют на проход, обзор товара и доступ к следующей группе посуды.</p><p>Пристенное торговое оборудование занимает периметр зала. Такое расположение оставляет центральную часть для островных конструкций и движения покупателей. Светлые полки образуют спокойный фон, на котором различимы форма и цвет посуды. Панели с кронштейнами дают возможность сочетать навеску и выкладку. Мы учитываем размеры изделий: сервиз должен восприниматься комплектом, а отдельный предмет — быть доступным для осмотра.</p><p>Островное торговое оборудование показывает товар с разных сторон и дополняет пристенные стеллажи. В проекте ЛЕАНА центральные конструкции не повторяют непрерывную стену полок: они формируют отдельные места для выкладки и сохраняют связь между зонами. Рядом с витриной предусмотрены демонстрационные столы с сервировкой. Сочетание тарелок, чашек и аксессуаров показывает готовую композицию и помогает выбрать нужные предметы.</p><p>Кассовая зона расположена на фоне фирменной стены с логотипом. В проекте предусмотрены кассовый стол и место для упаковки покупок, а в дальней левой части зала — дверь в подсобное помещение. Посуду нужно принять, упаковать и передать, сохраняя рабочее пространство сотрудника. План помогает оценить подход к кассе и положение центральной выкладки; визуализации показывают, как кассовая зона воспринимается из торгового зала.</p><h3>ТОРГОВАЯ МЕБЕЛЬ, МАТЕРИАЛЫ И СВЕТ В ПРОЕКТЕ</h3><p>Для основных конструкций в проекте предусмотрены ЛДСП и МДФ. Белые поверхности сочетаются с древесной фактурой, в том числе отделкой «Дуб сонома», указанной на листах. Эти материалы объединяют пристенные элементы, острова и кассу. Светлая торговая мебель поддерживает оформление магазина и позволяет видеть декоративный рисунок посуды.</p><p>Листы 13–17 посвящены отдельным конструкциям: кассовому столу, островному торговому оборудованию, стеллажу-пеналу и двум вариантам пристенной панели с тумбой. Здесь общий образ интерьера дополняется габаритами и устройством изделий. Можно сопоставить ширину панели с её положением на плане, увидеть открытые полки и нижние элементы, определить состав группы конструкций.</p><p>Пристенные панели и тумбы решают разные задачи в пределах одной зоны. Верхняя часть предназначена для демонстрации ассортимента, нижняя дополняет конструкцию и даёт место для хранения. Стеллаж-пенал помогает организовать более узкий участок выкладки. Перед изготовлением мы согласуем полки, материалы, отделку и размеры по фактическому помещению. Изображение показывает замысел, а рабочие параметры проверяются по чертежам и согласованному заданию.</p><p>В проекте предусмотрены светодиодные трековые светильники и встроенная подсветка белых утолщённых полок. Эти источники решают разные задачи: общее освещение помогает воспринимать зал, а подсветка торгового оборудования выделяет выкладку. На стекле и глазури возникают отражения, поэтому положение светильника мы рассматриваем относительно полки, направления взгляда и соседних конструкций.</p><p>Связь торговой мебели с освещением отражена на отдельных листах. План оборудования и освещения, план расстановки освещения, план розеток и электрических выводов, а также выводы на плане оборудования позволяют сравнить расположение конструкций и точек подключения. Эти материалы помогают обсуждать подсветку вместе с расстановкой. Электрический проект разрабатывается отдельно: показанные в дизайн-проекте планы служат для согласования размещения.</p><p>Для отделки зала в пояснительной записке предусмотрены керамогранит 600 × 600 мм светлых бежевых оттенков, стены с обшивкой гипсокартоном и гипсокартонный потолок. На листах торговой мебели встречаются цвета RAL 9001 и RAL 9003. Цветовые обозначения мы сопоставляем с древесной фактурой и интерьером. Экранные изображения помогают обсуждать сочетания, а окончательный оттенок и поверхность согласуются по образцам материалов.</p><h3>КАК ЧИТАТЬ ЛИСТЫ ПРОЕКТА И ПОДГОТОВИТЬ ЕГО К РЕАЛИЗАЦИИ</h3><p>Состав дизайн-проекта задаёт порядок просмотра всех 25 листов. Титульный лист обозначает объект, пояснительная записка раскрывает основные решения, а планы показывают размещение торговой мебели и освещения. Затем идут три развёртки стен, чертежи отдельных конструкций, семь листов колористического решения и рекламное оформление. Просмотр от общего плана к детали сохраняет связь между материалами.</p><p>Развёртки стен 01, 02 и 03 стоит рассматривать вместе с планом расстановки. На плане видны положение и глубина конструкции, на развёртке — её высота и организация по вертикали. Несколько ярусов полок занимают один участок пола, но по-разному представляют ассортимент. Оба вида помогают согласовать пропорции пристенных элементов и их связь с кассой и фирменной стеной.</p><p>Семь листов колористического решения интерьера показывают ЛЕАНА с разных точек. На них можно сравнить центральные острова, демонстрационные столы, периметр стеллажей и кассовую зону. Несколько ракурсов позволяют оценить видимость товаров и цельность оформления. Если с одного направления конструкция кажется удачной, полезно проверить её с другого: покупатель перемещается по залу, и торговое оборудование должно оставаться понятным на всём пути знакомства с ассортиментом.</p><p>Рекламное оформление завершает комплект и связывает входную группу с интерьером магазина. Название ЛЕАНА и фирменные элементы поддерживают узнаваемость пространства. При обсуждении оформления мы сопоставляем вывеску с тем, что покупатель видит внутри: светлой торговой мебелью, древесными поверхностями и стеной за кассой. Внешний и внутренний образ магазина согласуются как части одного проекта.</p><p>Перед реализацией проекта наша компания уточняет фактические размеры помещения и согласует торговое оборудование с заказчиком. Затем планы и чертежи сопоставляются с отделкой, расположением подключений и работой профильных подрядчиков. Вентиляция, кондиционирование и электрика требуют отдельных проектов, как указано в пояснительной записке. Последовательное согласование помогает сохранить принятый замысел при переходе от визуализаций к изготовлению конструкций и устройству торгового зала.</p><h3>ЗАКЛЮЧЕНИЕ</h3><p>Дизайн-проект магазина посуды ЛЕАНА показывает, как на площади 45 м² связать пристенную выкладку, центральные конструкции, сервировку и кассовую зону. Планы, развёртки, чертежи и визуализации дополняют друг друга. Мы предлагаем изучить подписанные листы и пояснительную записку, чтобы увидеть не только оформление помещения, но и логику размещения торговой мебели, освещения и рабочих зон.</p><p>Если вы планируете собственный магазин посуды, в компании «Искусство интерьеров» мы можем обсудить ваш ассортимент, помещение и требования к торговому оборудованию. Решения ЛЕАНА служат примером подхода; состав конструкций и их размеры согласуются для конкретного объекта. Другие направления и коллекции мебели для торговых залов разных форматов представлены на главной странице нашего сайта. Для обсуждения проекта можно направить нам план помещения и пожелания к оформлению.</p></div></details><details class="more-info"><summary>Описание фотографий и характеристики<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>1. Титульный лист.</p><p>2. Состав проекта.</p><p>3. Пояснительная записка.</p><p>4. Первоначальный план магазина.</p><p>5. План расстановки торгового оборудования.</p><p>6. План оборудования и освещения.</p><p>7. План расстановки освещения.</p><p>8. План розеток и электрических выводов.</p><p>9. Электрические выводы на плане оборудования.</p><p>10. Развёртка стен 01.</p><p>11. Развёртка стен 02.</p><p>12. Развёртка стен 03.</p><p>13. Кассовый стол.</p><p>14. Островное торговое оборудование.</p><p>15. Стеллаж-пенал.</p><p>16. Пристенная панель и тумба 01.</p><p>17. Пристенная панель и тумба 02.</p><p>18. Колористическое решение интерьера 01.</p><p>19. Колористическое решение интерьера 02.</p><p>20. Колористическое решение интерьера 03.</p><p>21. Колористическое решение интерьера 04.</p><p>22. Колористическое решение интерьера 05.</p><p>23. Колористическое решение интерьера 06.</p><p>24. Колористическое решение интерьера 07.</p><p>25. Рекламное оформление.</p><h3>Торговое оборудование для магазинов посуды и постельного белья на основе коллекции БОГЕМИЯ</h3><p>02 БОГ. Стеллаж тройной для классической посуды.</p><p>13 БОГ. Комплект демонстрационных столов.</p><p>07 БОГ. Блок торговых стеллажей.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/dizajn-proekty-magazinov-posudy/">На страницу дизайн-проектов магазинов посуды и постельного белья <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-posudy-kollekcii-bogemiya/">Посмотреть коллекцию БОГЕМИЯ полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-posudy/">На страницу дизайна интерьера магазинов посуды и постельного белья <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-kollekcii-bogemiya-v-magazinax-posudy-i-domashnix-tovarov/">Ещё фотографии магазинов с торговым оборудованием «БОГЕМИЯ» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-posudy-kollekciya-torgovogo-oborudovaniya-bogemiya/">Дизайн интерьера магазина посуды на основе коллекции торгового оборудования “БОГЕМИЯ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-posudy-sezony-kollekciya-bogemiya/">Фотографии торгового оборудования магазина посуды «Сезоны» на основе коллекции торговой мебели «БОГЕМИЯ» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-postelnogo-belya-bele-postel-kollekciya-bogemiya/">Фотографии торгового оборудования магазина постельного белья «Беле Постель» на основе коллекции торговой мебели «БОГЕМИЯ» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-posudy-i-belya-puh-pero-kollekciya-bogemiya/">Фотографии торгового оборудования в магазине постельного белья «Пух перо» на основе коллекции торговой мебели «БОГЕМИЯ» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<footer id="contacts"><div class="wrap">
+<div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
+<div class="bottom">
+<div><a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a><a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+<div><span>Московская область, пос. Нагорное,<br/>ул. Полковника Романова, 11</span><span>Пн–пт, 10:00–18:00</span><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Как добраться <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></div>
+<div><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/garantijnoe-obsluzhivanie/">Гарантия</a><a href="/shopsart-preview/homesart/">Мебель для дома <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/predlozhenie-sotrudnichestva/">Сотрудничество</a><a href="/shopsart-preview/otkrytie-roznichnoj-seti-magazinov/">Открытие розничной сети</a></div></div>
+<div class="end"><span>Искусство интерьеров · Концепция главной страницы</span><a href="#start">Наверх ↑</a></div></div>
+</footer>
+<dialog aria-labelledby="search-title" id="find"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="search-title">Поиск по сайту</h2><label for="q">Магазин, оборудование или коллекция</label><input aria-controls="results" autocomplete="off" autofocus="" enterkeyhint="search" id="q" maxlength="120" placeholder="Например, стеллажи для обуви" type="search"/><p aria-atomic="true" aria-live="polite" id="count"></p><div id="results"></div><button class="txt" hidden="" id="more">Показать ещё <svg aria-hidden="true" class="i i-down" focusable="false" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></button></dialog>
+<dialog aria-labelledby="all-title" id="catalog-all"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2 id="all-title">Все направления</h2><div class="all directory-list"><section><h3>Оборудование для магазинов</h3><a class="small-link" href="/shopsart-preview/detskie-magaziny-2/">Для детских магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">Для магазинов одежды<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-obuvi/">Для магазинов обуви<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/yuvelirnyj-magaziny/">Для ювелирных магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-sumok/">Для магазинов сумок<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/magaziny-podarki-to/">Для магазинов подарков<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki/">Для магазинов косметики<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-bizhuterii/">Для магазинов бижутерии<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-oruzhiya-i-rybalki/">Для магазинов оружия и рыбалки<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-v-magaziny-posudy/">Для магазинов посуды и постельного белья<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-cvetov/">Для магазинов цветов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-knizhnyx-magazinov-kollekcii-knigolyub/">Для магазинов книг<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-vina-kollekcii-bordo/">Для магазинов вина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovye-stellazhi/">Стеллажи торговые металлические<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kassovye-stoly-resepshn-dlya-magazinov-i-ofisov/">Кассовые столы и стойки ресепшн<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/steklyannye-vitriny/">Стеклянные витрины для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Мебель для бизнеса</h3><a class="small-link" href="/shopsart-preview/mebel-dlya-kafe-barov-restoranov-kollekcii-loft/">Для кафе, баров, ресторанов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-salonov-krasoty-parikmaxerskix-barbershopov/">Для салонов красоты, барбершопов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-avtosalonov-avtotovarov-avtozapchastej/">Для автосалонов, автотоваров<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-ofisov/">Мебель для офисов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/resepshny-dlya-ofisa/">Ресепшн для офиса<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-garderobnyx/">Мебель для гардеробных<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-muzeev/">Мебель для музеев<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Торговые системы</h3><a class="small-link" href="/shopsart-preview/vertikalnye-perforirovannye-sistemy/">Вертикальные перфорированные торговые системы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/zerkala-dlya-magazinov/">Зеркала для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/pufiki-banketki-divany-dlya-magazinov/">Пуфики, банкетки, диваны для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Свет и оформление</h3><a class="small-link" href="/shopsart-preview/osveshhenie-dlya-magazinov/">Освещение для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kartiny-dlya-interera/">Картины для интерьера<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/reklamnoe-oformlenie-magazinov/">Рекламное оформление магазина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/manekeny-torsy/">Торговые манекены, торсы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Материалы для мебели</h3><a class="small-link" href="/shopsart-preview/cvetovaya-gamma-panelej-ldsp-dlya-proizvodstva-torgovogo-oborudovaniya/">Цветовая гамма панелей ЛДСП<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/vysokoglyancevye-paneli-mdf-dlya-proizvodstva-torgovogo-oborudovaniya/">Высокоглянцевые панели МДФ<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/elementy-iz-naturalnogo-dereva-dlya-proizvodstva-torgovogo-oborudovaniya/">Элементы из массива дерева<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/metallizirovannyj-plastik-dlya-otdelki-torgovogo-oborudovaniya/">Металлизированный пластик<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section></div></dialog>
+<dialog aria-label="Меню" id="menu"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2>Меню</h2><button aria-label="Поиск по сайту" class="find-link" data-open="find"><svg aria-hidden="true" class="i i-search" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 1 1 17 0"></path></svg>Поиск по сайту</button><div class="menulinks"><a href="/shopsart-preview/">Главная</a><a href="/shopsart-preview/catalog/">Каталог</a><a href="/shopsart-preview/dizajn-proekty-2/">Проектирование магазинов</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн интерьера</a><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a><a href="/shopsart-preview/homesart/">Мебель для дома</a><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция! Бесплатная расстановка в 3D</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+<details class="other-links"><summary>Услуги и компания <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M5 9l7 7 7-7"></path></svg></summary><div class="menulinks"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div></details>
+<div class="menucontacts"><span>ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</span>
+<a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></dialog>
+<template id="result-icon"><svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></template><dialog aria-labelledby="callback-title" id="callback">
+<button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="callback-title">Заказать звонок</h2>
+<form id="callback-form">
+<label for="callback-name">Ваше имя</label>
+<input autocomplete="name" autofocus="" id="callback-name" maxlength="80" required="" type="text"/>
+<label for="callback-phone">Ваш телефон</label>
+<input autocomplete="tel" id="callback-phone" maxlength="32" placeholder="+7 (___) ___-__-__" required="" type="tel"/>
+<label class="callback-consent"><input required="" type="checkbox"/>
+<span>Соглашаюсь на обработку персональных данных в соответствии с <a href="/shopsart-preview/politika-konfidencialnosti/">политикой конфиденциальности</a>.</span>
+</label>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Отправьте его в почтовой программе, чтобы заказать звонок.</p>
+</form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a>
+</dialog>
+<dialog aria-labelledby="qt" id="quote"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<div class="eyebrow"><i></i>Искусство интерьеров</div><h2 id="qt">Расчёт проекта</h2>
+<p id="quote-note">Опишите задачу. Если есть план с размерами, приложите его к письму в почтовой программе.</p>
+<form id="request"><label for="kind">Что нужно рассчитать</label><select id="kind"><option>Оборудование для магазина</option><option>Бесплатная 3D-расстановка</option><option>Дизайн-проект</option><option>Отдельная мебель</option><option>Мебель для дома</option></select>
+<label for="brief">Расскажите о задаче</label><textarea id="brief" maxlength="850" placeholder="Город, размеры помещения и ваши пожелания" rows="3"></textarea>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Проверьте текст и отправьте его из почтовой программы.</p></form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a></dialog>
+<template id="font-license">Copyright 2021 The Onest Project Authors (https://github.com/simpals/onest)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+</template>
+<template id="search-source"><script id="data" src="/shopsart-preview/shared/search.js"></script></template><script src="/shopsart-preview/shared/sections.js"></script>
+</body></html>

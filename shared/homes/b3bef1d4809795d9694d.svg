@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="790" height="478" viewBox="0 0 790 478" fill="none" stroke="#26463e" stroke-linejoin="round" stroke-linecap="round">
+ <title>План кухни 5400 × 4100 мм. Остров 3000 × 1050 мм, проход 1100 мм.</title>
+ <defs>
+  <pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M18 0H0V18" stroke="#6b8d7e" opacity=".14"/></pattern>
+  <pattern id="wall" patternUnits="userSpaceOnUse" width="6" height="6"><path d="M-1 1L1-1M0 6L6 0M5 7L7 5" stroke="#4f675e" stroke-width="1"/></pattern>
+  <g id="seat" stroke-width="1.5"><rect x="-18" y="-17" rx="8" width="36" height="33" fill="#faf7ef"/><path d="M-19 10q19 11 38 0v5q-19 11-38 0z" fill="#c6a785"/></g>
+  <g id="line"><path d="M-4 4L4-4" stroke-width="1.6"/></g>
+  <g id="bowl" stroke-width=".9"><circle r="13"/><circle r="3" cx="-6" cy="1"/><circle r="4" cx="3" cy="5"/><circle r="4" cx="4" cy="-4"/><circle r="3" cx="-4" cy="-6"/></g>
+ </defs>
+ <rect width="790" height="478" fill="#fbfaf6" stroke="none"/><rect width="790" height="478" fill="url(#grid)" stroke="none"/>
+ <g transform="translate(152 57)">
+  <path d="M0 0H486V369H0z" fill="#fffdf8" stroke="#748d7e" stroke-width="1.3"/>
+  <g fill="url(#wall)" stroke-width="1.8"><path d="M-10-10H496V5H486V0H0V289H-10Z"/><path d="M-10 365H0V369H486V363H496V379H-10Z"/></g>
+  <path d="M-6 289H0V365M0 289H76M76 289A76 76 0 0 1 0 365" stroke-width="1" stroke-dasharray="4 3"/>
+  <g stroke-width="1.3"><rect x="486" y="5" width="10" height="358" fill="#dbece8"/><path d="M491 5V363M486 122H496M486 126H496M486 240H496M486 244H496"/></g>
+  <g stroke-width="1.6"><path d="M0 0H486V54H0z" fill="#f3e7d5"/><path d="M54 0V54M108 0V54M378 0V54M432 0V54M108 50H378"/><path stroke-width=".85" d="M0 0L54 54M54 0L0 54M54 0L108 54M108 0L54 54M378 0L432 54M432 0L378 54M432 0L486 54M486 0L432 54"/>
+   <rect x="210" y="6" width="68" height="39" rx="2" fill="#fffdf8"/>
+   <g stroke-width=".85"><circle cx="224" cy="17" r="7"/><circle cx="224" cy="34" r="6"/><circle cx="260" cy="25" r="13"/><path d="M238 39h9"/></g>
+   <path d="M108 153H378V247.5H108Z" fill="#e1f0eb" stroke="#176e5e" stroke-width="2"/>
+   <path d="M111 245H375V156H111Z" stroke="#a2bcad" stroke-width=".8"/>
+   <use href="#bowl" x="158" y="193"/>
+   <g transform="translate(300 176)"><rect width="52" height="39" rx="2.5" fill="#fff"/><rect x="4" y="4" width="44" height="31" rx="2"/><circle cx="26" cy="20" r="2"/><path d="M26-6V9h3"/><circle cx="26" cy="-6" r="2"/></g>
+   <use href="#seat" x="217" y="259"/><use href="#seat" x="294" y="259"/>
+  </g>
+  <g stroke-width="1" stroke="#517166"><path d="M0-12V-37M486-12V-37M-8-30H494M-13 0H-48M-13 369H-48M-40-7V376M108 253V319M378 253V319M101 310H385M242 58V148M232 154H250M235 55H250M384 153H427M384 247.5H427M419 146V255"/>
+   <use href="#line" x="0" y="-30"/><use href="#line" x="486" y="-30"/><use href="#line" x="-40" y="0"/><use href="#line" x="-40" y="369"/><use href="#line" x="108" y="310"/><use href="#line" x="378" y="310"/><use href="#line" x="419" y="153"/><use href="#line" x="419" y="247"/><use href="#line" x="242" y="54"/><use href="#line" x="242" y="153"/>
+  </g>
+  <g fill="#203d35" stroke="none" font-family="Arial,sans-serif" text-anchor="middle" font-size="17">
+   <text x="243" y="-36">5 400</text><text transform="translate(-47 185) rotate(-90)">4 100</text>
+   <text x="243" y="304">3 000</text><text transform="translate(412 201) rotate(-90)">1 050</text>
+   <text transform="translate(234 104) rotate(-90)" fill="#176e5e">1 100</text>
+   <text x="243" y="204" font-weight="600" font-size="15" fill="#176e5e">Остров</text>
+   <text x="264" y="109" text-anchor="start" fill="#176e5e" font-size="15">Проход</text>
+  </g>
+ </g>
+</svg>

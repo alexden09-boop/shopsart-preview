@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+
+<html lang="ru"><head>
+<link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/183e1517573419a7.woff2" rel="preload" type="font/woff2"/><link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/cac2255f51dd84da.woff2" rel="preload" type="font/woff2"/><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="no-referrer" name="referrer"/><meta content="noindex,nofollow,noarchive" name="robots"/>
+<title>Лофт — Искусство интерьеров</title>
+<link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
+
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
+(()=>{
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const key='shopsart.section';
+ let next=null,timer=0,guard=0,fromDialog=null;
+ const stop=()=>{
+  clearTimeout(timer);clearTimeout(guard);
+  next=null;
+  if(fromDialog?.open)fromDialog.close();
+  fromDialog=null;
+  root.classList.remove('section-leaving','section-entering','section-full');
+ };
+ // Включаем вход до первого кадра только для ссылки из этой же вкладки.
+ try{
+  const memo=JSON.parse(sessionStorage.getItem(key));
+  sessionStorage.removeItem(key);
+  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
+  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
+     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
+   root.classList.toggle('section-full',!!memo.full);
+   root.classList.add('section-entering');
+   guard=setTimeout(stop,950);
+  }
+ }catch{}
+ document.addEventListener('animationend',e=>{
+  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
+ });
+ function go(){
+  if(!next)return;
+  const url=next;
+  next=null;
+  try{
+   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
+    time:Date.now(),full:root.classList.contains('section-full')}));
+  }catch{}
+  // При отмене перехода в самом браузере страница должна остаться доступной.
+  guard=setTimeout(stop,800);
+  location.assign(url.href);
+ }
+ function choose(e){
+  const a=e.target.closest?.('a[href]');
+  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
+     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
+     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
+     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
+  stop();
+  next=new URL(a.href);
+  e.preventDefault();
+  fromDialog=a.closest('dialog[open]');
+  if(fromDialog)e.stopPropagation();
+  const bar=document.querySelector('.site-header');
+  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
+  root.classList.add('section-leaving');
+  timer=setTimeout(go,128);
+ }
+ // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
+ document.addEventListener('click',e=>{
+  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
+ },true);
+ window.addEventListener('click',choose);
+ window.addEventListener('pagehide',stop);
+ window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
+ window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
+ window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
+ reduced.addEventListener?.('change',()=>{if(next)go();stop()});
+})();
+
+// The browser still navigates immediately. On arrival the native compositor
+// animates just the two photo frames, never a frozen copy of the full document.
+(()=>{
+ if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
+    !CSS.supports('view-transition-name: sa-selected-shot'))return;
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const selector='a.piece:is([data-project],[data-photo-link])';
+ const key='shopsart.photo.v1';
+ let picked=null,release=null;
+ function matches(a){
+  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
+    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
+ }
+ // If storage is unavailable, the existing project link fallback remains active.
+ try{sessionStorage.getItem(key)}catch{return}
+ window.shopsartNativePhoto={matches};
+ window.addEventListener('click',e=>{
+  const a=e.target.closest?.(selector);
+  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
+   !e.altKey&&!reduced.matches?a:null;
+ });
+ const cards=()=>Array.from(document.querySelectorAll(selector));
+ const detail=()=>document.querySelector('main .detail-main');
+ const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
+ function read(){
+  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
+  return Array.isArray(state.pairs)?state:{pairs:[]};
+ }
+ function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
+ function capture(box){
+  const img=box?.querySelector('img');
+  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
+  const r=box.getBoundingClientRect();
+  if(!visible(r))return;
+  const rect=img.getBoundingClientRect();
+  const css=getComputedStyle(img);
+  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
+   position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
+   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
+ }
+ function swap(event){
+  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
+  if(!to||!from?.key||reduced.matches)return;
+  const state=read();
+  let pair,back=false,box;
+  if(a.navigationType==='traverse'){
+   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
+   // and the same project visited from two different cards in a single tab.
+   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
+   if(!pair)return;
+   back=to.key===pair.list;
+   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
+  }else if(picked&&picked.href===to.url&&matches(picked)){
+   const index=cards().indexOf(picked);
+   if(index<0)return;
+   pair={list:from.key,index,url:to.url,src:location.href,
+         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
+         query:document.querySelector('#list-query')?.value||''};
+   box=picked.querySelector('.sketch');
+  }else return;
+  if(to.url&&to.url!==(back?pair.src:pair.url))return;
+  const frame=capture(box);
+  if(!frame)return;
+  state.next={pair,back,time:Date.now(),frame};
+  save(state);
+ }
+ function restore(pair){
+  const input=document.querySelector('#list-query');
+  const buttons=Array.from(document.querySelectorAll('.filters button'));
+  if(pair.query&&input)input.value=pair.query;
+  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
+  if(pair.query||pair.filter)window.applyList?.();
+  const link=cards()[pair.index];
+  if(link?.href===pair.url)return link.querySelector('.sketch');
+ }
+ function fly({frame,back},box){
+  const img=box?.querySelector('img');
+  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
+     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
+  const controller=new AbortController(),signal=controller.signal;
+  const ghost=document.createElement('span'),copy=new Image();
+  let vt;
+  function clear(){
+   if(signal.aborted)return;
+   controller.abort();
+   clearTimeout(deadline);
+   ghost.remove();
+   box.removeAttribute('data-sa-shot');
+   box.removeAttribute('data-sa-waiting');
+   delete root.dataset.saTravel;
+   release=null;
+  }
+  release=()=>{vt?.skipTransition();clear()};
+  const deadline=setTimeout(release,160);
+  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
+   window.addEventListener(name,release,{signal,passive:true,capture:true});
+  }
+  // Mobile Chromium also fires resize while committing its initial viewport.
+  const width=innerWidth,height=innerHeight;
+  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
+  window.addEventListener('resize',resized,{signal,passive:true});
+  reduced.addEventListener('change',release,{signal});
+  ghost.className='sa-photo-source';
+  ghost.setAttribute('aria-hidden','true');
+  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
+  copy.alt='';
+  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
+   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
+  copy.style.scale=String(frame.zoom);
+  copy.src=frame.src;
+  ghost.append(copy);
+  // Avoid late flights and empty snapshots on a slow connection. While decoding
+  // both images the real page keeps its normal loading and focus behaviour.
+  Promise.all([img.decode(),copy.decode()]).then(()=>{
+   if(signal.aborted)return;
+   requestAnimationFrame(()=>{
+    if(signal.aborted)return;
+    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
+    clearTimeout(deadline);
+    root.dataset.saTravel=back?'back':'open';
+    box.setAttribute('data-sa-waiting','');
+    ghost.setAttribute('data-sa-shot','');
+    document.body.append(ghost);
+    try{
+     vt=document.startViewTransition(()=>{
+      if(signal.aborted)return;
+      ghost.remove();
+      box.removeAttribute('data-sa-waiting');
+      box.setAttribute('data-sa-shot','');
+     });
+     vt.ready.catch(clear);
+     vt.finished.then(clear,clear);
+    }catch{clear()}
+   });
+  },clear);
+ }
+ function reveal(){
+  const state=read(),next=state.next;
+  if(!next)return;
+  delete state.next;
+  save(state);
+  const {pair,back,time}=next;
+  const entry=navigation.currentEntry;
+  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
+     navigation.activation?.navigationType==='reload'||!entry?.key)return;
+  const origin=navigation.activation?.from?.key;
+  if(origin&&origin!==(back?pair.detail:pair.list))return;
+  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
+  if(!back){
+   pair.detail=entry.key;
+   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
+   save(state);
+  }
+  fly(next,back?restore(pair):detail());
+ }
+ const arrive=()=>{try{reveal()}catch{release?.()}};
+ window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
+ window.addEventListener('pagehide',()=>{picked=null;release?.()});
+ window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
+ document.addEventListener('DOMContentLoaded',arrive,{once:true});
+})();
+
+</script><script>
+/* Allow an offline copy to lose a high-resolution asset without losing the picture. */
+document.addEventListener('error',function(e){
+ const img=e.target;
+ if(img instanceof HTMLImageElement && img.hasAttribute('data-hd') && img.hasAttribute('srcset') && !img.naturalWidth){
+  img.removeAttribute('srcset');
+ }
+},true);
+</script>
+</head><body class="inner inner-catalog" id="start">
+<a class="skip" href="#main">К содержанию</a>
+<header class="site-header">
+<div class="site-mast">
+<div class="mast-info">
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
+<a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
+<div class="mast-phones">
+<a href="tel:+74957784559">+7 (495) 778-45-59</a>
+<a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<span>(мы в мессенджерах)</span>
+</div>
+<div class="mast-mail">Напишите нам:<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+</div>
+<button aria-haspopup="dialog" class="order-call" data-open="callback" type="button">Заказать звонок</button>
+<div class="mast-menu">
+<button aria-haspopup="dialog" aria-label="Открыть меню" class="browse" data-open="menu" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"></path></svg>Меню</button>
+<nav aria-label="Основное меню" class="site-nav">
+<div class="nav-unit nav-catalog selected"><a href="/shopsart-preview/catalog/">Каталог</a></div>
+<div class="nav-unit nav-group nav-planning">
+<button aria-controls="links-planning" aria-expanded="false" class="nav-toggle" type="button">Проектирование магазинов<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-planning"><a href="/shopsart-preview/dizajn-proekty-2/">Разработка дизайн-проекта</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Разработка дизайна интерьера</a></div>
+</div>
+<div class="nav-unit nav-design"><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a></div>
+<div class="nav-unit nav-projects"><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a></div>
+<div class="nav-unit nav-home"><a href="/shopsart-preview/homesart/">Мебель для дома</a></div>
+<div class="nav-unit nav-offer"><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция!</a></div>
+<div class="nav-unit nav-group nav-company">
+<button aria-controls="links-company" aria-expanded="false" class="nav-toggle" type="button">О компании<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-company"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div>
+</div>
+<div class="nav-unit nav-contacts"><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+</nav>
+<button aria-haspopup="dialog" aria-label="Поиск по сайту" class="site-search" data-open="find" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"></path></svg></button>
+</div>
+</div>
+</header>
+<main id="main"><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none">
+ <defs>
+  <filter id="sa-print-edges" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
+   <feConvolveMatrix order="3" kernelMatrix="0 -0.10 0 -0.10 1.40 -0.10 0 -0.10 0" divisor="1" edgeMode="duplicate" preserveAlpha="true"/>
+  </filter>
+ </defs>
+</svg>
+<section class="split-shell"><div class="wrap split-intro detail-intro"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/mebel-dlya-salonov-krasoty-parikmaxerskix-barbershopov/">Салоны красоты</a></div><div class="eyebrow"><i></i>Коллекция</div><h1>Лофт</h1><p>Мебель для салонов красоты парикмахерских барбершопов коллекции ЛОФТ</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/mebel-dlya-salonov-krasoty-parikmaxerskix-barbershopov/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.449735"><img fetchpriority="high" src="/shopsart-preview/media/extras/2ba5bb516cbe052d23.jpg" alt="Лофт" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-preview/media/extras/2ba5bb516cbe052d23.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption="01 ЛОФТ салон. Тележка косметолога. Размер: 940(h)х340х370мм. Тележка косметолога или парикмахера на металлическом каркасе с полками из ЛДСП или массива дерева. Тележка используется в салонах красоты, барбершопах и парикмахерских. Удобна в использовании, может передвигаться по залу на колесиках."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/36b31dd319c8c8dae6.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption="02 ЛОФТ салон. Тележка парикмахера. Размер: 940(h)х350х400мм. Тележка парикмахера на металлическом каркасе с выдвижными ящиками используется в салонах красоты и барбершопах оформленными в стиле Лофт. Тумба изготавливается из МАССИВА ДЕРЕВА или ЛДСП."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/0a6cbf2a15ba888144.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption="03 ЛОФТ салон. Тележка для барбершопа. Размер: 1050(h)х400х500мм. Мебель для барбершопа в виде тележки на металлическом каркасе и высоких ножках с колесиками. Тележка используется в салонах красоты оформленным в стиле Лофт, легко передвигается по залу, имеет 4 выдвижных ящика."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/a463143c54ade2c329.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption="04 ЛОФТ салон. Тумба косметолога. Размер: 700(h)х400х500мм. Тумба с выдвижными ящиками для косметики. Тумба с ящиками передвижная, используется для салонов красоты в стиле Лофт. Изготавливается из МАССИВА ДЕРЕВА или ЛДСП."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/1977c8b28531e3f49f.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption="05 ЛОФТ салон. Консоль для парикмахера. Размер: 850(h)х800х300мм. Консоль для зеркала на металлическом каркасе. Консоль-полочка в стиле Лофт, изготавливается из МАССИВА ДЕРЕВА или ЛДСП и каркаса из металла."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/f2f9d706b630fe44a3.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 7" aria-pressed="false" data-select="6" data-photo-caption="06 ЛОФТ салон. Косметический стол. Размер: 860(h)х1000х400мм. Косметический стол с выдвижными ящиками на металлическом каркасе в стиле Лофт, изготавливается из МАССИВА ДЕРЕВА или ЛДСП, используется вместе с зеркалом в парикмахерской или как отдельно стоящий элемент мебели."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/eba88bc6c11999b70a.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 8" aria-pressed="false" data-select="7" data-photo-caption="07 ЛОФТ салон. Зеркало в деревянной раме для барбершопа. Размер: 1300(h)х950х32мм. Настенное зеркало в раме из МАССИВА ДЕРЕВА или ЛДСП используется в парикмахерских или барбершопах. Зеркало крепится на стену."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/b0670cbbe960223078.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 9" aria-pressed="false" data-select="8" data-photo-caption="08 ЛОФТ салон. Напольное зеркало в металлическом каркасе. Размер: 2100(h)х950х200мм. Напольное зеркало в широкой раме из ЛДСП обрамленное металлическим каркасом. Зеркало в раме выполнено в стиле Лофт, устанавливается на пол."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/098c402104c212ce8b.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 10" aria-pressed="false" data-select="9" data-photo-caption="09 ЛОФТ салон. Гримерное напольное зеркало. Размер: 2000(h)х1000х100мм. Зеркало гримерное с подсветкой, изготавливается из широкой рамы ЛДСП со встроенными лампами."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/76d87a8a293241708e.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 11" aria-pressed="false" data-select="10" data-photo-caption="10 ЛОФТ салон. Место барбера. Размер зеркала: 1300(h)х950х32мм. Размер столика: 860(h)х1000х400мм. Комплект мебели для рабочего места барбера выполнен в стиле Лофт. Зеркало обрамляется широкой деревянной рамой. Столик визажиста содержит три выдвижных ящика, имеет в своей основе металлический каркас."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/c3c5f2fe65d16ab776.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 12" aria-pressed="false" data-select="11" data-photo-caption="11 ЛОФТ салон. Место визажиста. Размер зеркала: 1300(h)х950х100мм. Размер столика: 860(h)х1000х400мм. Комплект мебели для рабочего места визажиста выполнен в стиле Лофт. Зеркало изготовлено из МАССИВА ДЕРЕВА или ЛДП, крепится на стену. В зеркало устанавливается передняя подсветка. Столик на основе металлического каркаса содержит выдвижные ящики."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/d75522f36a9e40a875.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 13" aria-pressed="false" data-select="12" data-photo-caption="12 ЛОФТ салон. Комплект мебели для парикмахера. Размер зеркала: 1300(h)х950х32мм. Размер консоли: 860(h)х1000х400мм. Размер тумбы: 940(h)х350х400мм. Мебель для парикмахера в стиле ЛОФТ выполнена на металлическом каркасе в сочетании с ЛДСП. Тумба на колесиках с выдвижными ящиками, консоль с подножьем и полочкой. Легкий и стильный комплект для салона красоты или парикмахерских."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/b9ddb537bb889a7c26.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 14" aria-pressed="false" data-select="13" data-photo-caption="13 ЛОФТ салон. Комплект мебели для салона красоты с гримерным зеркалом. Размер зеркала: 1300(h)х950х100мм. Размер консоли: 860(h)х1000х400мм. Размер тумбы: 940(h)х350х400мм. Стильный комплект в стиле Лофт с гримерным зеркалом подойдет для работы не только парикмахеру, но и визажисту. Мебель изготавливается из МАССИВА ДЕРЕВА или ЛДСП на металлическом каркасе."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/d1fbd016be5277b875.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 15" aria-pressed="false" data-select="14" data-photo-caption="14 ЛОФТ салон. Комплект мебели для барбершопа. Размер зеркала: 1300(h)х950х32мм. Размер столика: 860(h)х1000х400мм. Размер тумбы: 1050(h)х400х500мм. Комплект мебели для барбершопа выполнен в стиле Лофт, из МАССИВА ДЕРЕВА или ЛДСП. Барбершоп-тумба на колесиках, имеет несколько выдвижных ящиков и удобна для перемещения. Столик под зеркалом служит не только в виде полки, но и имеет рабочие зоны в виде ящиков."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/3b8b4eaeeb27845d4f.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 16" aria-pressed="false" data-select="15" data-photo-caption="15 ЛОФТ салон. Комплект мебели для салона красоты. Размер зеркала: 2100(h)х950х200мм. Размер столика: 860(h)х1000х400мм. Размер тумбы: 940(h)х340х370мм. В комплект мебели входят: большое зеркало в раме, тумба парикмахера на колесиках, столик на металлическом каркасе с выдвижными ящиками в стиле Лофт. Мебель производится из МАССИВА ДЕРЕВА или ЛДСП."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/1092d9f3a792fb5cba.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 17" aria-pressed="false" data-select="16" data-photo-caption="16 ЛОФТ салон. Место парикмахера. Размер зеркала: 2100(h)х950х200мм. Размер тумбы: 700(h)х400х500мм. Зона парикмахера выполнена в стиле Лофт. Большое зеркало приставляется к стене и имеет подножку. Рядом ставится тумба парикмахера на колесиках. Мебель производится из МАССИВА ДЕРЕВА или ЛДСП."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/7ce086415b0dba5d3c.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 18" aria-pressed="false" data-select="17" data-photo-caption="17 ЛОФТ салон. Шкаф для массажного кабинета. Размер: 2300(h)х600х400мм. Шкаф в виде открытого стеллажа с ячейками для полотенец, салфеток и простыней. Изготавливается из ЛДСП."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/49f6d22e585e92ce7f.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 19" aria-pressed="false" data-select="18" data-photo-caption="18 ЛОФТ салон. Стеллаж для косметического кабинета. Размер: 2300(h)х1200х400мм. Стеллаж открытый, для косметического кабинета изготавливается из ЛДСП. Стеллаж используется для складирования полотенец, простыней и косметики."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/931801bfdbbd991f24.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 20" aria-pressed="false" data-select="19" data-photo-caption="19 ЛОФТ салон. Шкаф для парикмахерской. Размер: 2300(h)х1800х400мм. Шкаф парикмахерский с ячейками для принадлежностей. Изготавливается из ЛДСП. Предназначен для полотенец, расходного материала, красок."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/08fc6e44ed28cbecbc.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 21" aria-pressed="false" data-select="20" data-photo-caption="20 ЛОФТ салон. Комод с выдвижными ящиками. Размер: 1050(h)х1530х600мм. Комод с выдвижными ящиками для косметического кабинета. Изготавливается из МАССИВА ДЕРЕВА или ЛДСП. Используется для салфеток или полотенец."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/432cb920e0ecba8193.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 22" aria-pressed="false" data-select="21" data-photo-caption="21 ЛОФТ салон. Столики демонстрационные для товара. Размер большого столика: 750(h)х1300х600мм. Размер малого столика: 500(h)х1100х500мм. Столики для демонстрации товара выполнены в стиле Лофт, изготавливаются из МАССИВА ДЕРЕВА или ЛДСП. Устанавливаются в салонах красоты для продажи товара или служат для презентаций."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/4525fc6ee659106d4c.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 23" aria-pressed="false" data-select="22" data-photo-caption="22 ЛОФТ салон. Столик для товара. Размер: 970(h)х1200х600мм. Островной столик для товара выполнен из металлического каркаса со столешницей из массива дерева и стеклянного колпака. Предназначен для выкладки и продажи товара."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/675f06e2c5d3821ac5.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 24" aria-pressed="false" data-select="23" data-photo-caption="23 ЛОФТ салон. Маникюрный стол. Размер: 700(h)х1200х600мм. Маникюрный стол изготавливается в стиле Лофт. Верхняя столешница производится из МАССИВА ДЕРЕВА или ЛДСП и монтируется на металлический каркас. Место маникюра устанавливается в комплекте с другой мебелью."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/a277e8fec2f61ef84a.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 25" aria-pressed="false" data-select="24" data-photo-caption="24 ЛОФТ салон. Кассовая зона для администратора. Размер: 1200(h)х3000х500мм. Стол кассовый в стиле Лофт изготавливается из ЛДСП. Стол имеет зону кассы для установки кассового аппарата и клиентскую зону уровнем ниже. Мебель для парикмахерских и салонов изготавливается в любом размере. По желанию Заказчика наносится логотип."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/a293f2c83b91289e31.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 26" aria-pressed="false" data-select="25" data-photo-caption="25 ЛОФТ салон. Стойка администратора салона красоты. Размер: 1200(h)х2000х500мм. Стойка администратора в стиле Лофт изготавливается из ЛДСП, имеет выдвижные ящики и зону для кассы. Мебель для салона красоты может изготавливаться по индивидуальному проекту и с любым внутренним наполнением. На стойку администратора можно нанести логотип Вашего салона."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/2cbe8c046580b5a1f4.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 27" aria-pressed="false" data-select="26" data-photo-caption="26 ЛОФТ салон. Стол администратора барбершопа. Размер: 1200(h)х1800х600мм. Стол администратора выполнен в стиле Лофт. Производится из металлического каркаса и ЛДСП. Передняя панель служит не только декором, но и скрывает кассовую зону. Мебель для барбершопа может быть изготовлена с учетом Ваших размеров и пожеланий по наполнению выдвижными ящиками, тумбами, полками и пр."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/d4b38322a8c73e2442.jpg" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 27</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (27)</button></div></div></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>Мебель, выполненная в индустриальном стиле Лофт, создает ауру в интерьере, что способствует процветанию бизнеса, так как людям хочется</p><p>вернуться сюда еще и насладится эстетикой интерьера и уходом за собой и своим телом.</p><p>Присутствие металла в изготовлении мебели для салонов красоты, барбершопов и парикмахерских создает брутальность и показывает красоту линий, за счет которых, пространство выглядит организованным. Использование в производстве мебели натурального</p><p>дерева создает уют, передающий тепло неповторимого рисунка древесины, проглядывающего сквозь тонкий слой лака или воска.</p><p>В каталоге мебели для салонов красоты представлены: рабочие столы, ресепшены, кассовые зоны, маникюрные столики, тумбы накопители, столики для косметики, торговые столики, консоли для парикмахера, большой выбор различных зеркал в рамах, тумбы</p><p>парикмахера на колесиках.</p><p>Оборудование для салона красоты может быть изготовлено индивидуально по размерам Заказчика и в индивидуальной в цветовой гамме Вашего салона.</p><p>В нашем каталоге можно подобрать любое оборудование для вашего бизнеса. Оборудование парикмахерской включает в себя стол администратора, стол визажиста, место маникюра, место парикмахера. Мы не ограничиваемся ассортиментом в каталоге,</p><p>а можем изготовить любую мебель по индивидуальному дизайну.</p><p>Наша мебель предназначена не только для общественных интерьеров, а также для жилых помещений.</p><p>Компания «Искусство интерьеров» – это надежный производитель мебели для салонов красоты, парикмахерских, барбершопов. У нас имеются собственные цеха по изготовлению мебели с использованием качественных материалов. Заказывая оснащение для вашего заведения в нашей компании, вы получаете прочное и стильное оборудование. Благодаря усилиям и мастерству команды специалистов вы сэкономите время и нервы, не думая, какая мебель для салона красоты будет выглядеть более привлекательной для клиентов.</p><h3>Особенности мебели для салона красоты парикмахерской барбершопа</h3><p>Оснащение бьюти-заведения напрямую зависит от разнообразия и специфики предоставляемых в нём услуг, а также от того, на какую клиентскую аудиторию они рассчитаны. Но независимо от дизайна выбранная мебель должна обеспечить персоналу салона красоты или парикмахерской рабочие места, комфортные как для них самих, так и для посетителей. Не менее важен этот нюанс для оснащения барбершопа. Мастер должен получить такое рабочее место, которое обеспечит ему максимальные удобства в процессе стрижки и бритья бороды клиента даже в тех случаях, когда приходится использовать очень острую и опасную бритву.</p><p>Поскольку поток посетителей в бьюти-заведениях регулярный, эксплуатация мебели практически непрерывна. Поэтому следует выбирать прочные конструкции. Они прослужат долго. Важно, чтобы оборудование соответствовало выполняемым мастерами салона процедурам. Когда парикмахер или визажист трудятся на функциональном и удобном рабочем месте, им гораздо проще и легче получить доступ ко всем обрабатываемым зонам внешности клиента.</p><h3>Почему именно мы?</h3><p>В нашей компании работают настоящие профессионалы. Доказательством этому являются новые разработки, которыми радуют нас регулярно дизайнеры. Они точно знают, каким должно быть место маникюра или стол визажиста. Мы изготовим функциональную и стильную мебель для парикмахерской или барбершопа. У нас можно купить оборудование для салона красоты, в частности:</p><ul><li>тележку косметолога (парикмахера, барбершопа);</li><li>консоль для парикмахера;</li><li>тумбу косметолога;</li><li>зеркала;</li><li>маникюрный стол;</li><li>косметический стол;</li><li>стол визажиста;</li><li>стол парикмахера;</li><li>комплект мебели для парикмахера (барбершопа и т.д.);</li><li>шкаф для массажного кабинета</li></ul><p>и другую мебель.</p><p>Каждая новая разработка дизайнеров компании – это воплощение актуальных интерьерных тенденций в сочетании с креативным подходом. Вам достаточно заказать место парикмахера или любую другую мебель для салона красоты или парикмахерской – и вы получите качественное оборудование с оригинальным дизайном. При этом специалисты непременно учитывают пожелания заказчика.</p><p>Для изготовления мебели наша компания применяет высококачественное промышленное оборудование, а также сертифицированные материалы и комплектующие. Все этапы производства конструкций выполняются непосредственно в наших цехах, поэтому мы имеем возможность осуществлять непрерывный контроль. Результат того стоит – наши заказчики получают такое оборудование для своих коммерческих объектов, которое по качеству не уступает продукции европейских фирм. Правда, обойдется мебель совсем не так дорого, как конструкции зарубежного производства.</p><h3>Как заказать мебель для салона красоты парикмахерской барбершопа</h3><p>Любую из коллекций, представленных на сайте нашей компании, можно заказать в том цвете и размерах, которые вам более предпочтительны. Эстетичный интерьер станет настоящей изюминкой бьюти-заведения, ведь в приятной обстановке клиентам проще расслабиться, а мастерам – выполнять свою работу с максимальной отдачей. Приобрести стильное оборудование для барбершопа или салона красоты можно, предварительно оформив заявку через наш сайт. Здесь же, в каталоге, вы можете ознакомиться с нашей продукцией.</p><p>Купить мебель для салона красоты или парикмахерской можно, позвонив по номерам телефонов, указанным на сайте компании. Менеджеры рады ответить на вопросы и проконсультировать вас по ассортименту нашей продукции, а также поделиться рекомендациями, которые значительно облегчат выбор подходящего оборудования.</p><p>Почему удобно оформить заявку через сайт? Преимущество этого способа в том, что здесь нет временных ограничений. Вы можете сделать заказ через сайт в любое время суток и день недели, не выходя из дома. В компании «Искусство интерьеров» обработка заказов выполняется в короткие сроки. Однако, если у вас имеются вопросы, то предпочтительнее оформить заявку по телефону. Так вы сможете пообщаться с менеджерами компании и узнать то, что вас интересует.</p><p>Ещё одно средство для связи с нами – электронная почта. Напишите нам на e-mail. Укажите в письме, какая коллекция мебели вас заинтересовала. Если у вас есть пожелания к заказу, поделитесь ими – мы непременно их учтем.</p><p>Если вы предпочитаете живое общение, приезжайте к нам в офис компании! Здесь вы получите подробные консультации специалистов. Они предложат вам варианты, подходящие под ваши запросы и бюджет.</p><p>Независимо от того, каким из вышеперечисленных способов вы воспользуетесь для оформления заявки, команда нашей компании сделает со своей стороны всё возможное для того, чтобы наше сотрудничество было взаимовыгодным и комфортным.</p><p>Мы заинтересованы в том, чтобы предлагать заказчикам самые удобные условия покупки оснащения для бьюти-заведения по приемлемым ценам. Ради достижения этой цели наши специалисты неустанно исследуют рынок и проводят анализ ценовых изменений. Такой подход позволяет нам поддерживать стабильные и демократичные цены на производимое оборудование.</p><h3>Мебель для салонов красоты парикмахерских барбершопов коллекции Лофт</h3><p>Представляем вашему вниманию коллекцию «Лофт»! Она отлично подходит для оснащения бьюти-заведения. Использование этой стильной мебели поможет создать эффектную и привлекательную атмосферу в салоне. Посетителям понравится пребывание в такой обстановке. Конструкции с оригинальным дизайном изготавливаются из прочного металла. Поверхности оборудования выполнены из шпона массива дерева. Данной коллекции характерна стильная лаконичность. К тому же, она включает в себя широкое разнообразие функциональных и удобных в применении конструкций. Коллекция мебели «Лофт» отличается прочностью и долговечностью.</p><p>Такое оборудование будет способствовать развитию вашего бизнеса, привлекая посетителей, многие годы. Конструкции серии «Лофт» помогут создать стильный интерьер. Дизайн коллекции продуман до мельчайших деталей. Сочетание металла и шпона массива дерева выглядит современно и эстетично.</p><p>Ещё один несомненный плюс мебели коллекции «Лофт» заключается в том, что её дизайн с годами не потеряет своей актуальности. Пройдут десятилетия, но оснащение вашего заведения будет оставаться привлекательным, придавая ему индивидуальность.</p><p>Мебель для салонов красоты, парикмахерских, барбершопов коллекции Лофт представлена на данной странице. В нашей компании вы можете заказать не только эти конструкции, но также разнообразное торговое оборудование для магазинов.</p></div></details><details class="more-info"><summary>Описание фотографий и характеристики<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>Коллекция мебели ЛОФТ для салонов красоты парикмахерских барбершопов</h3><p>01 ЛОФТ салон. Тележка косметолога. Размер: 940(h)х340х370мм. Тележка косметолога или парикмахера на металлическом каркасе с полками из ЛДСП или массива дерева. Тележка используется в салонах красоты, барбершопах и парикмахерских. Удобна в использовании, может передвигаться по залу на колесиках.</p><p>02 ЛОФТ салон. Тележка парикмахера. Размер: 940(h)х350х400мм. Тележка парикмахера на металлическом каркасе с выдвижными ящиками используется в салонах красоты и барбершопах оформленными в стиле Лофт. Тумба изготавливается из МАССИВА ДЕРЕВА или ЛДСП.</p><p>03 ЛОФТ салон. Тележка для барбершопа. Размер: 1050(h)х400х500мм. Мебель для барбершопа в виде тележки на металлическом каркасе и высоких ножках с колесиками. Тележка используется в салонах красоты оформленным в стиле Лофт, легко передвигается по залу, имеет 4 выдвижных ящика.</p><p>04 ЛОФТ салон. Тумба косметолога. Размер: 700(h)х400х500мм. Тумба с выдвижными ящиками для косметики. Тумба с ящиками передвижная, используется для салонов красоты в стиле Лофт. Изготавливается из МАССИВА ДЕРЕВА или ЛДСП.</p><p>05 ЛОФТ салон. Консоль для парикмахера. Размер: 850(h)х800х300мм. Консоль для зеркала на металлическом каркасе. Консоль-полочка в стиле Лофт, изготавливается из МАССИВА ДЕРЕВА или ЛДСП и каркаса из металла.</p><p>06 ЛОФТ салон. Косметический стол. Размер: 860(h)х1000х400мм. Косметический стол с выдвижными ящиками на металлическом каркасе в стиле Лофт, изготавливается из МАССИВА ДЕРЕВА или ЛДСП, используется вместе с зеркалом в парикмахерской или как отдельно стоящий элемент мебели.</p><p>07 ЛОФТ салон. Зеркало в деревянной раме для барбершопа. Размер: 1300(h)х950х32мм. Настенное зеркало в раме из МАССИВА ДЕРЕВА или ЛДСП используется в парикмахерских или барбершопах. Зеркало крепится на стену.</p><p>08 ЛОФТ салон. Напольное зеркало в металлическом каркасе. Размер: 2100(h)х950х200мм. Напольное зеркало в широкой раме из ЛДСП обрамленное металлическим каркасом. Зеркало в раме выполнено в стиле Лофт, устанавливается на пол.</p><p>09 ЛОФТ салон. Гримерное напольное зеркало. Размер: 2000(h)х1000х100мм. Зеркало гримерное с подсветкой, изготавливается из широкой рамы ЛДСП со встроенными лампами.</p><p>10 ЛОФТ салон. Место барбера. Размер зеркала: 1300(h)х950х32мм. Размер столика: 860(h)х1000х400мм. Комплект мебели для рабочего места барбера выполнен в стиле Лофт. Зеркало обрамляется широкой деревянной рамой. Столик визажиста содержит три выдвижных ящика, имеет в своей основе металлический каркас.</p><p>11 ЛОФТ салон. Место визажиста. Размер зеркала: 1300(h)х950х100мм. Размер столика: 860(h)х1000х400мм. Комплект мебели для рабочего места визажиста выполнен в стиле Лофт. Зеркало изготовлено из МАССИВА ДЕРЕВА или ЛДП, крепится на стену. В зеркало устанавливается передняя подсветка. Столик на основе металлического каркаса содержит выдвижные ящики.</p><p>12 ЛОФТ салон. Комплект мебели для парикмахера. Размер зеркала: 1300(h)х950х32мм. Размер консоли: 860(h)х1000х400мм. Размер тумбы: 940(h)х350х400мм. Мебель для парикмахера в стиле ЛОФТ выполнена на металлическом каркасе в сочетании с ЛДСП. Тумба на колесиках с выдвижными ящиками, консоль с подножьем и полочкой. Легкий и стильный комплект для салона красоты или парикмахерских.</p><p>13 ЛОФТ салон. Комплект мебели для салона красоты с гримерным зеркалом. Размер зеркала: 1300(h)х950х100мм. Размер консоли: 860(h)х1000х400мм. Размер тумбы: 940(h)х350х400мм. Стильный комплект в стиле Лофт с гримерным зеркалом подойдет для работы не только парикмахеру, но и визажисту. Мебель изготавливается из МАССИВА ДЕРЕВА или ЛДСП на металлическом каркасе.</p><p>14 ЛОФТ салон. Комплект мебели для барбершопа. Размер зеркала: 1300(h)х950х32мм. Размер столика: 860(h)х1000х400мм. Размер тумбы: 1050(h)х400х500мм. Комплект мебели для барбершопа выполнен в стиле Лофт, из МАССИВА ДЕРЕВА или ЛДСП. Барбершоп-тумба на колесиках, имеет несколько выдвижных ящиков и удобна для перемещения. Столик под зеркалом служит не только в виде полки, но и имеет рабочие зоны в виде ящиков.</p><p>15 ЛОФТ салон. Комплект мебели для салона красоты. Размер зеркала: 2100(h)х950х200мм. Размер столика: 860(h)х1000х400мм. Размер тумбы: 940(h)х340х370мм. В комплект мебели входят: большое зеркало в раме, тумба парикмахера на колесиках, столик на металлическом каркасе с выдвижными ящиками в стиле Лофт. Мебель производится из МАССИВА ДЕРЕВА или ЛДСП.</p><p>16 ЛОФТ салон. Место парикмахера. Размер зеркала: 2100(h)х950х200мм. Размер тумбы: 700(h)х400х500мм. Зона парикмахера выполнена в стиле Лофт. Большое зеркало приставляется к стене и имеет подножку. Рядом ставится тумба парикмахера на колесиках. Мебель производится из МАССИВА ДЕРЕВА или ЛДСП.</p><p>17 ЛОФТ салон. Шкаф для массажного кабинета. Размер: 2300(h)х600х400мм. Шкаф в виде открытого стеллажа с ячейками для полотенец, салфеток и простыней. Изготавливается из ЛДСП.</p><p>18 ЛОФТ салон. Стеллаж для косметического кабинета. Размер: 2300(h)х1200х400мм. Стеллаж открытый, для косметического кабинета изготавливается из ЛДСП. Стеллаж используется для складирования полотенец, простыней и косметики.</p><p>19 ЛОФТ салон. Шкаф для парикмахерской. Размер: 2300(h)х1800х400мм. Шкаф парикмахерский с ячейками для принадлежностей. Изготавливается из ЛДСП. Предназначен для полотенец, расходного материала, красок.</p><p>20 ЛОФТ салон. Комод с выдвижными ящиками. Размер: 1050(h)х1530х600мм. Комод с выдвижными ящиками для косметического кабинета. Изготавливается из МАССИВА ДЕРЕВА или ЛДСП. Используется для салфеток или полотенец.</p><p>21 ЛОФТ салон. Столики демонстрационные для товара. Размер большого столика: 750(h)х1300х600мм. Размер малого столика: 500(h)х1100х500мм. Столики для демонстрации товара выполнены в стиле Лофт, изготавливаются из МАССИВА ДЕРЕВА или ЛДСП. Устанавливаются в салонах красоты для продажи товара или служат для презентаций.</p><p>22 ЛОФТ салон. Столик для товара. Размер: 970(h)х1200х600мм. Островной столик для товара выполнен из металлического каркаса со столешницей из массива дерева и стеклянного колпака. Предназначен для выкладки и продажи товара.</p><p>23 ЛОФТ салон. Маникюрный стол. Размер: 700(h)х1200х600мм. Маникюрный стол изготавливается в стиле Лофт. Верхняя столешница производится из МАССИВА ДЕРЕВА или ЛДСП и монтируется на металлический каркас. Место маникюра устанавливается в комплекте с другой мебелью.</p><p>24 ЛОФТ салон. Кассовая зона для администратора. Размер: 1200(h)х3000х500мм. Стол кассовый в стиле Лофт изготавливается из ЛДСП. Стол имеет зону кассы для установки кассового аппарата и клиентскую зону уровнем ниже. Мебель для парикмахерских и салонов изготавливается в любом размере. По желанию Заказчика наносится логотип.</p><p>25 ЛОФТ салон. Стойка администратора салона красоты. Размер: 1200(h)х2000х500мм. Стойка администратора в стиле Лофт изготавливается из ЛДСП, имеет выдвижные ящики и зону для кассы. Мебель для салона красоты может изготавливаться по индивидуальному проекту и с любым внутренним наполнением. На стойку администратора можно нанести логотип Вашего салона.</p><p>26 ЛОФТ салон. Стол администратора барбершопа. Размер: 1200(h)х1800х600мм. Стол администратора выполнен в стиле Лофт. Производится из металлического каркаса и ЛДСП. Передняя панель служит не только декором, но и скрывает кассовую зону. Мебель для барбершопа может быть изготовлена с учетом Ваших размеров и пожеланий по наполнению выдвижными ящиками, тумбами, полками и пр.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО МЕБЕЛИ ДЛЯ САЛОНОВ КРАСОТЫ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы).</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры мебели, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего салона красоты, барбершопа или парикмахерской.</p><h3>ПРОДАЖА МЕБЕЛИ ДЛЯ САЛОНОВ КРАСОТЫ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления мебели для салона красоты от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж мебели в Вашем салоне красоты. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем мебель для салонов красоты транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/mebel-dlya-salonov-krasoty-parikmaxerskix-barbershopov/">На страницу мебели для салонов красоты <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-dlya-salonov-krasoty-parikmaxerskix-barbershopov/">На страницу дизайна интерьера салонов красоты барбершопов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-dlya-salonov-krasoty-parikmaxerskix-barbershopov-kollekciya-mebeli-loft/">Дизайн интерьера для салонов красоты, парикмахерских, барбершопов на основе коллекции мебели “ЛОФТ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-2-dlya-salonov-krasoty-parikmaxerskix-barbershopov-kollekciya-mebeli-loft/">Дизайн интерьера 2 для салонов красоты, парикмахерских, барбершопов на основе коллекции мебели “ЛОФТ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<footer id="contacts"><div class="wrap">
+<div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
+<div class="bottom">
+<div><a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a><a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+<div><span>Московская область, пос. Нагорное,<br/>ул. Полковника Романова, 11</span><span>Пн–пт, 10:00–18:00</span><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Как добраться <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></div>
+<div><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/garantijnoe-obsluzhivanie/">Гарантия</a><a href="/shopsart-preview/homesart/">Мебель для дома <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/predlozhenie-sotrudnichestva/">Сотрудничество</a><a href="/shopsart-preview/otkrytie-roznichnoj-seti-magazinov/">Открытие розничной сети</a></div></div>
+<div class="end"><span>Искусство интерьеров · Концепция главной страницы</span><a href="#start">Наверх ↑</a></div></div>
+</footer>
+<dialog aria-labelledby="search-title" id="find"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="search-title">Поиск по сайту</h2><label for="q">Магазин, оборудование или коллекция</label><input aria-controls="results" autocomplete="off" autofocus="" enterkeyhint="search" id="q" maxlength="120" placeholder="Например, стеллажи для обуви" type="search"/><p aria-atomic="true" aria-live="polite" id="count"></p><div id="results"></div><button class="txt" hidden="" id="more">Показать ещё <svg aria-hidden="true" class="i i-down" focusable="false" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></button></dialog>
+<dialog aria-labelledby="all-title" id="catalog-all"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2 id="all-title">Все направления</h2><div class="all directory-list"><section><h3>Оборудование для магазинов</h3><a class="small-link" href="/shopsart-preview/detskie-magaziny-2/">Для детских магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">Для магазинов одежды<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-obuvi/">Для магазинов обуви<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/yuvelirnyj-magaziny/">Для ювелирных магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-sumok/">Для магазинов сумок<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/magaziny-podarki-to/">Для магазинов подарков<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki/">Для магазинов косметики<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-bizhuterii/">Для магазинов бижутерии<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-oruzhiya-i-rybalki/">Для магазинов оружия и рыбалки<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-v-magaziny-posudy/">Для магазинов посуды и постельного белья<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-cvetov/">Для магазинов цветов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-knizhnyx-magazinov-kollekcii-knigolyub/">Для магазинов книг<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-vina-kollekcii-bordo/">Для магазинов вина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovye-stellazhi/">Стеллажи торговые металлические<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kassovye-stoly-resepshn-dlya-magazinov-i-ofisov/">Кассовые столы и стойки ресепшн<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/steklyannye-vitriny/">Стеклянные витрины для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Мебель для бизнеса</h3><a class="small-link" href="/shopsart-preview/mebel-dlya-kafe-barov-restoranov-kollekcii-loft/">Для кафе, баров, ресторанов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-salonov-krasoty-parikmaxerskix-barbershopov/">Для салонов красоты, барбершопов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-avtosalonov-avtotovarov-avtozapchastej/">Для автосалонов, автотоваров<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-ofisov/">Мебель для офисов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/resepshny-dlya-ofisa/">Ресепшн для офиса<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-garderobnyx/">Мебель для гардеробных<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-muzeev/">Мебель для музеев<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Торговые системы</h3><a class="small-link" href="/shopsart-preview/vertikalnye-perforirovannye-sistemy/">Вертикальные перфорированные торговые системы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/zerkala-dlya-magazinov/">Зеркала для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/pufiki-banketki-divany-dlya-magazinov/">Пуфики, банкетки, диваны для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Свет и оформление</h3><a class="small-link" href="/shopsart-preview/osveshhenie-dlya-magazinov/">Освещение для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kartiny-dlya-interera/">Картины для интерьера<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/reklamnoe-oformlenie-magazinov/">Рекламное оформление магазина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/manekeny-torsy/">Торговые манекены, торсы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Материалы для мебели</h3><a class="small-link" href="/shopsart-preview/cvetovaya-gamma-panelej-ldsp-dlya-proizvodstva-torgovogo-oborudovaniya/">Цветовая гамма панелей ЛДСП<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/vysokoglyancevye-paneli-mdf-dlya-proizvodstva-torgovogo-oborudovaniya/">Высокоглянцевые панели МДФ<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/elementy-iz-naturalnogo-dereva-dlya-proizvodstva-torgovogo-oborudovaniya/">Элементы из массива дерева<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/metallizirovannyj-plastik-dlya-otdelki-torgovogo-oborudovaniya/">Металлизированный пластик<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section></div></dialog>
+<dialog aria-label="Меню" id="menu"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2>Меню</h2><button aria-label="Поиск по сайту" class="find-link" data-open="find"><svg aria-hidden="true" class="i i-search" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 1 1 17 0"></path></svg>Поиск по сайту</button><div class="menulinks"><a href="/shopsart-preview/">Главная</a><a href="/shopsart-preview/catalog/">Каталог</a><a href="/shopsart-preview/dizajn-proekty-2/">Проектирование магазинов</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн интерьера</a><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a><a href="/shopsart-preview/homesart/">Мебель для дома</a><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция! Бесплатная расстановка в 3D</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+<details class="other-links"><summary>Услуги и компания <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M5 9l7 7 7-7"></path></svg></summary><div class="menulinks"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div></details>
+<div class="menucontacts"><span>ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</span>
+<a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></dialog>
+<template id="result-icon"><svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></template><dialog aria-labelledby="callback-title" id="callback">
+<button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="callback-title">Заказать звонок</h2>
+<form id="callback-form">
+<label for="callback-name">Ваше имя</label>
+<input autocomplete="name" autofocus="" id="callback-name" maxlength="80" required="" type="text"/>
+<label for="callback-phone">Ваш телефон</label>
+<input autocomplete="tel" id="callback-phone" maxlength="32" placeholder="+7 (___) ___-__-__" required="" type="tel"/>
+<label class="callback-consent"><input required="" type="checkbox"/>
+<span>Соглашаюсь на обработку персональных данных в соответствии с <a href="/shopsart-preview/politika-konfidencialnosti/">политикой конфиденциальности</a>.</span>
+</label>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Отправьте его в почтовой программе, чтобы заказать звонок.</p>
+</form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a>
+</dialog>
+<dialog aria-labelledby="qt" id="quote"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<div class="eyebrow"><i></i>Искусство интерьеров</div><h2 id="qt">Расчёт проекта</h2>
+<p id="quote-note">Опишите задачу. Если есть план с размерами, приложите его к письму в почтовой программе.</p>
+<form id="request"><label for="kind">Что нужно рассчитать</label><select id="kind"><option>Оборудование для магазина</option><option>Бесплатная 3D-расстановка</option><option>Дизайн-проект</option><option>Отдельная мебель</option><option>Мебель для дома</option></select>
+<label for="brief">Расскажите о задаче</label><textarea id="brief" maxlength="850" placeholder="Город, размеры помещения и ваши пожелания" rows="3"></textarea>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Проверьте текст и отправьте его из почтовой программы.</p></form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a></dialog>
+<template id="font-license">Copyright 2021 The Onest Project Authors (https://github.com/simpals/onest)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+</template>
+<template id="search-source"><script id="data" src="/shopsart-preview/shared/search.js"></script></template><script src="/shopsart-preview/shared/sections.js"></script>
+</body></html>

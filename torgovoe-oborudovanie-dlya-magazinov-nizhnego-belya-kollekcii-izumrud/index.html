@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+
+<html lang="ru"><head>
+<link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/183e1517573419a7.woff2" rel="preload" type="font/woff2"/><link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/cac2255f51dd84da.woff2" rel="preload" type="font/woff2"/><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="no-referrer" name="referrer"/><meta content="noindex,nofollow,noarchive" name="robots"/>
+<title>Изумруд — Искусство интерьеров</title>
+<link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
+
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
+(()=>{
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const key='shopsart.section';
+ let next=null,timer=0,guard=0,fromDialog=null;
+ const stop=()=>{
+  clearTimeout(timer);clearTimeout(guard);
+  next=null;
+  if(fromDialog?.open)fromDialog.close();
+  fromDialog=null;
+  root.classList.remove('section-leaving','section-entering','section-full');
+ };
+ // Включаем вход до первого кадра только для ссылки из этой же вкладки.
+ try{
+  const memo=JSON.parse(sessionStorage.getItem(key));
+  sessionStorage.removeItem(key);
+  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
+  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
+     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
+   root.classList.toggle('section-full',!!memo.full);
+   root.classList.add('section-entering');
+   guard=setTimeout(stop,950);
+  }
+ }catch{}
+ document.addEventListener('animationend',e=>{
+  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
+ });
+ function go(){
+  if(!next)return;
+  const url=next;
+  next=null;
+  try{
+   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
+    time:Date.now(),full:root.classList.contains('section-full')}));
+  }catch{}
+  // При отмене перехода в самом браузере страница должна остаться доступной.
+  guard=setTimeout(stop,800);
+  location.assign(url.href);
+ }
+ function choose(e){
+  const a=e.target.closest?.('a[href]');
+  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
+     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
+     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
+     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
+  stop();
+  next=new URL(a.href);
+  e.preventDefault();
+  fromDialog=a.closest('dialog[open]');
+  if(fromDialog)e.stopPropagation();
+  const bar=document.querySelector('.site-header');
+  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
+  root.classList.add('section-leaving');
+  timer=setTimeout(go,128);
+ }
+ // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
+ document.addEventListener('click',e=>{
+  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
+ },true);
+ window.addEventListener('click',choose);
+ window.addEventListener('pagehide',stop);
+ window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
+ window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
+ window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
+ reduced.addEventListener?.('change',()=>{if(next)go();stop()});
+})();
+
+// The browser still navigates immediately. On arrival the native compositor
+// animates just the two photo frames, never a frozen copy of the full document.
+(()=>{
+ if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
+    !CSS.supports('view-transition-name: sa-selected-shot'))return;
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const selector='a.piece:is([data-project],[data-photo-link])';
+ const key='shopsart.photo.v1';
+ let picked=null,release=null;
+ function matches(a){
+  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
+    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
+ }
+ // If storage is unavailable, the existing project link fallback remains active.
+ try{sessionStorage.getItem(key)}catch{return}
+ window.shopsartNativePhoto={matches};
+ window.addEventListener('click',e=>{
+  const a=e.target.closest?.(selector);
+  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
+   !e.altKey&&!reduced.matches?a:null;
+ });
+ const cards=()=>Array.from(document.querySelectorAll(selector));
+ const detail=()=>document.querySelector('main .detail-main');
+ const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
+ function read(){
+  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
+  return Array.isArray(state.pairs)?state:{pairs:[]};
+ }
+ function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
+ function capture(box){
+  const img=box?.querySelector('img');
+  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
+  const r=box.getBoundingClientRect();
+  if(!visible(r))return;
+  const rect=img.getBoundingClientRect();
+  const css=getComputedStyle(img);
+  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
+   position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
+   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
+ }
+ function swap(event){
+  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
+  if(!to||!from?.key||reduced.matches)return;
+  const state=read();
+  let pair,back=false,box;
+  if(a.navigationType==='traverse'){
+   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
+   // and the same project visited from two different cards in a single tab.
+   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
+   if(!pair)return;
+   back=to.key===pair.list;
+   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
+  }else if(picked&&picked.href===to.url&&matches(picked)){
+   const index=cards().indexOf(picked);
+   if(index<0)return;
+   pair={list:from.key,index,url:to.url,src:location.href,
+         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
+         query:document.querySelector('#list-query')?.value||''};
+   box=picked.querySelector('.sketch');
+  }else return;
+  if(to.url&&to.url!==(back?pair.src:pair.url))return;
+  const frame=capture(box);
+  if(!frame)return;
+  state.next={pair,back,time:Date.now(),frame};
+  save(state);
+ }
+ function restore(pair){
+  const input=document.querySelector('#list-query');
+  const buttons=Array.from(document.querySelectorAll('.filters button'));
+  if(pair.query&&input)input.value=pair.query;
+  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
+  if(pair.query||pair.filter)window.applyList?.();
+  const link=cards()[pair.index];
+  if(link?.href===pair.url)return link.querySelector('.sketch');
+ }
+ function fly({frame,back},box){
+  const img=box?.querySelector('img');
+  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
+     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
+  const controller=new AbortController(),signal=controller.signal;
+  const ghost=document.createElement('span'),copy=new Image();
+  let vt;
+  function clear(){
+   if(signal.aborted)return;
+   controller.abort();
+   clearTimeout(deadline);
+   ghost.remove();
+   box.removeAttribute('data-sa-shot');
+   box.removeAttribute('data-sa-waiting');
+   delete root.dataset.saTravel;
+   release=null;
+  }
+  release=()=>{vt?.skipTransition();clear()};
+  const deadline=setTimeout(release,160);
+  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
+   window.addEventListener(name,release,{signal,passive:true,capture:true});
+  }
+  // Mobile Chromium also fires resize while committing its initial viewport.
+  const width=innerWidth,height=innerHeight;
+  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
+  window.addEventListener('resize',resized,{signal,passive:true});
+  reduced.addEventListener('change',release,{signal});
+  ghost.className='sa-photo-source';
+  ghost.setAttribute('aria-hidden','true');
+  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
+  copy.alt='';
+  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
+   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
+  copy.style.scale=String(frame.zoom);
+  copy.src=frame.src;
+  ghost.append(copy);
+  // Avoid late flights and empty snapshots on a slow connection. While decoding
+  // both images the real page keeps its normal loading and focus behaviour.
+  Promise.all([img.decode(),copy.decode()]).then(()=>{
+   if(signal.aborted)return;
+   requestAnimationFrame(()=>{
+    if(signal.aborted)return;
+    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
+    clearTimeout(deadline);
+    root.dataset.saTravel=back?'back':'open';
+    box.setAttribute('data-sa-waiting','');
+    ghost.setAttribute('data-sa-shot','');
+    document.body.append(ghost);
+    try{
+     vt=document.startViewTransition(()=>{
+      if(signal.aborted)return;
+      ghost.remove();
+      box.removeAttribute('data-sa-waiting');
+      box.setAttribute('data-sa-shot','');
+     });
+     vt.ready.catch(clear);
+     vt.finished.then(clear,clear);
+    }catch{clear()}
+   });
+  },clear);
+ }
+ function reveal(){
+  const state=read(),next=state.next;
+  if(!next)return;
+  delete state.next;
+  save(state);
+  const {pair,back,time}=next;
+  const entry=navigation.currentEntry;
+  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
+     navigation.activation?.navigationType==='reload'||!entry?.key)return;
+  const origin=navigation.activation?.from?.key;
+  if(origin&&origin!==(back?pair.detail:pair.list))return;
+  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
+  if(!back){
+   pair.detail=entry.key;
+   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
+   save(state);
+  }
+  fly(next,back?restore(pair):detail());
+ }
+ const arrive=()=>{try{reveal()}catch{release?.()}};
+ window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
+ window.addEventListener('pagehide',()=>{picked=null;release?.()});
+ window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
+ document.addEventListener('DOMContentLoaded',arrive,{once:true});
+})();
+
+</script><script>
+/* Allow an offline copy to lose a high-resolution asset without losing the picture. */
+document.addEventListener('error',function(e){
+ const img=e.target;
+ if(img instanceof HTMLImageElement && img.hasAttribute('data-hd') && img.hasAttribute('srcset') && !img.naturalWidth){
+  img.removeAttribute('srcset');
+ }
+},true);
+</script>
+</head><body class="inner inner-catalog" id="start">
+<a class="skip" href="#main">К содержанию</a>
+<header class="site-header">
+<div class="site-mast">
+<div class="mast-info">
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
+<a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
+<div class="mast-phones">
+<a href="tel:+74957784559">+7 (495) 778-45-59</a>
+<a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<span>(мы в мессенджерах)</span>
+</div>
+<div class="mast-mail">Напишите нам:<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+</div>
+<button aria-haspopup="dialog" class="order-call" data-open="callback" type="button">Заказать звонок</button>
+<div class="mast-menu">
+<button aria-haspopup="dialog" aria-label="Открыть меню" class="browse" data-open="menu" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"></path></svg>Меню</button>
+<nav aria-label="Основное меню" class="site-nav">
+<div class="nav-unit nav-catalog selected"><a href="/shopsart-preview/catalog/">Каталог</a></div>
+<div class="nav-unit nav-group nav-planning">
+<button aria-controls="links-planning" aria-expanded="false" class="nav-toggle" type="button">Проектирование магазинов<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-planning"><a href="/shopsart-preview/dizajn-proekty-2/">Разработка дизайн-проекта</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Разработка дизайна интерьера</a></div>
+</div>
+<div class="nav-unit nav-design"><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a></div>
+<div class="nav-unit nav-projects"><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a></div>
+<div class="nav-unit nav-home"><a href="/shopsart-preview/homesart/">Мебель для дома</a></div>
+<div class="nav-unit nav-offer"><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция!</a></div>
+<div class="nav-unit nav-group nav-company">
+<button aria-controls="links-company" aria-expanded="false" class="nav-toggle" type="button">О компании<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-company"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div>
+</div>
+<div class="nav-unit nav-contacts"><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+</nav>
+<button aria-haspopup="dialog" aria-label="Поиск по сайту" class="site-search" data-open="find" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"></path></svg></button>
+</div>
+</div>
+</header>
+<main id="main"><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none">
+ <defs>
+  <filter id="sa-print-edges" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
+   <feConvolveMatrix order="3" kernelMatrix="0 -0.10 0 -0.10 1.40 -0.10 0 -0.10 0" divisor="1" edgeMode="duplicate" preserveAlpha="true"/>
+  </filter>
+ </defs>
+</svg>
+<section class="split-shell"><div class="wrap split-intro detail-intro"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">Магазины одежды</a></div><div class="eyebrow"><i></i>Коллекция</div><h1>Изумруд</h1><p>Торговое оборудование для магазинов нижнего белья коллекции ИЗУМРУД</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.415330"><img fetchpriority="high" src="/shopsart-preview/media/extras/4d7bc06088e9268c68.jpg" alt="Изумруд" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-preview/media/extras/4d7bc06088e9268c68.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption="01 ИЗУМРУД. Стеллаж для белья, пристенный. Размер: 2400(h)х3500х400мм. Стеллаж пристенный предназначен для демонстрации нижнего белья. Каркас изделия выполнен из белого, матового ЛДСП 16 мм. Задняя стенка стеллажа имеет декоративные зеркальные вставки, которые придают данному изделию глянец, позволяют создавать дизайнерскую выкладку товара, тем самым привлекая внимания покупателей. Стеллаж укомплектован «П» образными и фронтальными кронштейнами белого цвета, регулируемыми по высоте. В нижней части установлены накопители с выдвижными ящиками для хранения и сортировки товара, изготовленными из высокоглянцевого МДФ, цвет «под дерево»."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/399537f47656272be3.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption="02 ИЗУМРУД. Стеллаж для белья, двухсекционный. Размер: 2400(h)х2500х400мм. Стеллаж для демонстрации нижнего белья состоит из двух секций, имеет открытую конструкцию. Каркас изделия выполнен из белого, матового ЛДСП 16 мм. Торговый стеллаж комплектуется «П» образными и фронтальными кронштейнами белого, матового цвета регулируемыми по высоте. В нижней части установлены накопители с выдвижными ящиками для хранения и сортировки размерного ряда товара, изготовленными из высокоглянцевого МДФ цветом «под дерево». По желанию заказчика изделие и навесные кронштейны могут быть выполнены в любом, другом цвете материалов по палитре цветов RAL."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/186c23647c9d14fb79.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption="03 ИЗУМРУД. Стеллаж для нижнего белья. Размер: 2400(h)х3500х400мм. Стеллаж торговый, пристенный предназначен для демонстрации нижнего белья. Каркас изделия выполнен из белого, матового ЛДСП 16 мм. Задняя стенка стеллажа имеет декоративные вставки из зеркала, которые придают данному изделию лоск и глянец, позволяя тем самым привлекать внимание покупателей к товару. Стеллаж укомплектован «П»-образными и фронтальными кронштейнами белого, матового цвета регулируемыми по высоте. В нижней части установлены накопители с выдвижными ящиками для хранения товара. Изделие может быть выполнено в любом, другом цвете материалов."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/aa796c44c611b6ee89.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption="04 ИЗУМРУД. Блок стеллажей для белья. Размер: 2400(h)х5000х400мм. Блок пристенных стеллажей состоит из открытых секций, предназначен для демонстрации комплектов нижнего белья. Каркас изделия выполнен из белого, матового ЛДСП 16 мм. Навесные кронштейны изготавливаются из металла с порошковой окраской в белый матовый цвет, регулируются по высоте. В нижней части устанавливаются накопители с выдвижными ящиками для хранения запасных товаров, выполнены из высокоглянцевого МДФ цветом «под дерево». Блок торговых стеллажей имеет разнообразную навеску и дает возможность разместить большое количество необходимого товара."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/4bb4f4f3bdde1e72c5.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption="05 ИЗУМРУД. Блок стеллажей для нижнего белья. Размер: 2400(h)х5000х400мм. Блок пристенных торговых стеллажей состоит из трех секций для демонстрации комплектов нижнего белья, сорочек и пр. Каркас изделия изготовлен из белого, матового ЛДСП 16 мм. Навесные кронштейны изготавливаются из металла с порошковой окраской в белый матовый цвет, регулируются по высоте. В нижней части устанавливаются накопители с выдвижными ящиками для хранения модельного ряда товара. Накопители выполнены из высокоглянцевого МДФ, цвет «под дерево». Блок торговых стеллажей имеет разнообразную навеску и дает возможность оптимально разместить необходимый товар."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/6e1156dc487a4f9f46.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 7" aria-pressed="false" data-select="6" data-photo-caption="06 ИЗУМРУД. Блок торговых стеллажей для белья. Размер: 2400(h)х6000х400мм. Блок торговых стеллажей состоит из открытых секций, предназначен для демонстрации комплектов нижнего белья. Каркас изделия изготовлен из белого, матового ЛДСП 16 мм. Торговый блок укомплектован навесными кронштейнами белого, матового цвета. В нижней части устанавливаются накопители с выдвижными ящиками для хранения и сортировки товара, выполненными из высокоглянцевого МДФ цветом «под дерево». По пожеланию заказчика блок торговых стеллажей может быть выполнен в любом другом цвете материалов, металл окрашен в любой цвет по палитре RAL."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/09ef775e727412e137.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 8" aria-pressed="false" data-select="7" data-photo-caption="07 ИЗУМРУД. Стойка для колготок. Размер: 1400(h)х1000х700мм. Стойка островная выполнена из белого, матового ЛДСП 16 мм. Для сортировки и демонстрации колготок установлены ячейки с разделителями, имеющие прозрачную переднюю стенку, которые служат для эффективной демонстрации образцов белья, чулок, колготок. С боковой стороны стойки устанавливается эконом панель для демонстрации мелкогабаритной продукции и накопитель с выдвижными ящиками для сортировки и хранения запасного товара."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/4ec833cd3de4921085.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 9" aria-pressed="false" data-select="8" data-photo-caption="08 ИЗУМРУД. Остров для колготок. Размер: 1400(h)х1000х700мм. Остров для колготок в виде торговой стойки предназначен для демонстрации колготок, белья, чулок и др., изготовлен из белого, матового ЛДСП 16 мм. Для сортировки товара установлены ячейки с разделителями, которые имеют прозрачную переднюю стенку, для эффективной демонстрации образцов представленного товара. С боковой стороны стойки устанавливается эконом панель для навешивания мелкогабаритного товара и накопитель с выдвижными ящиками."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/707231d4f3ac51f5b0.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 10" aria-pressed="false" data-select="9" data-photo-caption="09 ИЗУМРУД. Комод для магазина белья. Размер: 1500(h)х1000х400мм. Комод для нижнего белья и пижам выполнен из белого, матового ЛДСП 16 мм, столешница изготовлена из высокоглянцевого МДФ цветом “под дерево”. Для выкладки товара установлены выдвижные ящики с перегородками для разделения групп товаров и размерного ряда. По желанию заказчика изделие может быть выполнено в любом другом цвете материалов."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/8275c2983ed701d165.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 11" aria-pressed="false" data-select="10" data-photo-caption="10 ИЗУМРУД. Подиум в магазин. Размер: 300(h)х2500х800мм. Подиум демонстрационный выполнен из белого, матового ЛДСП 16 мм, верхняя часть подиума изготовлена из высокоглянцевого МДФ, цвет «под дерево». Демонстрационный подиум под манекены предназначен для оформления островных конструкций в торговом зале или витрины магазина. Подиум может быть выполнен в любом другом цвете ЛДСП и МДФ."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/215bacb9d831fbb762.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 12" aria-pressed="false" data-select="11" data-photo-caption="11 ИЗУМРУД. Кассовый стол. Размер: 1100(h)х2000х600мм. Кассовый стол состоит из рабочего места продавца и стеклянного прилавка для аксессуаров. Каркас кассового стола выполнен из белого, матового ЛДСП 16 мм с декоративной отделкой из высокоглянцевого МДФ, цвет «под дерево». Внутреннее наполнение кассового стола может быть разным: распашные дверки, выдвижные ящики, расположение и количество полок и т.д. Изделие может быть выполнено в любом, другом цвете материалов."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/7923576a8f94a29ce2.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 13" aria-pressed="false" data-select="12" data-photo-caption="12 ИЗУМРУД. Стол для кассы. Размер: 1100(h)х2000х600мм. Стол для кассы состоит из двух секций: кассовый прилавок и стеклянного прилавка для демонстрации аксессуаров. Изделие выполнено из комбинированного материала: каркас и основание из белого, матового ЛДСП 16 мм, декоративная рустовка из высокоглянцевого МДФ цветом «под дерево». Внутреннее наполнение кассового стола имеет открытую конструкцию с полочками, оснащено выдвижными ящиками на направляющих полного выдвижения."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/176dbef710ea86eef9.jpg" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 13</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (13)</button></div></div></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>Торговое оборудование коллекции “ИЗУМРУД” для магазинов нижнего белья и колготок выполнено в изысканной цветовой гамме – в классическом белом цвете в сочетании со вставками цвета «мяты» и высокоглянцевого МДФ в цветовом исполнении «под дерево».</p><p>Белые шкафы с отделкой выдвижных ящиков деревянными глянцевыми панелями. Мятная цветовая гамма является одной из модных уже не один сезон, она создает атмосферу свежести и чистоты в магазине. Торговое оборудование для нижнего белья разнообразно и позволяет выкладывать товар как фронтально, так и в профиль.</p><p>Накопители с удобными выдвижными ящиками, упрощают поиск нужного размера для продавца, манекены и торсы позволяют наглядно демонстрировать товар. В магазине нижнего белья почти всегда предлагаются колготки и чулки. Колготки и чулки выкладываются на островные конструкции с выдвижными ящиками, имеющие прозрачную переднюю стенку, которая необходима для эффективной демонстрации образцов белья, чулок, колготок и т. д.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели для детского магазина следуя вашим пожеланиям.</p><p>Продажа нижнего белья – это бизнес с высокой конкуренцией. Женское нижнее бельё всегда является востребованным товаром, и любая женщина в красивом нижнем белье чувствует себя привлекательной. Для успешных продаж необходимо правильно оформить место для демонстрации нижнего белья с учетом потребностей покупателей, правильно и доступно расположить товар, чтобы была возможность рассмотреть разные модели и быстро отыскать среди них изделия своего размера. Учитывая, обширный ассортимент любого бельевого магазина или отдела самостоятельно подобрать, правильно и грамотно расставить мебель в торговом зале для активных продаж задача не из лёгких.</p><p>Поэтому, с нашей помощью, вы без труда подберёте удобное, практичное и визуально привлекательное торговое оборудование, благодаря которому ваш магазин станет комфортным для покупателей, элегантным и современным. Сотрудники нашей компании разработали коллекцию торговой мебели «Изумруд» в которую вошли все необходимые виды мебели для оснащения торгового зала.</p><h3>Как мебель для нижнего белья способствует росту продаж</h3><p>Любой человек, который посетил магазин одежды, непременно окидывает взглядом торговую мебель с новеньким нижним бельем. Сегодня люди любого возраста любят побаловать себя и близких красивыми вещицами. Спрос на нижнее белье у потребителей не меньше, чем на одежду. Осознавая высокую востребованность данной категории товаров, многие предприниматели принимают решение открыть магазин нижнего белья либо дополнить магазин одежды отделами, в которых представлен широкий ассортимент такой продукции. Поставщиков сегодня хоть отбавляй. Главное – суметь красиво презентовать нижнее белье. Тут владельцам магазинов поможет стильное и функциональное торговое оборудование.</p><p>Существенное влияние на привлечение внимания посетителей оказывают витрины. Эти конструкции сегодня изготавливаются в различных модификациях и конфигурациях. Что касается цветового исполнения, то тут современный рынок торгового оборудования пестрит оригинальными и стильными решениями так ярко и многогранно, как, пожалуй, никогда ранее.</p><p>При выборе витрин следует в первую очередь обращать внимание не на цифру, указанную на ценнике изделия, а качество подсветки, которой оно оснащено. Хорошее освещение играет очень большую роль в презентации нижнего белья, поскольку позволяет посетителям увидеть всю красоту представленных товаров.</p><p>Любая торговая мебель, используемая для размещения и демонстрации белья, должна отвечать ряду требований. Оборудование для одежды и белья можно назвать удобным и функциональным в том случае, если оно обеспечивает доступ к изделиям. Комплекты нижнего белья следует размещать на уровне глаз посетителей. Идеально данную задачу решают современные конструкции, такие как:</p><ul><li>торговые стойки;</li><li>стеллажи для белья;</li><li>мебель для продажи колготок;</li><li>встроенное оборудование для белья.</li></ul><p>Также важно, чтобы оснащение гармонировало с общим стилем коммерческого объекта и было удобным в применении. Не знаете, где купить оборудование для нижнего белья, отвечающее всем этим требованиям? Заказать мебель для магазинов можно в компании «Искусство интерьеров». Мы имеем большой опыт работы в сфере изготовления торгового оборудования. Компания зарекомендовала себя на отечественном рынке как надежный и ответственный производитель мебели для магазинов. Мы предлагаем изготовление торговых конструкций на заказ по индивидуальным параметрам. Заказывать у нас выгодно, поскольку мы являемся не посредниками, а производителями мебели.</p><p>Чтобы вам было легче сделать выбор, мы разместили фотографии выпускаемых нами конструкций в соответствии с их предназначением. Так, оборудование для магазина нижнего белья представлено в соответствующем разделе. Оформить заявку можно в онлайн-формате. Без лишней волокиты вы получите практичную и стильную торговую мебель. Фактически, заказывая оборудование в нашей компании, вы обеспечите своему магазину функциональное и долговечное оснащение по приемлемым ценам.</p><h3>Как правильно использовать торговую мебель для магазина нижнего белья</h3><p>Нижнее белье – это самая откровенная и интимная часть гардероба каждого человека. Поэтому презентация такой продукции требует деликатного подхода. Как показывает практика, магазины нижнего белья больше посещают женщины, нежели мужчины. В связи с этим обстоятельством следует применять торговые конструкции с товарами в зале таким образом, чтобы посетительницы не ощущали скованности. Достичь этой цели помогут следующие рекомендации специалистов.</p><ul><li>1. Желательно использовать в качестве торгового зала просторное помещение. Оптимальная площадь – не менее 30 квадратных метров. Если в магазине продается одежда или другие товары, то нижнее белье следует размещать в отдельной зоне. Важно, чтобы данная продукция выделялась среди других товарных категорий.</li><li>2. Нельзя забывать о ключевом правиле мерчандайзинга – обеспечении свободного доступа посетителей к выставленному на продажу белью.</li><li>3. Очень важен цветовой фон. Для размещения и презентации нижнего белья нередко предпочитают мебель спокойных тонов. Нежелательно применение оборудования, окрашенного в излишне насыщенные, глубокие, темные оттенки.</li><li>4. Мебель для магазина нижнего белья должна быть компактной и гармонировать с общим стилем интерьера. Идеальные торговые конструкции – те, которые незаметны для взоров посетителей, но при этом способны подчеркнуть преимущества выставленных товаров.</li><li>5. При выборе оборудования следует обращать внимание на то, из каких материалов оно изготовлено. Рекомендуется использовать практичные и надежные конструкции, которыми будет удобно пользоваться продавцам-консультантам в магазине.</li></ul><p>Какая мебель пользуется сегодня спросом на отечественном рынке? Очень часто предприниматели выбирают такое оснащение, как:</p><ul><li>перфорированные торговые стойки;</li><li>торговые стеллажи, которые не нужно крепить к стене;</li><li>удобные широкие демонстрационные столы;</li><li>торговые стойки-рейлы, оснащенные большим количеством крючков;</li><li>пуфики для зон примерки;</li><li>примерочные кабины.</li></ul><p>Как выполняется оснащение торгового зала? Здесь существует два варианта:</p><ul><li>1. Арендодатели коммерческого помещения дают согласие на ремонт. В таком случае возможно использовать встроенную в стены торговую мебель. Речь идет о перфорированных и глазковых системах.</li><li>2. Если по договору аренды предпринимателю не разрешается проводить ремонтные работы в коммерческом помещении, то оборудование устанавливается без крепления к стенам. В таком случае применяются торговые конструкции, которые не требуют такой фиксации.</li></ul><p>Комплексное оснащение магазина нижнего белья включает в себя также ресепшен и стеллажи с накопителями. Общим требованием для всех видов конструкций является высокая прочность. Это означает, что они должны выдерживать весовую нагрузку в тех показателях, о которых заявляет производитель оборудования.</p><h3>Почему важно использовать стильную торговую мебель в магазине нижнего белья</h3><p>Каждая женщина в изящном нижнем белье чувствует себя королевой, даже если в этот момент ее тело облачено в скромный длинный наряд или строгий деловой костюм. Потому прекрасная половина человечества очень серьезно относится к покупке этих изделий. И, конечно же, многие мужчины знают, что роскошное нижнее белье – это тот подарок, которому любимая будет рада.</p><p>Былые поколения красавиц позавидовали бы тому разнообразию нежных и изысканных комплектов белья, которыми могут побаловать себя современные женщины. Однако магазины, которых становится все больше и больше, должны не просто удивить широким ассортиментом изделий, но и их эффектной презентацией. Сегодня женщины хотят видеть белье на манекенах и аккуратно разложенным на стеллажах, а не в куче беспорядочно высыпанных нерадивыми продавцами комплектов. Красиво презентуя этот интимный товар, у вас, возможно, получится сделать свое торговое заведение любимым и единственным для прекрасных посетительниц.</p><p>Современные покупатели понимают, что функциональное оснащение магазина – это не просто желание предпринимателя продать свой товар. Это проявление заботы о клиентах, ведь им легче выбрать самую красивую модель нижнего белья, когда все красиво разложено и развешано в торговом зале.</p><p>Возьмем, к примеру, такую полезную конструкцию, как витрина с пристенными стеллажами. Размещенные на ней изделия непременно привлекут внимание посетителей. Более того, женщины замедлят шаги и захотят посетить магазин, поскольку их уже с улицы заинтересовали товары с этого заведения.</p><h3>Оборудование для белья коллекции Изумруд</h3><p>Компания «Искусство интерьеров» спешит обрадовать предпринимателей, занятых в сфере розничной торговли новинкой, которая обеспечит грамотное оснащение зала. Торговое оборудование для магазинов нижнего белья коллекции Изумруд наполнит помещение атмосферой уюта и нежности, которая так притягивает женщин. Эта мебель продемонстрирует всё изящество представленных в продаже изделий. Убедиться в функциональности данной серии конструкций вы сможете, посмотрев фотографии магазинов одежды и нижнего белья. Это компактное торговое оборудование гармонично впишется в интерьер коммерческого заведения. Также в нашей компании можно заказать дизайн проект магазинов одежды и нижнего белья.</p></div></details><details class="more-info"><summary>Описание фотографий и характеристики<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>Торговая мебель для магазинов нижнего белья коллекции ИЗУМРУД</h3><p>01 ИЗУМРУД. Стеллаж для белья, пристенный. Размер: 2400(h)х3500х400мм. Стеллаж пристенный предназначен для демонстрации нижнего белья. Каркас изделия выполнен из белого, матового ЛДСП 16 мм. Задняя стенка стеллажа имеет декоративные зеркальные вставки, которые придают данному изделию глянец, позволяют создавать дизайнерскую выкладку товара, тем самым привлекая внимания покупателей. Стеллаж укомплектован «П» образными и фронтальными кронштейнами белого цвета, регулируемыми по высоте. В нижней части установлены накопители с выдвижными ящиками для хранения и сортировки товара, изготовленными из высокоглянцевого МДФ, цвет «под дерево».</p><p>02 ИЗУМРУД. Стеллаж для белья, двухсекционный. Размер: 2400(h)х2500х400мм. Стеллаж для демонстрации нижнего белья состоит из двух секций, имеет открытую конструкцию. Каркас изделия выполнен из белого, матового ЛДСП 16 мм. Торговый стеллаж комплектуется «П» образными и фронтальными кронштейнами белого, матового цвета регулируемыми по высоте. В нижней части установлены накопители с выдвижными ящиками для хранения и сортировки размерного ряда товара, изготовленными из высокоглянцевого МДФ цветом «под дерево». По желанию заказчика изделие и навесные кронштейны могут быть выполнены в любом, другом цвете материалов по палитре цветов RAL.</p><p>03 ИЗУМРУД. Стеллаж для нижнего белья. Размер: 2400(h)х3500х400мм. Стеллаж торговый, пристенный предназначен для демонстрации нижнего белья. Каркас изделия выполнен из белого, матового ЛДСП 16 мм. Задняя стенка стеллажа имеет декоративные вставки из зеркала, которые придают данному изделию лоск и глянец, позволяя тем самым привлекать внимание покупателей к товару. Стеллаж укомплектован «П»-образными и фронтальными кронштейнами белого, матового цвета регулируемыми по высоте. В нижней части установлены накопители с выдвижными ящиками для хранения товара. Изделие может быть выполнено в любом, другом цвете материалов.</p><p>04 ИЗУМРУД. Блок стеллажей для белья. Размер: 2400(h)х5000х400мм. Блок пристенных стеллажей состоит из открытых секций, предназначен для демонстрации комплектов нижнего белья. Каркас изделия выполнен из белого, матового ЛДСП 16 мм. Навесные кронштейны изготавливаются из металла с порошковой окраской в белый матовый цвет, регулируются по высоте. В нижней части устанавливаются накопители с выдвижными ящиками для хранения запасных товаров, выполнены из высокоглянцевого МДФ цветом «под дерево». Блок торговых стеллажей имеет разнообразную навеску и дает возможность разместить большое количество необходимого товара.</p><p>05 ИЗУМРУД. Блок стеллажей для нижнего белья. Размер: 2400(h)х5000х400мм. Блок пристенных торговых стеллажей состоит из трех секций для демонстрации комплектов нижнего белья, сорочек и пр. Каркас изделия изготовлен из белого, матового ЛДСП 16 мм. Навесные кронштейны изготавливаются из металла с порошковой окраской в белый матовый цвет, регулируются по высоте. В нижней части устанавливаются накопители с выдвижными ящиками для хранения модельного ряда товара. Накопители выполнены из высокоглянцевого МДФ, цвет «под дерево». Блок торговых стеллажей имеет разнообразную навеску и дает возможность оптимально разместить необходимый товар.</p><p>06 ИЗУМРУД. Блок торговых стеллажей для белья. Размер: 2400(h)х6000х400мм. Блок торговых стеллажей состоит из открытых секций, предназначен для демонстрации комплектов нижнего белья. Каркас изделия изготовлен из белого, матового ЛДСП 16 мм. Торговый блок укомплектован навесными кронштейнами белого, матового цвета. В нижней части устанавливаются накопители с выдвижными ящиками для хранения и сортировки товара, выполненными из высокоглянцевого МДФ цветом «под дерево». По пожеланию заказчика блок торговых стеллажей может быть выполнен в любом другом цвете материалов, металл окрашен в любой цвет по палитре RAL.</p><p>07 ИЗУМРУД. Стойка для колготок. Размер: 1400(h)х1000х700мм. Стойка островная выполнена из белого, матового ЛДСП 16 мм. Для сортировки и демонстрации колготок установлены ячейки с разделителями, имеющие прозрачную переднюю стенку, которые служат для эффективной демонстрации образцов белья, чулок, колготок. С боковой стороны стойки устанавливается эконом панель для демонстрации мелкогабаритной продукции и накопитель с выдвижными ящиками для сортировки и хранения запасного товара.</p><p>08 ИЗУМРУД. Остров для колготок. Размер: 1400(h)х1000х700мм. Остров для колготок в виде торговой стойки предназначен для демонстрации колготок, белья, чулок и др., изготовлен из белого, матового ЛДСП 16 мм. Для сортировки товара установлены ячейки с разделителями, которые имеют прозрачную переднюю стенку, для эффективной демонстрации образцов представленного товара. С боковой стороны стойки устанавливается эконом панель для навешивания мелкогабаритного товара и накопитель с выдвижными ящиками.</p><p>09 ИЗУМРУД. Комод для магазина белья. Размер: 1500(h)х1000х400мм. Комод для нижнего белья и пижам выполнен из белого, матового ЛДСП 16 мм, столешница изготовлена из высокоглянцевого МДФ цветом “под дерево”. Для выкладки товара установлены выдвижные ящики с перегородками для разделения групп товаров и размерного ряда. По желанию заказчика изделие может быть выполнено в любом другом цвете материалов.</p><p>10 ИЗУМРУД. Подиум в магазин. Размер: 300(h)х2500х800мм. Подиум демонстрационный выполнен из белого, матового ЛДСП 16 мм, верхняя часть подиума изготовлена из высокоглянцевого МДФ, цвет «под дерево». Демонстрационный подиум под манекены предназначен для оформления островных конструкций в торговом зале или витрины магазина. Подиум может быть выполнен в любом другом цвете ЛДСП и МДФ.</p><p>11 ИЗУМРУД. Кассовый стол. Размер: 1100(h)х2000х600мм. Кассовый стол состоит из рабочего места продавца и стеклянного прилавка для аксессуаров. Каркас кассового стола выполнен из белого, матового ЛДСП 16 мм с декоративной отделкой из высокоглянцевого МДФ, цвет «под дерево». Внутреннее наполнение кассового стола может быть разным: распашные дверки, выдвижные ящики, расположение и количество полок и т.д. Изделие может быть выполнено в любом, другом цвете материалов.</p><p>12 ИЗУМРУД. Стол для кассы. Размер: 1100(h)х2000х600мм. Стол для кассы состоит из двух секций: кассовый прилавок и стеклянного прилавка для демонстрации аксессуаров. Изделие выполнено из комбинированного материала: каркас и основание из белого, матового ЛДСП 16 мм, декоративная рустовка из высокоглянцевого МДФ цветом «под дерево». Внутреннее наполнение кассового стола имеет открытую конструкцию с полочками, оснащено выдвижными ящиками на направляющих полного выдвижения.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-odezhdy/">Фотографии магазинов одежды и нижнего белья <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-magazinov-odezhdy/">Заказать дизайн проект магазинов одежды и нижнего белья <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">На страницу торгового оборудования для магазинов одежды <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-odezhdy/">На страницу дизайна интерьера магазинов одежды <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-nizhnego-belya-kollekciya-torgovogo-oborudovaniya-izumrud/">Дизайн интерьера магазина нижнего белья на основе коллекции торгового оборудования “ИЗУМРУД” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<footer id="contacts"><div class="wrap">
+<div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
+<div class="bottom">
+<div><a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a><a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+<div><span>Московская область, пос. Нагорное,<br/>ул. Полковника Романова, 11</span><span>Пн–пт, 10:00–18:00</span><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Как добраться <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></div>
+<div><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/garantijnoe-obsluzhivanie/">Гарантия</a><a href="/shopsart-preview/homesart/">Мебель для дома <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/predlozhenie-sotrudnichestva/">Сотрудничество</a><a href="/shopsart-preview/otkrytie-roznichnoj-seti-magazinov/">Открытие розничной сети</a></div></div>
+<div class="end"><span>Искусство интерьеров · Концепция главной страницы</span><a href="#start">Наверх ↑</a></div></div>
+</footer>
+<dialog aria-labelledby="search-title" id="find"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="search-title">Поиск по сайту</h2><label for="q">Магазин, оборудование или коллекция</label><input aria-controls="results" autocomplete="off" autofocus="" enterkeyhint="search" id="q" maxlength="120" placeholder="Например, стеллажи для обуви" type="search"/><p aria-atomic="true" aria-live="polite" id="count"></p><div id="results"></div><button class="txt" hidden="" id="more">Показать ещё <svg aria-hidden="true" class="i i-down" focusable="false" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></button></dialog>
+<dialog aria-labelledby="all-title" id="catalog-all"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2 id="all-title">Все направления</h2><div class="all directory-list"><section><h3>Оборудование для магазинов</h3><a class="small-link" href="/shopsart-preview/detskie-magaziny-2/">Для детских магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">Для магазинов одежды<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-obuvi/">Для магазинов обуви<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/yuvelirnyj-magaziny/">Для ювелирных магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-sumok/">Для магазинов сумок<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/magaziny-podarki-to/">Для магазинов подарков<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki/">Для магазинов косметики<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-bizhuterii/">Для магазинов бижутерии<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-oruzhiya-i-rybalki/">Для магазинов оружия и рыбалки<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-v-magaziny-posudy/">Для магазинов посуды и постельного белья<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-cvetov/">Для магазинов цветов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-knizhnyx-magazinov-kollekcii-knigolyub/">Для магазинов книг<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-vina-kollekcii-bordo/">Для магазинов вина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovye-stellazhi/">Стеллажи торговые металлические<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kassovye-stoly-resepshn-dlya-magazinov-i-ofisov/">Кассовые столы и стойки ресепшн<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/steklyannye-vitriny/">Стеклянные витрины для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Мебель для бизнеса</h3><a class="small-link" href="/shopsart-preview/mebel-dlya-kafe-barov-restoranov-kollekcii-loft/">Для кафе, баров, ресторанов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-salonov-krasoty-parikmaxerskix-barbershopov/">Для салонов красоты, барбершопов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-avtosalonov-avtotovarov-avtozapchastej/">Для автосалонов, автотоваров<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-ofisov/">Мебель для офисов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/resepshny-dlya-ofisa/">Ресепшн для офиса<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-garderobnyx/">Мебель для гардеробных<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-muzeev/">Мебель для музеев<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Торговые системы</h3><a class="small-link" href="/shopsart-preview/vertikalnye-perforirovannye-sistemy/">Вертикальные перфорированные торговые системы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/zerkala-dlya-magazinov/">Зеркала для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/pufiki-banketki-divany-dlya-magazinov/">Пуфики, банкетки, диваны для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Свет и оформление</h3><a class="small-link" href="/shopsart-preview/osveshhenie-dlya-magazinov/">Освещение для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kartiny-dlya-interera/">Картины для интерьера<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/reklamnoe-oformlenie-magazinov/">Рекламное оформление магазина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/manekeny-torsy/">Торговые манекены, торсы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Материалы для мебели</h3><a class="small-link" href="/shopsart-preview/cvetovaya-gamma-panelej-ldsp-dlya-proizvodstva-torgovogo-oborudovaniya/">Цветовая гамма панелей ЛДСП<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/vysokoglyancevye-paneli-mdf-dlya-proizvodstva-torgovogo-oborudovaniya/">Высокоглянцевые панели МДФ<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/elementy-iz-naturalnogo-dereva-dlya-proizvodstva-torgovogo-oborudovaniya/">Элементы из массива дерева<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/metallizirovannyj-plastik-dlya-otdelki-torgovogo-oborudovaniya/">Металлизированный пластик<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section></div></dialog>
+<dialog aria-label="Меню" id="menu"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2>Меню</h2><button aria-label="Поиск по сайту" class="find-link" data-open="find"><svg aria-hidden="true" class="i i-search" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 1 1 17 0"></path></svg>Поиск по сайту</button><div class="menulinks"><a href="/shopsart-preview/">Главная</a><a href="/shopsart-preview/catalog/">Каталог</a><a href="/shopsart-preview/dizajn-proekty-2/">Проектирование магазинов</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн интерьера</a><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a><a href="/shopsart-preview/homesart/">Мебель для дома</a><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция! Бесплатная расстановка в 3D</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+<details class="other-links"><summary>Услуги и компания <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M5 9l7 7 7-7"></path></svg></summary><div class="menulinks"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div></details>
+<div class="menucontacts"><span>ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</span>
+<a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></dialog>
+<template id="result-icon"><svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></template><dialog aria-labelledby="callback-title" id="callback">
+<button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="callback-title">Заказать звонок</h2>
+<form id="callback-form">
+<label for="callback-name">Ваше имя</label>
+<input autocomplete="name" autofocus="" id="callback-name" maxlength="80" required="" type="text"/>
+<label for="callback-phone">Ваш телефон</label>
+<input autocomplete="tel" id="callback-phone" maxlength="32" placeholder="+7 (___) ___-__-__" required="" type="tel"/>
+<label class="callback-consent"><input required="" type="checkbox"/>
+<span>Соглашаюсь на обработку персональных данных в соответствии с <a href="/shopsart-preview/politika-konfidencialnosti/">политикой конфиденциальности</a>.</span>
+</label>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Отправьте его в почтовой программе, чтобы заказать звонок.</p>
+</form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a>
+</dialog>
+<dialog aria-labelledby="qt" id="quote"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<div class="eyebrow"><i></i>Искусство интерьеров</div><h2 id="qt">Расчёт проекта</h2>
+<p id="quote-note">Опишите задачу. Если есть план с размерами, приложите его к письму в почтовой программе.</p>
+<form id="request"><label for="kind">Что нужно рассчитать</label><select id="kind"><option>Оборудование для магазина</option><option>Бесплатная 3D-расстановка</option><option>Дизайн-проект</option><option>Отдельная мебель</option><option>Мебель для дома</option></select>
+<label for="brief">Расскажите о задаче</label><textarea id="brief" maxlength="850" placeholder="Город, размеры помещения и ваши пожелания" rows="3"></textarea>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Проверьте текст и отправьте его из почтовой программы.</p></form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a></dialog>
+<template id="font-license">Copyright 2021 The Onest Project Authors (https://github.com/simpals/onest)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+</template>
+<template id="search-source"><script id="data" src="/shopsart-preview/shared/search.js"></script></template><script src="/shopsart-preview/shared/sections.js"></script>
+</body></html>

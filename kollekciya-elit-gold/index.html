@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+
+<html lang="ru"><head>
+<link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/183e1517573419a7.woff2" rel="preload" type="font/woff2"/><link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/cac2255f51dd84da.woff2" rel="preload" type="font/woff2"/><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="no-referrer" name="referrer"/><meta content="noindex,nofollow,noarchive" name="robots"/>
+<title>Элит Голд — Искусство интерьеров</title>
+<link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
+
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
+(()=>{
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const key='shopsart.section';
+ let next=null,timer=0,guard=0,fromDialog=null;
+ const stop=()=>{
+  clearTimeout(timer);clearTimeout(guard);
+  next=null;
+  if(fromDialog?.open)fromDialog.close();
+  fromDialog=null;
+  root.classList.remove('section-leaving','section-entering','section-full');
+ };
+ // Включаем вход до первого кадра только для ссылки из этой же вкладки.
+ try{
+  const memo=JSON.parse(sessionStorage.getItem(key));
+  sessionStorage.removeItem(key);
+  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
+  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
+     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
+   root.classList.toggle('section-full',!!memo.full);
+   root.classList.add('section-entering');
+   guard=setTimeout(stop,950);
+  }
+ }catch{}
+ document.addEventListener('animationend',e=>{
+  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
+ });
+ function go(){
+  if(!next)return;
+  const url=next;
+  next=null;
+  try{
+   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
+    time:Date.now(),full:root.classList.contains('section-full')}));
+  }catch{}
+  // При отмене перехода в самом браузере страница должна остаться доступной.
+  guard=setTimeout(stop,800);
+  location.assign(url.href);
+ }
+ function choose(e){
+  const a=e.target.closest?.('a[href]');
+  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
+     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
+     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
+     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
+  stop();
+  next=new URL(a.href);
+  e.preventDefault();
+  fromDialog=a.closest('dialog[open]');
+  if(fromDialog)e.stopPropagation();
+  const bar=document.querySelector('.site-header');
+  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
+  root.classList.add('section-leaving');
+  timer=setTimeout(go,128);
+ }
+ // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
+ document.addEventListener('click',e=>{
+  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
+ },true);
+ window.addEventListener('click',choose);
+ window.addEventListener('pagehide',stop);
+ window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
+ window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
+ window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
+ reduced.addEventListener?.('change',()=>{if(next)go();stop()});
+})();
+
+// The browser still navigates immediately. On arrival the native compositor
+// animates just the two photo frames, never a frozen copy of the full document.
+(()=>{
+ if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
+    !CSS.supports('view-transition-name: sa-selected-shot'))return;
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const selector='a.piece:is([data-project],[data-photo-link])';
+ const key='shopsart.photo.v1';
+ let picked=null,release=null;
+ function matches(a){
+  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
+    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
+ }
+ // If storage is unavailable, the existing project link fallback remains active.
+ try{sessionStorage.getItem(key)}catch{return}
+ window.shopsartNativePhoto={matches};
+ window.addEventListener('click',e=>{
+  const a=e.target.closest?.(selector);
+  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
+   !e.altKey&&!reduced.matches?a:null;
+ });
+ const cards=()=>Array.from(document.querySelectorAll(selector));
+ const detail=()=>document.querySelector('main .detail-main');
+ const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
+ function read(){
+  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
+  return Array.isArray(state.pairs)?state:{pairs:[]};
+ }
+ function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
+ function capture(box){
+  const img=box?.querySelector('img');
+  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
+  const r=box.getBoundingClientRect();
+  if(!visible(r))return;
+  const rect=img.getBoundingClientRect();
+  const css=getComputedStyle(img);
+  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
+   position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
+   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
+ }
+ function swap(event){
+  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
+  if(!to||!from?.key||reduced.matches)return;
+  const state=read();
+  let pair,back=false,box;
+  if(a.navigationType==='traverse'){
+   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
+   // and the same project visited from two different cards in a single tab.
+   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
+   if(!pair)return;
+   back=to.key===pair.list;
+   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
+  }else if(picked&&picked.href===to.url&&matches(picked)){
+   const index=cards().indexOf(picked);
+   if(index<0)return;
+   pair={list:from.key,index,url:to.url,src:location.href,
+         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
+         query:document.querySelector('#list-query')?.value||''};
+   box=picked.querySelector('.sketch');
+  }else return;
+  if(to.url&&to.url!==(back?pair.src:pair.url))return;
+  const frame=capture(box);
+  if(!frame)return;
+  state.next={pair,back,time:Date.now(),frame};
+  save(state);
+ }
+ function restore(pair){
+  const input=document.querySelector('#list-query');
+  const buttons=Array.from(document.querySelectorAll('.filters button'));
+  if(pair.query&&input)input.value=pair.query;
+  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
+  if(pair.query||pair.filter)window.applyList?.();
+  const link=cards()[pair.index];
+  if(link?.href===pair.url)return link.querySelector('.sketch');
+ }
+ function fly({frame,back},box){
+  const img=box?.querySelector('img');
+  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
+     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
+  const controller=new AbortController(),signal=controller.signal;
+  const ghost=document.createElement('span'),copy=new Image();
+  let vt;
+  function clear(){
+   if(signal.aborted)return;
+   controller.abort();
+   clearTimeout(deadline);
+   ghost.remove();
+   box.removeAttribute('data-sa-shot');
+   box.removeAttribute('data-sa-waiting');
+   delete root.dataset.saTravel;
+   release=null;
+  }
+  release=()=>{vt?.skipTransition();clear()};
+  const deadline=setTimeout(release,160);
+  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
+   window.addEventListener(name,release,{signal,passive:true,capture:true});
+  }
+  // Mobile Chromium also fires resize while committing its initial viewport.
+  const width=innerWidth,height=innerHeight;
+  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
+  window.addEventListener('resize',resized,{signal,passive:true});
+  reduced.addEventListener('change',release,{signal});
+  ghost.className='sa-photo-source';
+  ghost.setAttribute('aria-hidden','true');
+  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
+  copy.alt='';
+  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
+   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
+  copy.style.scale=String(frame.zoom);
+  copy.src=frame.src;
+  ghost.append(copy);
+  // Avoid late flights and empty snapshots on a slow connection. While decoding
+  // both images the real page keeps its normal loading and focus behaviour.
+  Promise.all([img.decode(),copy.decode()]).then(()=>{
+   if(signal.aborted)return;
+   requestAnimationFrame(()=>{
+    if(signal.aborted)return;
+    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
+    clearTimeout(deadline);
+    root.dataset.saTravel=back?'back':'open';
+    box.setAttribute('data-sa-waiting','');
+    ghost.setAttribute('data-sa-shot','');
+    document.body.append(ghost);
+    try{
+     vt=document.startViewTransition(()=>{
+      if(signal.aborted)return;
+      ghost.remove();
+      box.removeAttribute('data-sa-waiting');
+      box.setAttribute('data-sa-shot','');
+     });
+     vt.ready.catch(clear);
+     vt.finished.then(clear,clear);
+    }catch{clear()}
+   });
+  },clear);
+ }
+ function reveal(){
+  const state=read(),next=state.next;
+  if(!next)return;
+  delete state.next;
+  save(state);
+  const {pair,back,time}=next;
+  const entry=navigation.currentEntry;
+  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
+     navigation.activation?.navigationType==='reload'||!entry?.key)return;
+  const origin=navigation.activation?.from?.key;
+  if(origin&&origin!==(back?pair.detail:pair.list))return;
+  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
+  if(!back){
+   pair.detail=entry.key;
+   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
+   save(state);
+  }
+  fly(next,back?restore(pair):detail());
+ }
+ const arrive=()=>{try{reveal()}catch{release?.()}};
+ window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
+ window.addEventListener('pagehide',()=>{picked=null;release?.()});
+ window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
+ document.addEventListener('DOMContentLoaded',arrive,{once:true});
+})();
+
+</script><script>
+/* Allow an offline copy to lose a high-resolution asset without losing the picture. */
+document.addEventListener('error',function(e){
+ const img=e.target;
+ if(img instanceof HTMLImageElement && img.hasAttribute('data-hd') && img.hasAttribute('srcset') && !img.naturalWidth){
+  img.removeAttribute('srcset');
+ }
+},true);
+</script>
+</head><body class="inner inner-catalog" id="start">
+<a class="skip" href="#main">К содержанию</a>
+<header class="site-header">
+<div class="site-mast">
+<div class="mast-info">
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
+<a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
+<div class="mast-phones">
+<a href="tel:+74957784559">+7 (495) 778-45-59</a>
+<a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<span>(мы в мессенджерах)</span>
+</div>
+<div class="mast-mail">Напишите нам:<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+</div>
+<button aria-haspopup="dialog" class="order-call" data-open="callback" type="button">Заказать звонок</button>
+<div class="mast-menu">
+<button aria-haspopup="dialog" aria-label="Открыть меню" class="browse" data-open="menu" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"></path></svg>Меню</button>
+<nav aria-label="Основное меню" class="site-nav">
+<div class="nav-unit nav-catalog selected"><a href="/shopsart-preview/catalog/">Каталог</a></div>
+<div class="nav-unit nav-group nav-planning">
+<button aria-controls="links-planning" aria-expanded="false" class="nav-toggle" type="button">Проектирование магазинов<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-planning"><a href="/shopsart-preview/dizajn-proekty-2/">Разработка дизайн-проекта</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Разработка дизайна интерьера</a></div>
+</div>
+<div class="nav-unit nav-design"><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a></div>
+<div class="nav-unit nav-projects"><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a></div>
+<div class="nav-unit nav-home"><a href="/shopsart-preview/homesart/">Мебель для дома</a></div>
+<div class="nav-unit nav-offer"><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция!</a></div>
+<div class="nav-unit nav-group nav-company">
+<button aria-controls="links-company" aria-expanded="false" class="nav-toggle" type="button">О компании<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-company"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div>
+</div>
+<div class="nav-unit nav-contacts"><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+</nav>
+<button aria-haspopup="dialog" aria-label="Поиск по сайту" class="site-search" data-open="find" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"></path></svg></button>
+</div>
+</div>
+</header>
+<main id="main"><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none">
+ <defs>
+  <filter id="sa-print-edges" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
+   <feConvolveMatrix order="3" kernelMatrix="0 -0.10 0 -0.10 1.40 -0.10 0 -0.10 0" divisor="1" edgeMode="duplicate" preserveAlpha="true"/>
+  </filter>
+ </defs>
+</svg>
+<section class="split-shell"><div class="wrap split-intro detail-intro"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/yuvelirnyj-magaziny/">Ювелирные магазины</a></div><div class="eyebrow"><i></i>Коллекция</div><h1>Элит Голд</h1><p>Торговое оборудование для ювелирных магазинов коллекции ЭЛИТ ГОЛД</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/yuvelirnyj-magaziny/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.500938"><img fetchpriority="high" src="/shopsart-preview/media/extras/5a2c1e5709393d741f.jpg" alt="Элит Голд" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-preview/media/extras/5a2c1e5709393d741f.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption="001 Стол кассовый, упаковочный. Размер кассового стола: высота 1200мм., ширина 3600мм. Стол кассовый совмещен с зоной упаковки оружия или демонстрации других аксессуаров. Выполняется из ЛДСП, двух цветов с рустовкой. Кассовый стол имеет наполнение выдвижными ящиками и распашными дверками, в столе предусмотрены ниши и отверстия с заглушками для проводов и снятия защиты. Наполнение кассового стола может быть исполнено любое, по желанию заказчика."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/bad9b5b2f6c1bdb726.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption="002 Стол демонстрационный, упаковочный. Размер стола: высота 1000мм., ширина 1200мм., глубина 500мм. Стол предназначен для демонстрации оружия, рыболовных принадлежностей, аксессуаров и пр.. Выполняется из ЛДСП, двух цветов с рустовкой."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/0ae417999c230d72e0.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption="003 Прилавки пристенные. Размер одного прилавка: высота 1200мм., ширина 1000мм., глубина 550мм. Прилавок имеет выдвижные каретки с замком. В нижней части устанавливаются хромированные металлические опоры. Прилавки для пистолетов и аксессуаров предназначены для установки возле окон с расположенными под ними радиаторами отопления. Прилавки визуально смотрятся очень легко и позволяют иметь доступ к радиаторам."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/ad49c6fd8527135ed0.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption="13. Стол кассовый. Размер: 1200(h)х1200х600мм. Стол кассовый комплектуется декоративными колоннами и фасадами из массива ясеня, белённого и патинированного золотом. Фасад может быть с подсветкой и служить элементом декорирования кассового стола. Каркас кассы из ЛДСП. Цоколь можно изготовить из металлизированного пластика. Внутреннее наполнение кассового стола может быть разработано по желанию Заказчика."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/7287aeafb8b5d6e5b3.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption="14. Стол кассовый со стеклянным фасадом. Размер: 1200(h)х1200х600мм. Стол кассовый, по видимым сторонам, комплектуется фасадами из массива ясеня, белённого и патинированного золотом, декоративными колоннами. Фасад может быть с подсветкой и служить элементом декорирования кассового стола. Стекло на фасаде 8мм. Каркас кассы из ЛДСП. Цоколь можно изготовить из металлизированного пластика. Внутреннее наполнение кассового стола может быть разработано по желанию Заказчика."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/4d25fd1a5f185486eb.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 7" aria-pressed="false" data-select="6" data-photo-caption="008 Стеклянная витрина для продажи ножей, аксессуаров для охоты и рыбалки. Шкаф для ножей и аксессуаров изготавливается из ЛДСП двух цветов. Имеет стеклянные дверки на замке. В нижней части шкафа расположены накопители с замком. Задняя часть и боковины – глухие. Размер шкафа со стеклянными полками для предметов охоты и рыбалки составляет: высота 2400мм., ширина 1000мм., глубина 350мм."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/0478999eda5bb876d4.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 8" aria-pressed="false" data-select="7" data-photo-caption="12. Комод с выдвижными ящиками. Размер: 1200(h)х1050х600мм. Комод комплектуется декоративными колоннами и содержит три выдвижных ящика на направляющих полного выдвижения. Фасады выдвижных ящиков из массива ясеня, белённого и патинированного золотом. Колпак изготавливается из стекла 8мм. методом УФ склейки. Каркас комода из ЛДСП. Цоколь комода можно изготовить из металлизированного пластика."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/acb97bb3afcb31f50f.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 9" aria-pressed="false" data-select="8" data-photo-caption="Прилавок торговый. Отделка по видимым сторонам – массив ясеня, беленый и патинированный золотом. Каркас ЛДСП, стекло маллированное 8мм. Цоколь мет. золотой пластик.Размер (h-1200х600х1200)"><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/63325f784682612073.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 10" aria-pressed="false" data-select="9" data-photo-caption="009 Стеллажи для одежды. Стеллаж открытый, для камуфляжа и спортивной одежды, изготавливается из ЛДСП. В нижней части стеллажей устанавливаются накопители с распашными дверками. Стеллажи разработаны на основе перфорированных стоек с креплением к стене (возможна установка стоек на опорах не требующих крепления к стене). На стойки устанавливаются полки и кронштейны для развешивания одежды."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/18fb4232a411293789.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 11" aria-pressed="false" data-select="10" data-photo-caption="010 Стеллажи в виде ниши для одежды. Стеллаж открытый, для камуфляжа и спортивной одежды, изготавливается из ЛДСП. В нижней части стеллажей устанавливаются накопители с распашными дверками. Стеллажи разработаны на основе перфорированных стоек с креплением к стене (возможна установка стоек на опорах не требующих креплений к стене). На стойки устанавливаются кронштейны для развешивания одежды. Кронштейны регулируются на различную высоту. Шкаф для одежды имеет боковые и верхние стенки. В верхней части стеллажа возможна установка светильников для подсветки товара. Сбоку располагается стеллаж с полками для обуви или сумок."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/6a3d41b4ce56108f71.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 12" aria-pressed="false" data-select="11" data-photo-caption="Прилавок торговый. Отделка по видимым сторонам – массив ясеня, беленый и патинированный золотом. Каркас ЛДСП, Стеклянный клееный колпак 8мм. Цоколь мет. золотой пластик. Размер (h-1100х600х700)"><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/510ee25975429e4520.jpg" alt="" data-photo-view="whole"></span></button><button type="button" class="small-photo" aria-label="Ракурс 13" aria-pressed="false" data-select="12" data-photo-caption="Прилавок торговый угловой. Отделка по видимым сторонам – массив ясеня, беленый и патинированный золотом. Каркас ЛДСП, Стеклянный клееный колпак 8мм. Цоколь мет. золотой пластик. Размер (h-1100х900х900)"><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/b1dd04dc2f087f8e54.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 14" aria-pressed="false" data-select="13" data-photo-caption="Куб демонстрационный. Отделка по видимым сторонам – массив ясеня, беленый и патинированный золотом. Каркас ЛДСП, Стеклянный клееный колпак 8мм. Цоколь мет. золотой пластик. Размер (h-1400х450х450)"><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/ba3c49feb3a9985240.jpg" alt="" data-photo-view="whole"></span></button><button type="button" class="small-photo" aria-label="Ракурс 15" aria-pressed="false" data-select="14" data-photo-caption="04. Витрина пристенная с полками и накопителем с выдвижными ящиками. Размер: 2400(h)х900х350мм. Торговая витрина комплектуется декоративными колоннами и полками из ЛДСП, МДФ, стекла. Стекло полок 8мм. Фасады накопителя из массива ясеня, белённого и патинированного золотом. Каркас витрины из ЛДСП. Накопитель с двумя выдвижными ящиками на направляющих полного выдвижения. Цоколь подиумов и накопителей можно изготовить из металлизированного пластика."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/6c5a6b06a9a5736fc8.jpg" alt="" data-photo-view="whole"></span></button><button type="button" class="small-photo" aria-label="Ракурс 16" aria-pressed="false" data-select="15" data-photo-caption="03. Витрина пристенная с полками. Размер: 2000(h)х800х350мм. Торговая витрина комплектуется декоративными колоннами и полками из ЛДСП, МДФ, стекла. Стекло полок 8мм. Каркас витрины из ЛДСП. Цоколь подиумов и накопителей можно изготовить из металлизированного пластика. Стеллаж пристенный используются для выкладки и навески одежды, обуви и других товаров."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/c643c211eefe91f104.jpg" alt="" data-photo-view="whole"></span></button><button type="button" class="small-photo" aria-label="Ракурс 17" aria-pressed="false" data-select="16" data-photo-caption="05. Витрина открытая, пристенная с полками и накопителем с выдвижными ящиками. Размер: 2400(h)х1400х350мм. Торговая витрина комплектуется декоративными колоннами и полками из ЛДСП, МДФ, стекла. Стекло полок 8мм. Фасады накопителя из массива ясеня, белённого и патинированного золотом. Каркас витрины из ЛДСП. Накопитель с четырьмя выдвижными ящиками на направляющих полного выдвижения. Цоколь подиумов и накопителей можно изготовить из металлизированного пластика."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/b8a54c218c0089ba0d.jpg" alt="" data-photo-view="whole"></span></button><button type="button" class="small-photo" aria-label="Ракурс 18" aria-pressed="false" data-select="17" data-photo-caption="11. Витрина стеклянная на подиуме. Размер: 2000(h)х1000х350мм. Каркас витрины из ЛДСП. Стекло полок 8мм. Витрина может комплектоваться светодиодной подсветкой. Цоколь можно изготовить из металлизированного пластика."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/fa389e1602d79e044c.jpg" alt="" data-photo-view="whole"></span></button><button type="button" class="small-photo" aria-label="Ракурс 19" aria-pressed="false" data-select="18" data-photo-caption="Витрина с колоннами и накопителем. Отделка – массив ясеня, беленый и патинированный золотом. Каркас ЛДСП, Стекло 8мм. Цоколь мет. золотой пластик. Размер (h-2000х350х600)"><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/23cb47941c4b52e799.jpg" alt="" data-photo-view="whole"></span></button><button type="button" class="small-photo" aria-label="Ракурс 20" aria-pressed="false" data-select="19" data-photo-caption="Витрина с колоннами, накопителем и выдвижным ящиком. Отделка – массив ясеня, беленый и патинированный золотом. Каркас ЛДСП, Стекло 8мм. Цоколь мет. золотой пластик. Размер (h-2000х350х600)"><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/65d7a0f46988aa7c8b.jpg" alt="" data-photo-view="whole"></span></button><button type="button" class="small-photo" aria-label="Ракурс 21" aria-pressed="false" data-select="20" data-photo-caption="Витрина с выдвижными ящиками. Отделка – массив ясеня, беленый и патинированный золотом. Каркас ЛДСП, Стекло 8мм. Цоколь мет. золотой пластик. Размер (h-2000х350х600)"><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/40b49280faa409f899.jpg" alt="" data-photo-view="whole"></span></button><button type="button" class="small-photo" aria-label="Ракурс 22" aria-pressed="false" data-select="21" data-photo-caption="Витрина с выдвижными ящиками. Отделка – массив ясеня, беленый и патинированный золотом. Каркас ЛДСП, Стекло 8мм. Цоколь мет. золотой пластик. Размер (h-2000х350х600)"><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/91b24a298f714cfcd2.jpg" alt="" data-photo-view="whole"></span></button><button type="button" class="small-photo" aria-label="Ракурс 23" aria-pressed="false" data-select="22" data-photo-caption="Витрина с колоннами и накопителем, с глухими боковинами. Отделка – массив ясеня, беленый и патинированный золотом. Каркас ЛДСП, Стекло 8 мм. Цоколь мет. золотой пластик. Размер (h-2000х350х600)"><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/8bd1ec1e71210ed1a1.jpg" alt="" data-photo-view="whole"></span></button><button type="button" class="small-photo" aria-label="Ракурс 24" aria-pressed="false" data-select="23" data-photo-caption="Витрина с колоннами , накопителем и выдвижным ящиком, с глухими боковинами. Отделка – массив ясеня, беленый и патинированный золотом. Каркас ЛДСП, Стекло 8 мм. Цоколь мет. золотой пластик. Размер (h-2000х350х600)"><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/5b459fe9e7a96399c9.jpg" alt="" data-photo-view="whole"></span></button><button type="button" class="small-photo" aria-label="Ракурс 25" aria-pressed="false" data-select="24" data-photo-caption="Витрина с выдвижными ящиками. Отделка – массив ясеня, беленый и патинированный золотом. Каркас ЛДСП, Стекло 8 мм. Цоколь мет. золотой пластик. Размер (h-2000х350х600)"><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/49f7bbf595ad6a2046.jpg" alt="" data-photo-view="whole"></span></button><button type="button" class="small-photo" aria-label="Ракурс 26" aria-pressed="false" data-select="25" data-photo-caption="Витрина с выдвижными ящиками. Отделка – массив ясеня, беленый и патинированный золотом. Каркас ЛДСП, Стекло 8 мм. Цоколь мет. золотой пластик. Размер (h-2000х350х600)"><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/e8626566b25ed0914e.jpg" alt="" data-photo-view="whole"></span></button><button type="button" class="small-photo" aria-label="Ракурс 27" aria-pressed="false" data-select="26" data-photo-caption="06. Витрины пристенные с полками и накопителями с выдвижными ящиками. Размер: 2400(h)х3600х400мм. Блок из четырёх торговых витрин комплектуется декоративными колоннами и полками из ЛДСП, МДФ, стекла. Стекло полок 8мм. Фасады накопителей из массива ясеня, белённого и патинированного золотом. Каркас витрин из ЛДСП. Накопители содержат четыре выдвижных ящика на направляющих полного выдвижения. Цоколь подиумов и накопителей можно изготовить из металлизированного пластика."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/8ed93d2e9b1e6ba054.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 28" aria-pressed="false" data-select="27" data-photo-caption="10. Стеллажи пристенные с полками, штангами для вывески одежды и накопителями. Размер: 2400(h)х3000х400мм. Блок из трёх торговых стеллажей комплектуется декоративными колоннами и полками из ЛДСП, МДФ, стекла; штангами для вывески одежды. На штанги удобно вывешивать костюмы, плащи, пальто и другой подобный товар, имеющий большую длину. Стекло полок 8мм. Фасады накопителей из массива ясеня, белённого и патинированного золотом. Каркас стеллажей из ЛДСП. Накопители содержат три выдвижных ящика на направляющих полного выдвижения. Цоколь подиумов и накопителей можно изготовить из металлизированного пластика."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/a28698e631220b50b7.jpg" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 28</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (28)</button></div></div></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>Патинированные золотом фасады выглядит изысканно и элегантно.</p><p>Торговое оборудование «Элит Голд» изготавливается из ЛДСП высокого качества, лицевые элементы, стилизованные под дерево – из МДФ. В коллекции, предназначенной для презентации ювелирных украшений, представлены различные по форме и размерам витрины на подиуме и с накопителями, прилавки с выдвижными шкафами, демонстрационные кубы. Разнообразие предметов коллекции позволит разработать такое планировочное решение, при котором пространство магазина будет использовано наиболее целесообразно и эффективно. Светодиодная подсветка витрин и полок оживит интерьер торгового помещения и обеспечивает комфортный для покупателей уровень освещенности.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>Грамотный подход к выкладке товаров в заведениях, реализующих драгоценные украшения, помогает привлечь целевую аудиторию. Использование приёмов мерчандайзинга в определённой мере подкупает посетителей магазинов. Необычная ювелирная витрина способна подчеркнуть изящество золотых и серебряных изделий. Так же и другие торговые конструкции с привлекательным дизайном позволят предпринимателю выигрышно презентовать товары. При этом важно, чтобы оборудование для ювелирного магазина по своему функционалу соответствовало особенностям реализуемых изделий. Как выбрать подходящее оснащение – читайте в статье.</p><h3>Что мы предлагаем</h3><p>Компания «Искусство интерьеров» изготавливает качественную и удобную в применении торговую мебель. Производимые нами функциональные торговые конструкции отличаются прочностью. Они не деформируются и не потеряют свой первоначальный вид даже после многих лет эксплуатации. У нас можно заказать витрины для ювелирного магазина, прилавки, торговые шкафы, стеллажи и другое торговое оборудование. Любая из коллекций мебели изготавливается по индивидуальным размерам.</p><p>На сайте компании представлен каталог производимой нами продукции. Здесь, помимо прочего оснащения, вы сможете выбрать торговое оборудование ювелирное. Компания использует разные материалы: металл, стекло, ЛДСП, МДФ, массив дерева, пластик и др. Все нюансы, связанные с заказом, обсуждаются до начала производственных работ. Поэтому никаких неприятных сюрпризов вы не получите. Мы заранее информируем заказчиков о стоимости торгового оснащения.</p><p>Компания производит оборудование для ювелирных изделий в собственных цехах на современных промышленных станках. Контроль качества выполняемых работ осуществляется на каждом этапе изготовления торговых конструкций. Поскольку мы не перепродаем мебель, а сами её производим, у вас есть отличная возможность купить или заказать прилавки ювелирные и другое оборудование по адекватным ценам. Таким образом, вы получите качественное и стильное оснащение без больших затрат.</p><h3>Как выбрать мебель для ювелирного магазина</h3><p>Бизнес на продаже золотых и серебряных украшений при неправильном подходе к обустройству заведения может обернуться неприятными последствиями. Важно помнить, что ювелирная продукция привлекает не только любителей изящных и дорогих изделий, но и, к большому сожалению, воров и мошенников. Поэтому в целях сохранности драгоценных украшений размещать их следует в надёжных торговых конструкциях. Если при этом ювелирная мебель отличается стильным дизайном, то остаётся лишь поздравить предпринимателя с правильным выбором. Применяя такое оснащение в магазине можно быть уверенным, что оно обеспечит эффектную демонстрацию золотых украшений и их безопасность.</p><p>Помимо конструкций, используемых для выкладки ювелирной продукции, понадобятся зеркала. Они нужны для примерки колье, серег и подвесок.</p><p>Функциональное торговое оборудование для ювелирного магазина, изготовленное по индивидуальным размерам, поможет рационально использовать коммерческую площадь, осуществить упорядоченную выкладку золотых изделий в соответствии с товарными категориями, а также акцентировать внимание покупателей на представленной продукции.</p><p>Бриллианты и другие драгоценные камни имеют потрясающий природный блеск, однако можно усилить эффект сияющей красоты. В этих целях мы рекомендуем использовать прилавки, витрины и другую мебель для ювелирных магазинов со встроенной подсветкой. Можете быть уверены: покупатели не смогут остаться равнодушными к изделиям, сверкающим всеми гранями камней. Однозначного ответа на вопрос о том, какой тип освещения предпочтительно использовать в торговых конструкциях, нет. Некоторые драгоценные камни красиво сверкают под воздействием холодного света. У других грани игриво переливаются благодаря теплому свету.</p><p>Но в любом случае выбор освещения играет колоссальное значение для восприятия драгоценных изделий покупателями. Подсветка способна как подчеркнуть красоту колец и других украшений, так и исказить её.</p><p>Мебель для ювелирного магазина должна иметь большое внутреннее пространство. Это нужно для того, чтобы выполнить свободную выкладку драгоценных украшений. Также в торговом зале следует обеспечить удобный для покупателей обзор ювелирной продукции.</p><p>Если говорить о видах торговой мебели, используемых в магазинах для размещения и демонстрации драгоценных украшений, то здесь можно выделить витрины, прилавки и стеллажи. Эти конструкции применяются для выкладки ювелирной продукции чаще других. Как уже было сказано выше, важно, чтобы у торгового оборудования имелась защита от взлома. Хотя в современных ювелирных магазинах практически всегда устанавливаются системы видеонаблюдения и работает охрана, но все же дополнительные меры безопасности не помешают, ведь речь идёт о сохранности очень дорогих товаров.</p><p>Специалисты рекомендуют использовать для оснащения торгового зала разные виды функциональных конструкций. К примеру, отличным решением станет применение стеклянных витрин в сочетании с ювелирными прилавками, имеющими закрытую поверхность. Для демонстрации колье и цепочек удобно использовать манекены, которые можно поместить в застеклённые стеллажи.</p><p>Какой стиль торгового оборудования больше подходит для ювелирного магазина? Этот вопрос очень актуален ввиду широкого разнообразия дизайнерских направлений. В последние годы все больше предпринимателей отдают предпочтение строгому и лаконичному стилю хай-тек. Такая мебель не утяжеляет интерьер торгового заведения и не загромождает пространство. Более того, использование в ювелирном магазине оборудования с лаконичным дизайном визуально делает помещение более просторным.</p><p>Специалисты рекомендуют при выборе демонстрационной мебели учитывать ценовой диапазон товаров. Хотя ювелирные изделия все без исключения считаются дорогой продукцией, но у них есть своя классификация, разделяющая драгоценные украшения на разные категории. Исходя из того, к какому классу (эконом, среднему или премиум) относится ассортимент изделий в магазине, следует подбирать оборудование для него. Это станет своего рода подсказкой для покупателей. Каждый посетитель заведения уже при входе в магазин поймёт, какая продукция представлена в магазине – по средним ценам или очень дорогим.</p><h3>Витрины для ювелирных изделий</h3><p>Мы решили отдельно рассказать об этом виде торговой мебели. Ювелирная витрина может быть в центре внимания в магазине, если она выполнена из качественных материалов и отличается привлекательным дизайном. К размещённой на такой мебели золотой продукции будут обращены взгляды всех посетителей заведения. Стоит отметить, что витрины обеспечивают отличный обзор товаров.</p><p>Важно, чтобы оборудование данного типа было изготовлено с применением закалённого стекла. Этот материал отличается повышенной прочностью. Образцом качества может служить торговое оборудование для ювелирных магазинов коллекции ЭЛИТ ГОЛД. Все конструкции изготовлены с использованием сертифицированных материалов. У мебели привлекательный дизайн, что само по себе является эффективным маркетинговым приёмом, подчёркивающим статус торгового заведения.</p><p>Стеклянные витрины можно разместить у стен выставочного зала, установив перед ними прилавочный ряд. Если необходимо выделить определённую коллекцию украшений, то оборудованию предпочтительно находиться в центральной части выставочного зала. На витринах можно размещать самые разные украшения из золота и драгоценных камней. Красиво будут смотреться на этом оборудовании браслеты, серьги, ожерелья, кольца, наручные часы. Лучше, если вся торговая мебель для ювелирного магазина подобрана из одной коллекции. Такой подход сделает интерьер заведения целостным и гармоничным.</p><p>При выборе витрин и других функциональных конструкций желательно обращать внимание на наличие в них выдвижных ящиков. Эти элементы удобны в применении, поскольку могут служить для хранения упаковочных коробок или экземпляров украшений.</p><h3>Торговое оборудование для ювелирных магазинов коллекции ЭЛИТ ГОЛД</h3><p>Классический интерьер во все времена считался презентабельным и солидным. Если другие дизайнерские течения могут набирать популярность, а потом уходить в забвение, то классика в моде всегда. Этот стиль идеально подходит, если речь идёт о выборе мебели для ювелирного магазина. Просто посмотрите на коллекцию «ЭЛИТ ГОЛД», и вы увидите, как роскошно и притягательно может выглядеть классическая торговая мебель. В ней вы увидите полную гармонию, выражающуюся в сочетании строгих линий с мягкими пастельными тонами. По своему функционалу коллекция отлично подходит для выкладки драгоценных украшений.</p><p>Дизайн торговой мебели включает в себя элементы, которые способны сделать интерьер заведения торжественным и солидным. Карнизы, пилястры из массива дерева, патинирование золотом… Все это делает оборудование добротным и одновременно изысканным на вид.</p><p>Коллекция отличается прочностью. Она состоит из вместительных конструкций. Заказать это и другое оборудование можно, используя наши контактные данные. Также мы занимаемся и разработкой дизайна ювелирных магазинов. Многие известные торговые объекты в Москве и других крупных городах доверили нам оформление интерьеров и остались довольны. Посмотреть наши дизайн-проекты ювелирных магазинов можно на сайте компании.</p></div></details><details class="more-info"><summary>Описание фотографий и характеристики<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>Торговая мебель для ювелирных магазинов коллекции ЭЛИТ ГОЛД</h3><p>001 Стол кассовый, упаковочный. Размер кассового стола: высота 1200мм., ширина 3600мм. Стол кассовый совмещен с зоной упаковки оружия или демонстрации других аксессуаров. Выполняется из ЛДСП, двух цветов с рустовкой. Кассовый стол имеет наполнение выдвижными ящиками и распашными дверками, в столе предусмотрены ниши и отверстия с заглушками для проводов и снятия защиты. Наполнение кассового стола может быть исполнено любое, по желанию заказчика.</p><p>002 Стол демонстрационный, упаковочный. Размер стола: высота 1000мм., ширина 1200мм., глубина 500мм. Стол предназначен для демонстрации оружия, рыболовных принадлежностей, аксессуаров и пр.. Выполняется из ЛДСП, двух цветов с рустовкой.</p><p>003 Прилавки пристенные. Размер одного прилавка: высота 1200мм., ширина 1000мм., глубина 550мм. Прилавок имеет выдвижные каретки с замком. В нижней части устанавливаются хромированные металлические опоры. Прилавки для пистолетов и аксессуаров предназначены для установки возле окон с расположенными под ними радиаторами отопления. Прилавки визуально смотрятся очень легко и позволяют иметь доступ к радиаторам.</p><p>13. Стол кассовый. Размер: 1200(h)х1200х600мм. Стол кассовый комплектуется декоративными колоннами и фасадами из массива ясеня, белённого и патинированного золотом. Фасад может быть с подсветкой и служить элементом декорирования кассового стола. Каркас кассы из ЛДСП. Цоколь можно изготовить из металлизированного пластика. Внутреннее наполнение кассового стола может быть разработано по желанию Заказчика.</p><p>14. Стол кассовый со стеклянным фасадом. Размер: 1200(h)х1200х600мм. Стол кассовый, по видимым сторонам, комплектуется фасадами из массива ясеня, белённого и патинированного золотом, декоративными колоннами. Фасад может быть с подсветкой и служить элементом декорирования кассового стола. Стекло на фасаде 8мм. Каркас кассы из ЛДСП. Цоколь можно изготовить из металлизированного пластика. Внутреннее наполнение кассового стола может быть разработано по желанию Заказчика.</p><p>008 Стеклянная витрина для продажи ножей, аксессуаров для охоты и рыбалки. Шкаф для ножей и аксессуаров изготавливается из ЛДСП двух цветов. Имеет стеклянные дверки на замке. В нижней части шкафа расположены накопители с замком. Задняя часть и боковины – глухие. Размер шкафа со стеклянными полками для предметов охоты и рыбалки составляет: высота 2400мм., ширина 1000мм., глубина 350мм.</p><p>12. Комод с выдвижными ящиками. Размер: 1200(h)х1050х600мм. Комод комплектуется декоративными колоннами и содержит три выдвижных ящика на направляющих полного выдвижения. Фасады выдвижных ящиков из массива ясеня, белённого и патинированного золотом. Колпак изготавливается из стекла 8мм. методом УФ склейки. Каркас комода из ЛДСП. Цоколь комода можно изготовить из металлизированного пластика.</p><p>Прилавок торговый. Отделка по видимым сторонам – массив ясеня, беленый и патинированный золотом. Каркас ЛДСП, стекло маллированное 8мм. Цоколь мет. золотой пластик.Размер (h-1200х600х1200)</p><p>009 Стеллажи для одежды. Стеллаж открытый, для камуфляжа и спортивной одежды, изготавливается из ЛДСП. В нижней части стеллажей устанавливаются накопители с распашными дверками. Стеллажи разработаны на основе перфорированных стоек с креплением к стене (возможна установка стоек на опорах не требующих крепления к стене). На стойки устанавливаются полки и кронштейны для развешивания одежды.</p><p>010 Стеллажи в виде ниши для одежды. Стеллаж открытый, для камуфляжа и спортивной одежды, изготавливается из ЛДСП. В нижней части стеллажей устанавливаются накопители с распашными дверками. Стеллажи разработаны на основе перфорированных стоек с креплением к стене (возможна установка стоек на опорах не требующих креплений к стене). На стойки устанавливаются кронштейны для развешивания одежды. Кронштейны регулируются на различную высоту. Шкаф для одежды имеет боковые и верхние стенки. В верхней части стеллажа возможна установка светильников для подсветки товара. Сбоку располагается стеллаж с полками для обуви или сумок.</p><p>Прилавок торговый. Отделка по видимым сторонам – массив ясеня, беленый и патинированный золотом. Каркас ЛДСП, Стеклянный клееный колпак 8мм. Цоколь мет. золотой пластик. Размер (h-1100х600х700)</p><p>Прилавок торговый угловой. Отделка по видимым сторонам – массив ясеня, беленый и патинированный золотом. Каркас ЛДСП, Стеклянный клееный колпак 8мм. Цоколь мет. золотой пластик. Размер (h-1100х900х900)</p><p>Куб демонстрационный. Отделка по видимым сторонам – массив ясеня, беленый и патинированный золотом. Каркас ЛДСП, Стеклянный клееный колпак 8мм. Цоколь мет. золотой пластик. Размер (h-1400х450х450)</p><p>04. Витрина пристенная с полками и накопителем с выдвижными ящиками. Размер: 2400(h)х900х350мм. Торговая витрина комплектуется декоративными колоннами и полками из ЛДСП, МДФ, стекла. Стекло полок 8мм. Фасады накопителя из массива ясеня, белённого и патинированного золотом. Каркас витрины из ЛДСП. Накопитель с двумя выдвижными ящиками на направляющих полного выдвижения. Цоколь подиумов и накопителей можно изготовить из металлизированного пластика.</p><p>03. Витрина пристенная с полками. Размер: 2000(h)х800х350мм. Торговая витрина комплектуется декоративными колоннами и полками из ЛДСП, МДФ, стекла. Стекло полок 8мм. Каркас витрины из ЛДСП. Цоколь подиумов и накопителей можно изготовить из металлизированного пластика. Стеллаж пристенный используются для выкладки и навески одежды, обуви и других товаров.</p><p>05. Витрина открытая, пристенная с полками и накопителем с выдвижными ящиками. Размер: 2400(h)х1400х350мм. Торговая витрина комплектуется декоративными колоннами и полками из ЛДСП, МДФ, стекла. Стекло полок 8мм. Фасады накопителя из массива ясеня, белённого и патинированного золотом. Каркас витрины из ЛДСП. Накопитель с четырьмя выдвижными ящиками на направляющих полного выдвижения. Цоколь подиумов и накопителей можно изготовить из металлизированного пластика.</p><p>11. Витрина стеклянная на подиуме. Размер: 2000(h)х1000х350мм. Каркас витрины из ЛДСП. Стекло полок 8мм. Витрина может комплектоваться светодиодной подсветкой. Цоколь можно изготовить из металлизированного пластика.</p><p>Витрина с колоннами и накопителем. Отделка – массив ясеня, беленый и патинированный золотом. Каркас ЛДСП, Стекло 8мм. Цоколь мет. золотой пластик. Размер (h-2000х350х600)</p><p>Витрина с колоннами, накопителем и выдвижным ящиком. Отделка – массив ясеня, беленый и патинированный золотом. Каркас ЛДСП, Стекло 8мм. Цоколь мет. золотой пластик. Размер (h-2000х350х600)</p><p>Витрина с выдвижными ящиками. Отделка – массив ясеня, беленый и патинированный золотом. Каркас ЛДСП, Стекло 8мм. Цоколь мет. золотой пластик. Размер (h-2000х350х600)</p><p>Витрина с выдвижными ящиками. Отделка – массив ясеня, беленый и патинированный золотом. Каркас ЛДСП, Стекло 8мм. Цоколь мет. золотой пластик. Размер (h-2000х350х600)</p><p>Витрина с колоннами и накопителем, с глухими боковинами. Отделка – массив ясеня, беленый и патинированный золотом. Каркас ЛДСП, Стекло 8 мм. Цоколь мет. золотой пластик. Размер (h-2000х350х600)</p><p>Витрина с колоннами , накопителем и выдвижным ящиком, с глухими боковинами. Отделка – массив ясеня, беленый и патинированный золотом. Каркас ЛДСП, Стекло 8 мм. Цоколь мет. золотой пластик. Размер (h-2000х350х600)</p><p>Витрина с выдвижными ящиками. Отделка – массив ясеня, беленый и патинированный золотом. Каркас ЛДСП, Стекло 8 мм. Цоколь мет. золотой пластик. Размер (h-2000х350х600)</p><p>Витрина с выдвижными ящиками. Отделка – массив ясеня, беленый и патинированный золотом. Каркас ЛДСП, Стекло 8 мм. Цоколь мет. золотой пластик. Размер (h-2000х350х600)</p><p>06. Витрины пристенные с полками и накопителями с выдвижными ящиками. Размер: 2400(h)х3600х400мм. Блок из четырёх торговых витрин комплектуется декоративными колоннами и полками из ЛДСП, МДФ, стекла. Стекло полок 8мм. Фасады накопителей из массива ясеня, белённого и патинированного золотом. Каркас витрин из ЛДСП. Накопители содержат четыре выдвижных ящика на направляющих полного выдвижения. Цоколь подиумов и накопителей можно изготовить из металлизированного пластика.</p><p>10. Стеллажи пристенные с полками, штангами для вывески одежды и накопителями. Размер: 2400(h)х3000х400мм. Блок из трёх торговых стеллажей комплектуется декоративными колоннами и полками из ЛДСП, МДФ, стекла; штангами для вывески одежды. На штанги удобно вывешивать костюмы, плащи, пальто и другой подобный товар, имеющий большую длину. Стекло полок 8мм. Фасады накопителей из массива ясеня, белённого и патинированного золотом. Каркас стеллажей из ЛДСП. Накопители содержат три выдвижных ящика на направляющих полного выдвижения. Цоколь подиумов и накопителей можно изготовить из металлизированного пластика.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/dizajn-interera-yuvelirnyx-magazinov/">Разработкой дизайна ювелирных магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-yuvelirnyx-magazinov/">Посмотреть наши дизайн-проекты ювелирных магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/yuvelirnyj-magaziny/">На страницу торгового оборудования для ювелирных магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-yuvelirnyx-magazinov-na-osnove-kollekcii-elit-gold/">Ещё дизайн интерьера магазинов коллекции ЭЛИТ ГОЛД <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-yuvelirnyx-magazinax/">На страницу фотографий торгового оборудования в ювелирных магазинах <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-yuvelirnogo-magazina-nefrit-rostov-na-donu-kollekciya-elit-gold/">Дизайн интерьера ювелирного магазина “Нефрит”, г. Ростов-на-Дону, на основе коллекции торгового оборудования “ЭЛИТ ГОЛД” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-yuvelirnogo-magazina-zolotaya-liliya-moskva-kollekciya-elit-gold/">Дизайн интерьера ювелирного магазина “Золотая Лилия”, г. Москва, на основе коллекции торгового оборудования “ЭЛИТ ГОЛД” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-yuvelirnogo-magazina-obruchalnoe-kolco-dmitrov-kollekciya-elit-gold/">Дизайн интерьера ювелирного магазина “Обручальное кольцо”, г. Дмитров, МО, на основе коллекции торгового оборудования “ЭЛИТ ГОЛД” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-yuvelirnogo-magazina-nefrit-kollekciya-elit-gold/">Фотографии торгового оборудования в открытом ювелирном магазине “Нефрит”, ТЦ “Рио”, г. Ростов-на-Дону, на основе коллекции торговой мебели “ЭЛИТ ГОЛД” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<footer id="contacts"><div class="wrap">
+<div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
+<div class="bottom">
+<div><a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a><a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+<div><span>Московская область, пос. Нагорное,<br/>ул. Полковника Романова, 11</span><span>Пн–пт, 10:00–18:00</span><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Как добраться <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></div>
+<div><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/garantijnoe-obsluzhivanie/">Гарантия</a><a href="/shopsart-preview/homesart/">Мебель для дома <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/predlozhenie-sotrudnichestva/">Сотрудничество</a><a href="/shopsart-preview/otkrytie-roznichnoj-seti-magazinov/">Открытие розничной сети</a></div></div>
+<div class="end"><span>Искусство интерьеров · Концепция главной страницы</span><a href="#start">Наверх ↑</a></div></div>
+</footer>
+<dialog aria-labelledby="search-title" id="find"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="search-title">Поиск по сайту</h2><label for="q">Магазин, оборудование или коллекция</label><input aria-controls="results" autocomplete="off" autofocus="" enterkeyhint="search" id="q" maxlength="120" placeholder="Например, стеллажи для обуви" type="search"/><p aria-atomic="true" aria-live="polite" id="count"></p><div id="results"></div><button class="txt" hidden="" id="more">Показать ещё <svg aria-hidden="true" class="i i-down" focusable="false" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></button></dialog>
+<dialog aria-labelledby="all-title" id="catalog-all"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2 id="all-title">Все направления</h2><div class="all directory-list"><section><h3>Оборудование для магазинов</h3><a class="small-link" href="/shopsart-preview/detskie-magaziny-2/">Для детских магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">Для магазинов одежды<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-obuvi/">Для магазинов обуви<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/yuvelirnyj-magaziny/">Для ювелирных магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-sumok/">Для магазинов сумок<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/magaziny-podarki-to/">Для магазинов подарков<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki/">Для магазинов косметики<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-bizhuterii/">Для магазинов бижутерии<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-oruzhiya-i-rybalki/">Для магазинов оружия и рыбалки<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-v-magaziny-posudy/">Для магазинов посуды и постельного белья<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-cvetov/">Для магазинов цветов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-knizhnyx-magazinov-kollekcii-knigolyub/">Для магазинов книг<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-vina-kollekcii-bordo/">Для магазинов вина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovye-stellazhi/">Стеллажи торговые металлические<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kassovye-stoly-resepshn-dlya-magazinov-i-ofisov/">Кассовые столы и стойки ресепшн<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/steklyannye-vitriny/">Стеклянные витрины для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Мебель для бизнеса</h3><a class="small-link" href="/shopsart-preview/mebel-dlya-kafe-barov-restoranov-kollekcii-loft/">Для кафе, баров, ресторанов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-salonov-krasoty-parikmaxerskix-barbershopov/">Для салонов красоты, барбершопов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-avtosalonov-avtotovarov-avtozapchastej/">Для автосалонов, автотоваров<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-ofisov/">Мебель для офисов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/resepshny-dlya-ofisa/">Ресепшн для офиса<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-garderobnyx/">Мебель для гардеробных<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-muzeev/">Мебель для музеев<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Торговые системы</h3><a class="small-link" href="/shopsart-preview/vertikalnye-perforirovannye-sistemy/">Вертикальные перфорированные торговые системы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/zerkala-dlya-magazinov/">Зеркала для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/pufiki-banketki-divany-dlya-magazinov/">Пуфики, банкетки, диваны для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Свет и оформление</h3><a class="small-link" href="/shopsart-preview/osveshhenie-dlya-magazinov/">Освещение для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kartiny-dlya-interera/">Картины для интерьера<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/reklamnoe-oformlenie-magazinov/">Рекламное оформление магазина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/manekeny-torsy/">Торговые манекены, торсы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Материалы для мебели</h3><a class="small-link" href="/shopsart-preview/cvetovaya-gamma-panelej-ldsp-dlya-proizvodstva-torgovogo-oborudovaniya/">Цветовая гамма панелей ЛДСП<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/vysokoglyancevye-paneli-mdf-dlya-proizvodstva-torgovogo-oborudovaniya/">Высокоглянцевые панели МДФ<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/elementy-iz-naturalnogo-dereva-dlya-proizvodstva-torgovogo-oborudovaniya/">Элементы из массива дерева<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/metallizirovannyj-plastik-dlya-otdelki-torgovogo-oborudovaniya/">Металлизированный пластик<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section></div></dialog>
+<dialog aria-label="Меню" id="menu"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2>Меню</h2><button aria-label="Поиск по сайту" class="find-link" data-open="find"><svg aria-hidden="true" class="i i-search" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 1 1 17 0"></path></svg>Поиск по сайту</button><div class="menulinks"><a href="/shopsart-preview/">Главная</a><a href="/shopsart-preview/catalog/">Каталог</a><a href="/shopsart-preview/dizajn-proekty-2/">Проектирование магазинов</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн интерьера</a><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a><a href="/shopsart-preview/homesart/">Мебель для дома</a><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция! Бесплатная расстановка в 3D</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+<details class="other-links"><summary>Услуги и компания <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M5 9l7 7 7-7"></path></svg></summary><div class="menulinks"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div></details>
+<div class="menucontacts"><span>ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</span>
+<a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></dialog>
+<template id="result-icon"><svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></template><dialog aria-labelledby="callback-title" id="callback">
+<button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="callback-title">Заказать звонок</h2>
+<form id="callback-form">
+<label for="callback-name">Ваше имя</label>
+<input autocomplete="name" autofocus="" id="callback-name" maxlength="80" required="" type="text"/>
+<label for="callback-phone">Ваш телефон</label>
+<input autocomplete="tel" id="callback-phone" maxlength="32" placeholder="+7 (___) ___-__-__" required="" type="tel"/>
+<label class="callback-consent"><input required="" type="checkbox"/>
+<span>Соглашаюсь на обработку персональных данных в соответствии с <a href="/shopsart-preview/politika-konfidencialnosti/">политикой конфиденциальности</a>.</span>
+</label>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Отправьте его в почтовой программе, чтобы заказать звонок.</p>
+</form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a>
+</dialog>
+<dialog aria-labelledby="qt" id="quote"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<div class="eyebrow"><i></i>Искусство интерьеров</div><h2 id="qt">Расчёт проекта</h2>
+<p id="quote-note">Опишите задачу. Если есть план с размерами, приложите его к письму в почтовой программе.</p>
+<form id="request"><label for="kind">Что нужно рассчитать</label><select id="kind"><option>Оборудование для магазина</option><option>Бесплатная 3D-расстановка</option><option>Дизайн-проект</option><option>Отдельная мебель</option><option>Мебель для дома</option></select>
+<label for="brief">Расскажите о задаче</label><textarea id="brief" maxlength="850" placeholder="Город, размеры помещения и ваши пожелания" rows="3"></textarea>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Проверьте текст и отправьте его из почтовой программы.</p></form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a></dialog>
+<template id="font-license">Copyright 2021 The Onest Project Authors (https://github.com/simpals/onest)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+</template>
+<template id="search-source"><script id="data" src="/shopsart-preview/shared/search.js"></script></template><script src="/shopsart-preview/shared/sections.js"></script>
+</body></html>

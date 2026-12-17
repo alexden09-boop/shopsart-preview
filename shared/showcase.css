@@ -1,0 +1,79 @@
+button.case-trigger{display:inline-flex;align-items:center;gap:14px;text-align:left;letter-spacing:-.02em;color:var(--ink);font-weight:580;font-size:17px;margin-top:clamp(20px,2vw,32px);max-width:100%}
+.case-trigger img{width:58px;height:58px;object-fit:contain;flex:none;border-radius:6px}
+#plan .case-trigger small,.case-trigger small{font-size:14px;letter-spacing:-.01em;line-height:1.35;color:#65625e;font-weight:420;display:block;margin:3px 0 0}
+.case-trigger svg{color:var(--accent);margin-left:4px;transition:transform .28s var(--ease)}
+.case-trigger:hover svg{transform:translate(2px,-2px)}
+.case-trigger:hover>span{color:var(--accent)}
+dialog#case-study{padding:0;max-width:96vw;width:min(1140px,calc(92dvh + 365px));max-height:94dvh;color:#22211f;background:white;border-radius:12px}
+#case-study::backdrop{background:#19161599;backdrop-filter:blur(5px)}
+.cs-layout{display:grid;grid-template-columns: minmax(0,1.43fr) minmax(312px,1fr)}
+.cs-left{display:flex;flex-direction:column;justify-content:center;align-items:center;background:#f3f2ef;position:relative}
+.cs-stage{width:100%;aspect-ratio:1;position:relative;touch-action:pan-y;cursor:ew-resize;user-select:none;isolation:isolate}
+.cs-stage video,.cs-stage .cs-still{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;max-height:none;pointer-events:none}
+.cs-stage video{opacity:0}
+.cs-stage video.cs-show{opacity:1}
+.cs-controls{display:flex;align-items:center;max-width:100%;gap:18px;width:100%;padding:14px clamp(14px,2.4vw,36px)}
+.cs-controls button,#case-study .cs-exit{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:white;color:var(--ink);border:1px solid #dedcd7;transition:background .22s}
+#case-study .cs-exit{position:absolute;right:18px;top:18px;z-index:4}
+.cs-controls .cs-play{background:#252422;color:white;border:0}
+.cs-controls .cs-play:hover{background:var(--accent)}
+.cs-controls button:disabled{opacity:.48;cursor:default}
+#case-study .cs-exit:hover,.cs-controls .cs-return:hover:enabled{color:var(--accent)}
+#case-study .cs-controls input{height:44px;min-height:0;min-width:0;margin:0;appearance:none;flex:1;background:linear-gradient(to right,var(--accent) var(--pos),#d2cfc8 var(--pos)) center/100% 3px no-repeat;border:0;padding:0;accent-color:var(--accent);touch-action:none;cursor:pointer}
+.cs-controls input::-webkit-slider-thumb{-webkit-appearance:none;background:var(--accent);width:19px;height:19px;border-radius:50%;border:3px solid white;box-shadow:0 1px 5px #0003}
+.cs-controls input::-moz-range-thumb{background:var(--accent);width:14px;height:14px;border:3px solid white;border-radius:50%}
+.cs-info{align-self:center;padding:clamp(40px,5vw,68px) clamp(24px,3vw,54px) 25px;min-width:0}
+.cs-intro{font-size:12px;letter-spacing:.085em;text-transform:uppercase;font-weight:540;margin-bottom:12px;padding-right:24px}
+#case-study h2{font-size:clamp(30px,3.2vw,45px);max-width:12em;line-height:1.06;margin:0 0 26px;letter-spacing:-.035em}
+#case-study h2 span,.cs-steps button[aria-pressed=true]{color:var(--accent)}
+.cs-steps{display:grid}
+.cs-steps button{display:flex;align-items:center;gap:14px;padding-block:10px;border-top:1px solid #e8e5e0;text-align:left;font-size:clamp(16px,1.26vw,19px);font-weight:530;min-height:44px;line-height:1.2}
+.cs-steps button span{font-size:13px;font-variant-numeric:tabular-nums;color:#75716c}
+.cs-steps button[aria-pressed=true] span,.cs-steps button:hover{color:var(--accent)}
+.cs-steps button[aria-pressed=true]::after{content:'';margin-left:auto;background:currentColor;width:7px;height:7px;border-radius:100%}
+#case-study .cs-note{margin:18px 0 0;font-size:16px;line-height:1.43;color:#58554f;min-height:5.72em}
+@media(min-width:761px) and (max-height:730px){
+ .cs-left{align-self:center}
+ .cs-stage{max-width:calc(94dvh - 72px)}
+ .cs-info{padding-block:26px 14px}
+ #case-study h2{font-size:30px;margin-bottom:14px}
+ .cs-steps button{padding-block:6px;min-height:38px}
+ #case-study .cs-note{font-size:15px;min-height:4.29em;margin-top:12px}
+}
+@media(max-width:760px) and (orientation:portrait){
+ dialog#case-study{width:min(96vw,530px)}
+ .cs-layout{display:flex;flex-direction:column}
+ .cs-info{display:contents}
+ .cs-intro{display:none}
+ #case-study h2{order:-1;font-size:clamp(21px,5vw,26px);max-width:none;padding:17px 58px 15px 17px;margin:0}
+ #case-study .cs-exit{width:40px;height:40px;right:9px;top:8px}
+ .cs-stage{max-width:min(100%,48dvh)}
+ .cs-controls{gap:12px;padding:4px 13px}
+ .cs-steps{display:flex;flex-wrap:wrap;gap:5px;padding:13px 15px 0}
+ .cs-steps button{font-size:13px;border:none;padding:6px 9px;border-radius:5px;min-height:36px;background:#f3f2ef}
+ .cs-steps button[aria-pressed=true]{background:var(--accent);color:white}
+ .cs-steps button span,.cs-steps button[aria-pressed=true]::after{display:none}
+ #case-study .cs-note{margin:10px 16px 14px;font-size:14px;min-height:4.3em}
+}
+@media(max-width:370px) and (orientation:portrait){
+ .cs-stage{max-width:min(100%,max(215px,calc(92dvh - 360px)))}
+ .cs-steps{padding:9px 10px 0;gap:4px}
+ .cs-steps button{padding-inline:7px}
+ #case-study .cs-note{margin-inline:12px}
+}
+@media(orientation:landscape) and (max-height:550px){
+ .cs-layout{grid-template-columns:minmax(0,1fr) minmax(260px,1fr)}
+ .cs-stage{max-width:calc(94dvh - 56px)}
+ .cs-left{align-self:start;position:sticky;top:0}
+ .cs-controls{padding:5px 10px;gap:8px}
+ .cs-info{padding:16px 16px 8px}
+ .cs-intro{display:none}
+ #case-study h2{font-size:22px;margin:0 40px 18px 0}
+ .cs-steps{display:flex;flex-wrap:wrap;gap:4px}
+ .cs-steps button{font-size:13px;border:0;background:#f3f2ef;border-radius:4px;padding:6px;min-height:34px}
+ .cs-steps button[aria-pressed=true]{background:var(--accent);color:white}
+ .cs-steps button span,.cs-steps button[aria-pressed=true]::after{display:none}
+ #case-study .cs-note{font-size:14px;min-height:4.3em;margin-top:12px}
+ #case-study .cs-exit{top:7px;right:8px;width:35px;height:35px}
+}
+@media(prefers-reduced-motion:reduce){.case-trigger svg,.cs-controls button,#case-study .cs-exit{transition:none}}

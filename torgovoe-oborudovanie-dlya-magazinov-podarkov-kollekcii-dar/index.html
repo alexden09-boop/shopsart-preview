@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+
+<html lang="ru"><head>
+<link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/183e1517573419a7.woff2" rel="preload" type="font/woff2"/><link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/cac2255f51dd84da.woff2" rel="preload" type="font/woff2"/><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="no-referrer" name="referrer"/><meta content="noindex,nofollow,noarchive" name="robots"/>
+<title>Дар — Искусство интерьеров</title>
+<link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
+
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
+(()=>{
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const key='shopsart.section';
+ let next=null,timer=0,guard=0,fromDialog=null;
+ const stop=()=>{
+  clearTimeout(timer);clearTimeout(guard);
+  next=null;
+  if(fromDialog?.open)fromDialog.close();
+  fromDialog=null;
+  root.classList.remove('section-leaving','section-entering','section-full');
+ };
+ // Включаем вход до первого кадра только для ссылки из этой же вкладки.
+ try{
+  const memo=JSON.parse(sessionStorage.getItem(key));
+  sessionStorage.removeItem(key);
+  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
+  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
+     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
+   root.classList.toggle('section-full',!!memo.full);
+   root.classList.add('section-entering');
+   guard=setTimeout(stop,950);
+  }
+ }catch{}
+ document.addEventListener('animationend',e=>{
+  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
+ });
+ function go(){
+  if(!next)return;
+  const url=next;
+  next=null;
+  try{
+   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
+    time:Date.now(),full:root.classList.contains('section-full')}));
+  }catch{}
+  // При отмене перехода в самом браузере страница должна остаться доступной.
+  guard=setTimeout(stop,800);
+  location.assign(url.href);
+ }
+ function choose(e){
+  const a=e.target.closest?.('a[href]');
+  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
+     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
+     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
+     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
+  stop();
+  next=new URL(a.href);
+  e.preventDefault();
+  fromDialog=a.closest('dialog[open]');
+  if(fromDialog)e.stopPropagation();
+  const bar=document.querySelector('.site-header');
+  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
+  root.classList.add('section-leaving');
+  timer=setTimeout(go,128);
+ }
+ // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
+ document.addEventListener('click',e=>{
+  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
+ },true);
+ window.addEventListener('click',choose);
+ window.addEventListener('pagehide',stop);
+ window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
+ window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
+ window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
+ reduced.addEventListener?.('change',()=>{if(next)go();stop()});
+})();
+
+// The browser still navigates immediately. On arrival the native compositor
+// animates just the two photo frames, never a frozen copy of the full document.
+(()=>{
+ if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
+    !CSS.supports('view-transition-name: sa-selected-shot'))return;
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const selector='a.piece:is([data-project],[data-photo-link])';
+ const key='shopsart.photo.v1';
+ let picked=null,release=null;
+ function matches(a){
+  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
+    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
+ }
+ // If storage is unavailable, the existing project link fallback remains active.
+ try{sessionStorage.getItem(key)}catch{return}
+ window.shopsartNativePhoto={matches};
+ window.addEventListener('click',e=>{
+  const a=e.target.closest?.(selector);
+  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
+   !e.altKey&&!reduced.matches?a:null;
+ });
+ const cards=()=>Array.from(document.querySelectorAll(selector));
+ const detail=()=>document.querySelector('main .detail-main');
+ const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
+ function read(){
+  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
+  return Array.isArray(state.pairs)?state:{pairs:[]};
+ }
+ function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
+ function capture(box){
+  const img=box?.querySelector('img');
+  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
+  const r=box.getBoundingClientRect();
+  if(!visible(r))return;
+  const rect=img.getBoundingClientRect();
+  const css=getComputedStyle(img);
+  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
+   position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
+   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
+ }
+ function swap(event){
+  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
+  if(!to||!from?.key||reduced.matches)return;
+  const state=read();
+  let pair,back=false,box;
+  if(a.navigationType==='traverse'){
+   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
+   // and the same project visited from two different cards in a single tab.
+   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
+   if(!pair)return;
+   back=to.key===pair.list;
+   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
+  }else if(picked&&picked.href===to.url&&matches(picked)){
+   const index=cards().indexOf(picked);
+   if(index<0)return;
+   pair={list:from.key,index,url:to.url,src:location.href,
+         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
+         query:document.querySelector('#list-query')?.value||''};
+   box=picked.querySelector('.sketch');
+  }else return;
+  if(to.url&&to.url!==(back?pair.src:pair.url))return;
+  const frame=capture(box);
+  if(!frame)return;
+  state.next={pair,back,time:Date.now(),frame};
+  save(state);
+ }
+ function restore(pair){
+  const input=document.querySelector('#list-query');
+  const buttons=Array.from(document.querySelectorAll('.filters button'));
+  if(pair.query&&input)input.value=pair.query;
+  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
+  if(pair.query||pair.filter)window.applyList?.();
+  const link=cards()[pair.index];
+  if(link?.href===pair.url)return link.querySelector('.sketch');
+ }
+ function fly({frame,back},box){
+  const img=box?.querySelector('img');
+  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
+     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
+  const controller=new AbortController(),signal=controller.signal;
+  const ghost=document.createElement('span'),copy=new Image();
+  let vt;
+  function clear(){
+   if(signal.aborted)return;
+   controller.abort();
+   clearTimeout(deadline);
+   ghost.remove();
+   box.removeAttribute('data-sa-shot');
+   box.removeAttribute('data-sa-waiting');
+   delete root.dataset.saTravel;
+   release=null;
+  }
+  release=()=>{vt?.skipTransition();clear()};
+  const deadline=setTimeout(release,160);
+  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
+   window.addEventListener(name,release,{signal,passive:true,capture:true});
+  }
+  // Mobile Chromium also fires resize while committing its initial viewport.
+  const width=innerWidth,height=innerHeight;
+  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
+  window.addEventListener('resize',resized,{signal,passive:true});
+  reduced.addEventListener('change',release,{signal});
+  ghost.className='sa-photo-source';
+  ghost.setAttribute('aria-hidden','true');
+  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
+  copy.alt='';
+  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
+   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
+  copy.style.scale=String(frame.zoom);
+  copy.src=frame.src;
+  ghost.append(copy);
+  // Avoid late flights and empty snapshots on a slow connection. While decoding
+  // both images the real page keeps its normal loading and focus behaviour.
+  Promise.all([img.decode(),copy.decode()]).then(()=>{
+   if(signal.aborted)return;
+   requestAnimationFrame(()=>{
+    if(signal.aborted)return;
+    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
+    clearTimeout(deadline);
+    root.dataset.saTravel=back?'back':'open';
+    box.setAttribute('data-sa-waiting','');
+    ghost.setAttribute('data-sa-shot','');
+    document.body.append(ghost);
+    try{
+     vt=document.startViewTransition(()=>{
+      if(signal.aborted)return;
+      ghost.remove();
+      box.removeAttribute('data-sa-waiting');
+      box.setAttribute('data-sa-shot','');
+     });
+     vt.ready.catch(clear);
+     vt.finished.then(clear,clear);
+    }catch{clear()}
+   });
+  },clear);
+ }
+ function reveal(){
+  const state=read(),next=state.next;
+  if(!next)return;
+  delete state.next;
+  save(state);
+  const {pair,back,time}=next;
+  const entry=navigation.currentEntry;
+  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
+     navigation.activation?.navigationType==='reload'||!entry?.key)return;
+  const origin=navigation.activation?.from?.key;
+  if(origin&&origin!==(back?pair.detail:pair.list))return;
+  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
+  if(!back){
+   pair.detail=entry.key;
+   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
+   save(state);
+  }
+  fly(next,back?restore(pair):detail());
+ }
+ const arrive=()=>{try{reveal()}catch{release?.()}};
+ window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
+ window.addEventListener('pagehide',()=>{picked=null;release?.()});
+ window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
+ document.addEventListener('DOMContentLoaded',arrive,{once:true});
+})();
+
+</script><script>
+/* Allow an offline copy to lose a high-resolution asset without losing the picture. */
+document.addEventListener('error',function(e){
+ const img=e.target;
+ if(img instanceof HTMLImageElement && img.hasAttribute('data-hd') && img.hasAttribute('srcset') && !img.naturalWidth){
+  img.removeAttribute('srcset');
+ }
+},true);
+</script>
+</head><body class="inner inner-catalog" id="start">
+<a class="skip" href="#main">К содержанию</a>
+<header class="site-header">
+<div class="site-mast">
+<div class="mast-info">
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
+<a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
+<div class="mast-phones">
+<a href="tel:+74957784559">+7 (495) 778-45-59</a>
+<a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<span>(мы в мессенджерах)</span>
+</div>
+<div class="mast-mail">Напишите нам:<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+</div>
+<button aria-haspopup="dialog" class="order-call" data-open="callback" type="button">Заказать звонок</button>
+<div class="mast-menu">
+<button aria-haspopup="dialog" aria-label="Открыть меню" class="browse" data-open="menu" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"></path></svg>Меню</button>
+<nav aria-label="Основное меню" class="site-nav">
+<div class="nav-unit nav-catalog selected"><a href="/shopsart-preview/catalog/">Каталог</a></div>
+<div class="nav-unit nav-group nav-planning">
+<button aria-controls="links-planning" aria-expanded="false" class="nav-toggle" type="button">Проектирование магазинов<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-planning"><a href="/shopsart-preview/dizajn-proekty-2/">Разработка дизайн-проекта</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Разработка дизайна интерьера</a></div>
+</div>
+<div class="nav-unit nav-design"><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a></div>
+<div class="nav-unit nav-projects"><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a></div>
+<div class="nav-unit nav-home"><a href="/shopsart-preview/homesart/">Мебель для дома</a></div>
+<div class="nav-unit nav-offer"><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция!</a></div>
+<div class="nav-unit nav-group nav-company">
+<button aria-controls="links-company" aria-expanded="false" class="nav-toggle" type="button">О компании<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-company"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div>
+</div>
+<div class="nav-unit nav-contacts"><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+</nav>
+<button aria-haspopup="dialog" aria-label="Поиск по сайту" class="site-search" data-open="find" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"></path></svg></button>
+</div>
+</div>
+</header>
+<main id="main"><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none">
+ <defs>
+  <filter id="sa-print-edges" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
+   <feConvolveMatrix order="3" kernelMatrix="0 -0.10 0 -0.10 1.40 -0.10 0 -0.10 0" divisor="1" edgeMode="duplicate" preserveAlpha="true"/>
+  </filter>
+ </defs>
+</svg>
+<section class="split-shell"><div class="wrap split-intro detail-intro"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/magaziny-podarki-to/">Магазины подарков</a></div><h1>Дар</h1><p>Коллекция торгового оборудования ДАР для магазинов подарков и сувениров</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/magaziny-podarki-to/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.415330"><img fetchpriority="high" src="/shopsart-preview/media/extras/7d20b3849eca4d7b45.webp" alt="Дар" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-preview/media/extras/7d20b3849eca4d7b45.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption="01. Островной стеллаж для подарков. Размер: 1500 × 1500 × 1500 мм (Ш × Г × В). Островная композиция с открытыми секциями для подарочных наборов, кружек и сувениров. Подходит для центральной зоны магазина и совместной выкладки сезонных коллекций."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/a3c2ad01e1b108077c.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption="02. Модуль для упаковки подарков. Размер: 1500 × 500 × 1600 мм (Ш × Г × В). Рабочий модуль для упаковки подарков с держателями рулонов над столешницей. Нижние закрытые секции подходят для хранения лент, бумаги и других расходных материалов."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/d3c6b180e492955cc3.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption="03. Стеллаж с центральной нишей. Размер: 1500 × 500 × 1500 мм (Ш × Г × В). Стеллаж с крупной центральной нишей и боковыми открытыми полками. Подходит для мягких игрушек, готовых подарочных композиций, кружек, свечей и небольших коробок."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/4ee64f764e2f303c33.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption="04. Стойка для подарочных пакетов. Размер: 1000 × 300 × 2400 мм (Ш × Г × В). Стойка с перекладинами и крючками для подарочных пакетов, открыток и небольших аксессуаров. Нижние полки дополняют подвесную выкладку коробками и сопутствующими товарами."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/da7474fed254a5a41f.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption="05. Новогодний ступенчатый стеллаж. Размер: 1500 × 500 × 1500 мм (Ш × Г × В). Ступенчатый стеллаж из трёх секций разной высоты для новогодней выкладки. Открытые полки и верхние площадки подходят для домиков, кружек, ёлочных украшений и подарочных коробок."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/4d9534da58dde8f397.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 7" aria-pressed="false" data-select="6" data-photo-caption="06. Многоярусный новогодний стеллаж. Размер: 1500 × 500 × 1500 мм (Ш × Г × В). Многоярусный стеллаж со ступенчатой композицией и дополнительными полками. Подходит для раздельной выкладки кружек, ёлочных шаров и небольших подарочных коробок."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/59cbc41086abed4eed.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 8" aria-pressed="false" data-select="7" data-photo-caption="07. Угловой стеллаж для сувениров. Размер: 1000 × 1000 × 2400 мм (Ш × Г × В). Угловой стеллаж с открытыми полками вдоль двух сторон. Подходит для оформления угловой зоны магазина, выкладки сувенирной посуды, декоративных фигурок и подарочной упаковки."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/97a41b8720201571f4.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 9" aria-pressed="false" data-select="8" data-photo-caption="08. Двухсекционный стеллаж для подарков. Размер: 1000 × 500 × 1500 мм (Ш × Г × В). Двухсекционный стеллаж с открытыми полками для подарочных коробок, кружек, свечей и мягких игрушек. Верхний уровень подходит для акцентной композиции или сезонной подборки."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/c5b580b01af0f1d7bc.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 10" aria-pressed="false" data-select="9" data-photo-caption="09. Стеллаж «Особенные подарки». Размер: 1500 × 300 × 2400 мм (Ш × Г × В). Стеллаж с боковыми полками, центральной нишей и нижней тумбой. Подходит для выделения готового подарка или декоративной композиции; верхняя панель обозначает тематическую зону."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/6282b6fb943b8b12e7.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 11" aria-pressed="false" data-select="10" data-photo-caption="10. Стеллаж «День рождения». Размер: 1000 × 300 × 2400 мм (Ш × Г × В). Стеллаж с двумя открытыми секциями и панелью «День рождения». Подходит для совместной выкладки открыток, мягких игрушек, кружек и упаковки в тематической подарочной зоне."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/ea9e1f268b1be2e62c.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 12" aria-pressed="false" data-select="11" data-photo-caption="11. Стеллаж с перфорацией. Размер: 1000 × 500 × 1200 мм (Ш × Г × В). Стеллаж с открытыми полками и боковыми перфорированными панелями. Подходит для полочной выкладки коробок, кружек и игрушек, а также подвесного размещения открыток и аксессуаров."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/ba738497df748f2361.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 13" aria-pressed="false" data-select="12" data-photo-caption="12. Узкий стеллаж «Мини-подарки». Размер: 500 × 300 × 2400 мм (Ш × Г × В). Узкий высокий стеллаж с одной вертикальной секцией открытых полок. Подходит для небольших подарков, кружек, свечей, блокнотов и отдельной тематической подборки в торговом зале."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/a9f995131f62ddb89a.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 14" aria-pressed="false" data-select="13" data-photo-caption="13. Островной стеллаж для сувениров. Размер: 1000 × 1000 × 1400 мм (Ш × Г × В). Островной стеллаж с открытыми полками на смежных сторонах для сувенирной посуды, свечей и упаковки. Верхняя площадка подходит для сезонной композиции в центральной зоне магазина."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/9a1808f6db7d4add3a.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 15" aria-pressed="false" data-select="14" data-photo-caption="14. Стеллаж «Подарки здесь» с тумбами. Размер: 1500 × 300 × 1800 мм (Ш × Г × В). Стеллаж с тремя открытыми секциями, нижними закрытыми отделениями и панелью «Подарки здесь». Подходит для тематической выкладки подарков и хранения товарного запаса."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/fd85d25d2965df68ae.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 16" aria-pressed="false" data-select="15" data-photo-caption="15. Низкий стеллаж для подарочных коробок. Размер: 1500 × 500 × 1000 мм (Ш × Г × В). Низкий стеллаж с тремя открытыми секциями и сплошной верхней поверхностью. Подходит для подарочных коробок, готовых наборов, сувенирной посуды и сезонных композиций."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/0474563471d5534378.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 17" aria-pressed="false" data-select="16" data-photo-caption="16. Стеллаж с малиновыми панелями. Размер: 1500 × 500 × 1400 мм (Ш × Г × В). Стеллаж с открытыми полками и малиновыми задними панелями. Подходит для коробок, кружек, свечей, блокнотов и подарочных пакетов, объединённых в тематическую коллекцию."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/957f30778f0515c33c.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 18" aria-pressed="false" data-select="17" data-photo-caption="17. Ступенчатый стеллаж для подарков. Размер: 1000 × 1000 × 1300 мм (Ш × Г × В). Ступенчатый стеллаж с тремя уровнями выкладки и открытыми полками под площадками. Подходит для подарочных коробок, мягких игрушек, декоративных фигурок и сезонных композиций."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/15658b7e8c57f8b290.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 19" aria-pressed="false" data-select="18" data-photo-caption="18. Новогодний ступенчатый стеллаж. Размер: 1500 × 500 × 1500 мм (Ш × Г × В). Ступенчатый стеллаж из трёх секций разной высоты для новогодней выкладки. Открытые полки и верхние площадки подходят для домиков, кружек, ёлочных украшений и подарочных коробок."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/0e2396ebcb06b31e25.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 20" aria-pressed="false" data-select="19" data-photo-caption="19. Низкий стеллаж для подарочных коробок. Размер: 1500 × 500 × 1000 мм (Ш × Г × В). Низкий стеллаж с тремя открытыми секциями и сплошной верхней поверхностью. Подходит для подарочных коробок, готовых наборов, сувенирной посуды и сезонных композиций."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/ff87e591c4c4edfa3c.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 21" aria-pressed="false" data-select="20" data-photo-caption="20. Двухсекционный стеллаж для подарков. Размер: 1000 × 400 × 1300 мм (Ш × Г × В). Двухсекционный стеллаж с открытыми полками для подарочных коробок, кружек, свечей и мягких игрушек. Верхний уровень подходит для акцентной композиции или сезонной подборки."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/1df8153e0e77063d88.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 22" aria-pressed="false" data-select="21" data-photo-caption="21. Тематический стеллаж «Новый год». Размер: 1500 × 400 × 2200 мм (Ш × Г × В). Стеллаж с панелью «Новый год» и открытыми полками для праздничного декора, ёлочных украшений и подарочных наборов. Закрытые нижние отделения подходят для хранения запаса."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/8d1754e3eda74523bd.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 23" aria-pressed="false" data-select="22" data-photo-caption="22. Комбинированный стеллаж для подарков. Размер: 1500 × 400 × 2200 мм (Ш × Г × В). Стеллаж с чередованием открытых и закрытых секций. Подходит для тематической выкладки кружек, мягких игрушек, блокнотов и готовых наборов; за дверцами можно хранить товарный запас."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/c588b422725c3a9ca5.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 24" aria-pressed="false" data-select="23" data-photo-caption="23. Островной стеллаж для сувениров. Размер: 1000 × 1000 × 1300 мм (Ш × Г × В). Островной стеллаж с открытыми полками на смежных сторонах для сувенирной посуды, свечей и упаковки. Верхняя площадка подходит для сезонной композиции в центральной зоне магазина."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/011a0aac64e4de8c51.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 25" aria-pressed="false" data-select="24" data-photo-caption="24. Стеллаж «Подарки здесь» с тумбами. Размер: 1500 × 400 × 2200 мм (Ш × Г × В). Стеллаж с тремя открытыми секциями, нижними закрытыми отделениями и панелью «Подарки здесь». Подходит для тематической выкладки подарков и хранения товарного запаса."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/c78e2661ec0dc0631d.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 26" aria-pressed="false" data-select="25" data-photo-caption="25. Кассовый стол для магазина подарков. Размер: 1600 × 500 × 1100 мм (Ш × Г × В). Кассовый стол с рабочей поверхностью, приподнятой задней полкой и боковыми блоками ящиков. Подходит для расчёта с покупателями, оформления покупок и хранения расходных материалов."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/d6d5e139eb88efa7fa.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 27" aria-pressed="false" data-select="26" data-photo-caption="26. Многоярусный новогодний стеллаж. Размер: 1500 × 400 × 1500 мм (Ш × Г × В). Многоярусный стеллаж со ступенчатой композицией и дополнительными полками. Подходит для раздельной выкладки кружек, ёлочных шаров и небольших подарочных коробок."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/94c869580d22c59860.webp" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 27</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (27)</button></div></div></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>В составе — 26 позиций: пристенные, угловые, островные и ступенчатые стеллажи, стойка для пакетов, модуль упаковки и кассовый стол. Светлое оформление, открытые полки, цветные панели и подсветка отдельных моделей помогают организовать повседневные и сезонные подборки.</p><p>Коллекция торгового оборудования «ДАР» предназначена для магазинов подарков и сувениров. Она объединяет 26 позиций: стеллажи для пристенной и островной выкладки, стойку для подарочных пакетов, модуль упаковки и кассовый стол. Белый каркас, светлые поверхности и открытые полки создают общий фон для разнообразных товаров. В отдельных решениях предусмотрены подсветка и цветные панели. Состав коллекции подбирают по ассортименту и плану магазина: тогда каждая модель решает определённую задачу, а покупателю удобно пройти от выбора подарка до получения оформленной покупки.</p><h3>Как подобрать оборудование ДАР под ассортимент</h3><h3>Коллекция торгового оборудования ДАР в торговом зале</h3><p>В подарочном магазине трудно распределить все товары только по размеру. Небольшая свеча может входить в готовый набор, кружка — дополнять открытку, а мягкая игрушка — становиться главным предметом праздничной подборки. Поэтому перед выбором мебели стоит составить две схемы: основные товарные группы и поводы для покупки. Первая помогает определить количество полок и мест хранения, вторая — понять, какие вещи покупатель должен увидеть рядом. На их пересечении и складывается полезная комплектация.</p><p>Начните с образцов, которые отличаются формой и упаковкой: высокой коробки, широкой кружки, небольшого блокнота, объёмной игрушки. Проверьте, что нужно рассмотреть спереди, что покупатель берёт в руки, а что сотрудник достаёт по просьбе. Стеллаж с центральной нишей, позиция 03, позволяет выделить крупную композицию среди более мелких предметов на боковых полках. Для небольшой самостоятельной подборки можно рассмотреть узкий стеллаж «Мини-подарки», позицию 12, шириной 500 мм и глубиной 300 мм.</p><p>Светлое оформление коллекции «ДАР» объединяет пёстрый ассортимент, но расстановка товаров требует отбора. Если каждый уровень занят упаковками разных размеров, покупателю трудно найти нужную вещь. Заранее назначьте секциям роли: повседневные сувениры, небольшие знаки внимания, готовые наборы, праздничный декор. Ценники и обозначения групп должны оставаться видны рядом с товаром. Так проще оценить, каких конструкций не хватает.</p><h3>Пристенная выкладка, углы и узкие участки</h3><h3>Использовать планировку без случайных промежутков</h3><p>Пристенная линия обычно принимает значительную часть ассортимента, поэтому её удобнее собирать по отдельным товарным группам. Для коробок, кружек, свечей и игрушек в коллекции есть двухсекционные стеллажи. Позиция 08 имеет размеры 1000 × 500 × 1500 мм, а позиция 20 — 1000 × 400 × 1300 мм: ширина одинакова, глубина и высота различаются. Выбор между ними стоит связывать с размером товара и общей композицией стены. Одинаковое название модели не означает одинаковых габаритов, поэтому в задании нужно указывать номер позиции.</p><p>Угловой стеллаж для сувениров, позиция 07, имеет открытые полки вдоль двух сторон и габариты 1000 × 1000 × 2400 мм. Он помогает продолжить выкладку в углу, не превращая эту часть магазина в место для случайного запаса. На плане следует проверить, как к нему подходит покупатель и не закрывает ли соседний стеллаж крайние полки. Высокие уровни полезно заранее распределить между демонстрацией и размещением товаров, которые выдаёт сотрудник. Доступность каждой полки оценивают в реальном помещении.</p><p>Узкие вертикальные секции подходят для короткой подборки, но не заменяют полноценную выкладку большой группы. На стеллаже «Мини-подарки» можно собрать свечи, блокноты или небольшие сувениры, объединённые темой. А модель «Особенные подарки», позиция 09, сочетает центральную нишу, боковые полки и нижнюю тумбу. Её можно рассмотреть для акцентного набора с сопутствующими предметами. При подборе пристенного ряда важно учитывать высоту всей композиции, расположение панелей и возможность спокойно рассмотреть товар на каждом участке.</p><h3>Островные и ступенчатые стеллажи для подарков</h3><h3>Разделить постоянную выкладку и акцентную композицию</h3><p>Островной стеллаж позволяет вынести отдельную тему в центральную часть магазина. Позиция 01 занимает в плане 1500 × 1500 мм при высоте 1500 мм и предлагает открытые секции для наборов, кружек и сувениров. Позиции 13 и 23 имеют основание 1000 × 1000 мм, но различаются высотой: 1400 и 1300 мм соответственно. Их открытые полки расположены на смежных сторонах, а верхняя площадка подходит для сезонной композиции. На плане сравнивают не только размеры мебели, но и оставшееся место для подхода к товару.</p><p>У острова нужно проверить каждый подход. Крупная игрушка на верхней площадке может выглядеть выразительно с одной стороны и закрывать соседнюю группу с другой. Наметьте будущую экспозицию на плане и рассмотрите её с направлений движения покупателей. В центре можно показать характерные образцы коллекции, сохраняя понятную группировку на нижних уровнях. Повторяющиеся коробки и запас не должны заполнять все свободные поверхности.</p><p>Ступенчатый стеллаж для подарков, позиция 17, сочетает три уровня выкладки с открытыми полками под площадками. Его габариты — 1000 × 1000 × 1300 мм. Такое построение можно использовать для предметов разной высоты: коробок, декоративных фигурок, мягких игрушек. Низкие стеллажи позиций 15 и 19 имеют три открытые секции и сплошную верхнюю поверхность при размерах 1500 × 500 × 1000 мм. На них можно разместить наборы, для которых важны и общий вид, и возможность рассмотреть состав.</p><h3>Подарочные пакеты и рабочее место упаковщика</h3><h3>Связать выбор оформления с подготовкой покупки</h3><p>Подарочная упаковка требует своего способа показа. Если пакеты сложены плотной стопкой, покупатель видит только верхний рисунок и не может сравнить размеры. В коллекции «ДАР» для этой группы предусмотрена стойка с перекладинами и крючками, позиция 04, шириной 1000 мм, глубиной 300 мм и высотой 2400 мм. Подвесную выкладку дополняют нижние полки для коробок и сопутствующих товаров. Количество изделий на каждом крючке и их расположение определяют по фактическому размеру пакетов и принятому способу обслуживания.</p><p>Открытки и небольшие аксессуары тоже можно включать в подвесную выкладку. Стеллаж с перфорацией, позиция 11, сочетает открытые полки с боковыми перфорированными панелями. При выборе комплектации проверьте, какие упаковки товаров рассчитаны на подвес и какие держатели им нужны. Не стоит переносить весь мелкий ассортимент на одну панель: покупатель должен различать открытки, декоративные дополнения к подарку и упаковку.</p><p>Модуль для упаковки подарков, позиция 02, имеет держатели рулонов над столешницей и нижние закрытые секции для расходных материалов. Его размеры — 1500 × 500 × 1600 мм. Перед включением модуля в план стоит разобрать рабочую последовательность: принять выбранные вещи, разложить бумагу, оформить подарок, добавить ленту и передать покупку. Для крупной коробки и небольшой кружки требуется разное рабочее пространство. Поэтому образцы упаковки полезно показать вместе с товарами, а расположение инструмента и расходных материалов согласовать с сотрудником.</p><h3>Сезонные коллекции и оформление тематических зон</h3><h3>Менять подборку, сохраняя понятную структуру магазина</h3><p>В подарочном ассортименте сезонная тема может занимать отдельную секцию или несколько связанных участков. Важно заранее определить её границы, чтобы новая подборка не вытесняла основные группы без понятного порядка. Стеллаж «День рождения», позиция 10, объединяет две открытые секции и тематическую панель. На его полках можно собрать открытки, игрушки, кружки и упаковку по одному поводу. Стеллаж с малиновыми задними панелями, позиция 16, предлагает другой приём: цвет помогает собрать разнородные предметы в единую композицию.</p><p>Для новогоднего ассортимента в коллекции «ДАР» представлено несколько решений. Ступенчатые модели позиций 05 и 18 состоят из трёх секций разной высоты; их полки и верхние площадки подходят для декоративных домиков, кружек, украшений и коробок. Многоярусные стеллажи позиций 06 и 26 дополняют ступенчатую композицию полками. Тематическая модель «Новый год», позиция 21, сочетает открытую выкладку с нижними закрытыми отделениями для запаса. Выбирая вариант, стоит сравнить долю готовых наборов, отдельных украшений и крупного декора.</p><p>Сезонную композицию лучше проверять на конкретных товарах. Небольшие ёлочные шары теряются рядом с высокой коробкой, а домику или декоративной фигурке нужно место, чтобы был различим силуэт. Несколько предметов на разных уровнях могут показать тему яснее, чем плотная выкладка всего наличия. Модели с подсветкой следует оценить вместе с предметами и освещением помещения: проверить видимость рисунка, отражения на глянцевых поверхностях и восприятие цвета. Состав освещения и отделку согласуют для выбранного решения отдельно.</p><h3>Кассовая зона и хранение товарного запаса</h3><h3>Продумать действия сотрудника от расчёта до пополнения полок</h3><p>Кассовый стол коллекции «ДАР», позиция 25, имеет рабочую поверхность, приподнятую заднюю полку и боковые блоки ящиков. Его габариты — 1600 × 500 × 1100 мм. При выборе места для него нужно учесть, куда покупатель поставит выбранный подарок и где сотрудник подготовит покупку к передаче. Кассовую технику, терминал и необходимые принадлежности размещают по согласованной схеме. Размер корпуса сам по себе не определяет, сколько свободной поверхности останется после установки оборудования.</p><p>Зону расчёта полезно рассматривать вместе с модулем упаковки. В одном магазине подарок оформляют сразу у кассы, в другом эту работу удобнее вынести на отдельное место. Проверить выбранную схему можно на простом сценарии: один посетитель оплачивает несколько сувениров, а второй ждёт упаковку большой коробки. На плане отмечают место покупок, проход сотрудника и точку выдачи. Так становится видно, где операции пересекаются и какую поверхность необходимо сохранить свободной для обслуживания.</p><p>Закрытые отделения помогают распределить запас рядом с соответствующей выкладкой. В коллекции есть стеллажи «Подарки здесь» с тумбами: позиция 14 размером 1500 × 300 × 1800 мм и позиция 24 размером 1500 × 400 × 2200 мм. Комбинированная модель, позиция 22, чередует открытые и закрытые секции. Перед заказом стоит перечислить, что будет находиться за дверцами: повторяющиеся наборы, пустые коробки, бумага или другие материалы. Для каждого отделения проверяют внутреннее наполнение и удобство доступа при обычной работе магазина.</p><h3>Заключение: комплектация коллекции ДАР для вашего магазина</h3><h3>Согласовать состав мебели по плану и образцам товаров</h3><p>Для подбора коллекции «ДАР» подготовьте план помещения с размерами, расположением входа, окон и участков, которые нельзя занимать оборудованием. Добавьте фотографии и перечень товарных групп. Отдельно отметьте крупные коробки, высокие предметы, хрупкие изделия и упаковку: они определяют требования к полкам и рабочим поверхностям. Если магазин уже работает, опишите, где покупатели задерживаются и какие действия вызывают затруднения у сотрудников.</p><p>Выберите позиции, которые отвечают каждой задаче, и укажите их номера. В коллекции встречаются близкие по названию и внешнему построению модели с разными габаритами, поэтому одного общего описания недостаточно. Затем сопоставьте оборудование с планом: пристенные секции, угол, остров, касса и упаковка должны работать вместе. Состав полок, внутренние отделения, отделку и подсветку согласуют в рамках конкретной комплектации. Материал корпуса, допустимые нагрузки и другие конструктивные характеристики необходимо закрепить в спецификации.</p><p>Коллекция «ДАР» позволяет начать выбор с понятных функций: показать подарки, собрать сезонную тему, разместить упаковку и организовать обслуживание. Чтобы перейти от понравившихся моделей к собственному магазину, можно обсудить с ShopsArt комплектацию коллекции «ДАР». Покажите план, образцы ассортимента и выбранные позиции. На этой основе проще определить состав оборудования, уточнить размеры и оформление, сохранив достаточно внимания и для выразительной выкладки, и для повседневной работы с покупками.</p></div></details><details class="more-info"><summary>Описание фотографий и характеристики<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>Торговая мебель для магазинов подарков и сувениров коллекции ДАР</h3><p>01. Островной стеллаж для подарков. Размер: 1500 × 1500 × 1500 мм (Ш × Г × В). Островная композиция с открытыми секциями для подарочных наборов, кружек и сувениров. Подходит для центральной зоны магазина и совместной выкладки сезонных коллекций.</p><p>02. Модуль для упаковки подарков. Размер: 1500 × 500 × 1600 мм (Ш × Г × В). Рабочий модуль для упаковки подарков с держателями рулонов над столешницей. Нижние закрытые секции подходят для хранения лент, бумаги и других расходных материалов.</p><p>03. Стеллаж с центральной нишей. Размер: 1500 × 500 × 1500 мм (Ш × Г × В). Стеллаж с крупной центральной нишей и боковыми открытыми полками. Подходит для мягких игрушек, готовых подарочных композиций, кружек, свечей и небольших коробок.</p><p>04. Стойка для подарочных пакетов. Размер: 1000 × 300 × 2400 мм (Ш × Г × В). Стойка с перекладинами и крючками для подарочных пакетов, открыток и небольших аксессуаров. Нижние полки дополняют подвесную выкладку коробками и сопутствующими товарами.</p><p>05. Новогодний ступенчатый стеллаж. Размер: 1500 × 500 × 1500 мм (Ш × Г × В). Ступенчатый стеллаж из трёх секций разной высоты для новогодней выкладки. Открытые полки и верхние площадки подходят для домиков, кружек, ёлочных украшений и подарочных коробок.</p><p>06. Многоярусный новогодний стеллаж. Размер: 1500 × 500 × 1500 мм (Ш × Г × В). Многоярусный стеллаж со ступенчатой композицией и дополнительными полками. Подходит для раздельной выкладки кружек, ёлочных шаров и небольших подарочных коробок.</p><p>07. Угловой стеллаж для сувениров. Размер: 1000 × 1000 × 2400 мм (Ш × Г × В). Угловой стеллаж с открытыми полками вдоль двух сторон. Подходит для оформления угловой зоны магазина, выкладки сувенирной посуды, декоративных фигурок и подарочной упаковки.</p><p>08. Двухсекционный стеллаж для подарков. Размер: 1000 × 500 × 1500 мм (Ш × Г × В). Двухсекционный стеллаж с открытыми полками для подарочных коробок, кружек, свечей и мягких игрушек. Верхний уровень подходит для акцентной композиции или сезонной подборки.</p><p>09. Стеллаж «Особенные подарки». Размер: 1500 × 300 × 2400 мм (Ш × Г × В). Стеллаж с боковыми полками, центральной нишей и нижней тумбой. Подходит для выделения готового подарка или декоративной композиции; верхняя панель обозначает тематическую зону.</p><p>10. Стеллаж «День рождения». Размер: 1000 × 300 × 2400 мм (Ш × Г × В). Стеллаж с двумя открытыми секциями и панелью «День рождения». Подходит для совместной выкладки открыток, мягких игрушек, кружек и упаковки в тематической подарочной зоне.</p><p>11. Стеллаж с перфорацией. Размер: 1000 × 500 × 1200 мм (Ш × Г × В). Стеллаж с открытыми полками и боковыми перфорированными панелями. Подходит для полочной выкладки коробок, кружек и игрушек, а также подвесного размещения открыток и аксессуаров.</p><p>12. Узкий стеллаж «Мини-подарки». Размер: 500 × 300 × 2400 мм (Ш × Г × В). Узкий высокий стеллаж с одной вертикальной секцией открытых полок. Подходит для небольших подарков, кружек, свечей, блокнотов и отдельной тематической подборки в торговом зале.</p><p>13. Островной стеллаж для сувениров. Размер: 1000 × 1000 × 1400 мм (Ш × Г × В). Островной стеллаж с открытыми полками на смежных сторонах для сувенирной посуды, свечей и упаковки. Верхняя площадка подходит для сезонной композиции в центральной зоне магазина.</p><p>14. Стеллаж «Подарки здесь» с тумбами. Размер: 1500 × 300 × 1800 мм (Ш × Г × В). Стеллаж с тремя открытыми секциями, нижними закрытыми отделениями и панелью «Подарки здесь». Подходит для тематической выкладки подарков и хранения товарного запаса.</p><p>15. Низкий стеллаж для подарочных коробок. Размер: 1500 × 500 × 1000 мм (Ш × Г × В). Низкий стеллаж с тремя открытыми секциями и сплошной верхней поверхностью. Подходит для подарочных коробок, готовых наборов, сувенирной посуды и сезонных композиций.</p><p>16. Стеллаж с малиновыми панелями. Размер: 1500 × 500 × 1400 мм (Ш × Г × В). Стеллаж с открытыми полками и малиновыми задними панелями. Подходит для коробок, кружек, свечей, блокнотов и подарочных пакетов, объединённых в тематическую коллекцию.</p><p>17. Ступенчатый стеллаж для подарков. Размер: 1000 × 1000 × 1300 мм (Ш × Г × В). Ступенчатый стеллаж с тремя уровнями выкладки и открытыми полками под площадками. Подходит для подарочных коробок, мягких игрушек, декоративных фигурок и сезонных композиций.</p><p>18. Новогодний ступенчатый стеллаж. Размер: 1500 × 500 × 1500 мм (Ш × Г × В). Ступенчатый стеллаж из трёх секций разной высоты для новогодней выкладки. Открытые полки и верхние площадки подходят для домиков, кружек, ёлочных украшений и подарочных коробок.</p><p>19. Низкий стеллаж для подарочных коробок. Размер: 1500 × 500 × 1000 мм (Ш × Г × В). Низкий стеллаж с тремя открытыми секциями и сплошной верхней поверхностью. Подходит для подарочных коробок, готовых наборов, сувенирной посуды и сезонных композиций.</p><p>20. Двухсекционный стеллаж для подарков. Размер: 1000 × 400 × 1300 мм (Ш × Г × В). Двухсекционный стеллаж с открытыми полками для подарочных коробок, кружек, свечей и мягких игрушек. Верхний уровень подходит для акцентной композиции или сезонной подборки.</p><p>21. Тематический стеллаж «Новый год». Размер: 1500 × 400 × 2200 мм (Ш × Г × В). Стеллаж с панелью «Новый год» и открытыми полками для праздничного декора, ёлочных украшений и подарочных наборов. Закрытые нижние отделения подходят для хранения запаса.</p><p>22. Комбинированный стеллаж для подарков. Размер: 1500 × 400 × 2200 мм (Ш × Г × В). Стеллаж с чередованием открытых и закрытых секций. Подходит для тематической выкладки кружек, мягких игрушек, блокнотов и готовых наборов; за дверцами можно хранить товарный запас.</p><p>23. Островной стеллаж для сувениров. Размер: 1000 × 1000 × 1300 мм (Ш × Г × В). Островной стеллаж с открытыми полками на смежных сторонах для сувенирной посуды, свечей и упаковки. Верхняя площадка подходит для сезонной композиции в центральной зоне магазина.</p><p>24. Стеллаж «Подарки здесь» с тумбами. Размер: 1500 × 400 × 2200 мм (Ш × Г × В). Стеллаж с тремя открытыми секциями, нижними закрытыми отделениями и панелью «Подарки здесь». Подходит для тематической выкладки подарков и хранения товарного запаса.</p><p>25. Кассовый стол для магазина подарков. Размер: 1600 × 500 × 1100 мм (Ш × Г × В). Кассовый стол с рабочей поверхностью, приподнятой задней полкой и боковыми блоками ящиков. Подходит для расчёта с покупателями, оформления покупок и хранения расходных материалов.</p><p>26. Многоярусный новогодний стеллаж. Размер: 1500 × 400 × 1500 мм (Ш × Г × В). Многоярусный стеллаж со ступенчатой композицией и дополнительными полками. Подходит для раздельной выкладки кружек, ёлочных шаров и небольших подарочных коробок.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/magaziny-podarki-to/">На страницу торгового оборудования для магазинов подарков <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/vizualizacii-magazinov-podarkov/">На страницу дизайна интерьера магазинов подарков <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-podarkov-kupi-slona-kollekciya-dar/">Дизайн интерьера магазина подарков «Купи слона» на основе коллекции торгового оборудования «ДАР» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-podarkov-fixzone-kollekciya-dar/">Дизайн интерьера магазина подарков «FIXZONE» на основе коллекции торгового оборудования «ДАР» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-podarkov-podarki-zdes-kollekciya-dar/">Дизайн интерьера магазина подарков «Подарки здесь» на основе коллекции торгового оборудования «ДАР» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<footer id="contacts"><div class="wrap">
+<div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
+<div class="bottom">
+<div><a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a><a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+<div><span>Московская область, пос. Нагорное,<br/>ул. Полковника Романова, 11</span><span>Пн–пт, 10:00–18:00</span><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Как добраться <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></div>
+<div><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/garantijnoe-obsluzhivanie/">Гарантия</a><a href="/shopsart-preview/homesart/">Мебель для дома <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/predlozhenie-sotrudnichestva/">Сотрудничество</a><a href="/shopsart-preview/otkrytie-roznichnoj-seti-magazinov/">Открытие розничной сети</a></div></div>
+<div class="end"><span>Искусство интерьеров · Концепция главной страницы</span><a href="#start">Наверх ↑</a></div></div>
+</footer>
+<dialog aria-labelledby="search-title" id="find"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="search-title">Поиск по сайту</h2><label for="q">Магазин, оборудование или коллекция</label><input aria-controls="results" autocomplete="off" autofocus="" enterkeyhint="search" id="q" maxlength="120" placeholder="Например, стеллажи для обуви" type="search"/><p aria-atomic="true" aria-live="polite" id="count"></p><div id="results"></div><button class="txt" hidden="" id="more">Показать ещё <svg aria-hidden="true" class="i i-down" focusable="false" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></button></dialog>
+<dialog aria-labelledby="all-title" id="catalog-all"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2 id="all-title">Все направления</h2><div class="all directory-list"><section><h3>Оборудование для магазинов</h3><a class="small-link" href="/shopsart-preview/detskie-magaziny-2/">Для детских магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">Для магазинов одежды<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-obuvi/">Для магазинов обуви<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/yuvelirnyj-magaziny/">Для ювелирных магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-sumok/">Для магазинов сумок<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/magaziny-podarki-to/">Для магазинов подарков<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki/">Для магазинов косметики<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-bizhuterii/">Для магазинов бижутерии<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-oruzhiya-i-rybalki/">Для магазинов оружия и рыбалки<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-v-magaziny-posudy/">Для магазинов посуды и постельного белья<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-cvetov/">Для магазинов цветов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-knizhnyx-magazinov-kollekcii-knigolyub/">Для магазинов книг<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-vina-kollekcii-bordo/">Для магазинов вина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovye-stellazhi/">Стеллажи торговые металлические<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kassovye-stoly-resepshn-dlya-magazinov-i-ofisov/">Кассовые столы и стойки ресепшн<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/steklyannye-vitriny/">Стеклянные витрины для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Мебель для бизнеса</h3><a class="small-link" href="/shopsart-preview/mebel-dlya-kafe-barov-restoranov-kollekcii-loft/">Для кафе, баров, ресторанов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-salonov-krasoty-parikmaxerskix-barbershopov/">Для салонов красоты, барбершопов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-avtosalonov-avtotovarov-avtozapchastej/">Для автосалонов, автотоваров<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-ofisov/">Мебель для офисов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/resepshny-dlya-ofisa/">Ресепшн для офиса<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-garderobnyx/">Мебель для гардеробных<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-muzeev/">Мебель для музеев<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Торговые системы</h3><a class="small-link" href="/shopsart-preview/vertikalnye-perforirovannye-sistemy/">Вертикальные перфорированные торговые системы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/zerkala-dlya-magazinov/">Зеркала для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/pufiki-banketki-divany-dlya-magazinov/">Пуфики, банкетки, диваны для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Свет и оформление</h3><a class="small-link" href="/shopsart-preview/osveshhenie-dlya-magazinov/">Освещение для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kartiny-dlya-interera/">Картины для интерьера<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/reklamnoe-oformlenie-magazinov/">Рекламное оформление магазина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/manekeny-torsy/">Торговые манекены, торсы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Материалы для мебели</h3><a class="small-link" href="/shopsart-preview/cvetovaya-gamma-panelej-ldsp-dlya-proizvodstva-torgovogo-oborudovaniya/">Цветовая гамма панелей ЛДСП<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/vysokoglyancevye-paneli-mdf-dlya-proizvodstva-torgovogo-oborudovaniya/">Высокоглянцевые панели МДФ<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/elementy-iz-naturalnogo-dereva-dlya-proizvodstva-torgovogo-oborudovaniya/">Элементы из массива дерева<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/metallizirovannyj-plastik-dlya-otdelki-torgovogo-oborudovaniya/">Металлизированный пластик<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section></div></dialog>
+<dialog aria-label="Меню" id="menu"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2>Меню</h2><button aria-label="Поиск по сайту" class="find-link" data-open="find"><svg aria-hidden="true" class="i i-search" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 1 1 17 0"></path></svg>Поиск по сайту</button><div class="menulinks"><a href="/shopsart-preview/">Главная</a><a href="/shopsart-preview/catalog/">Каталог</a><a href="/shopsart-preview/dizajn-proekty-2/">Проектирование магазинов</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн интерьера</a><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a><a href="/shopsart-preview/homesart/">Мебель для дома</a><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция! Бесплатная расстановка в 3D</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+<details class="other-links"><summary>Услуги и компания <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M5 9l7 7 7-7"></path></svg></summary><div class="menulinks"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div></details>
+<div class="menucontacts"><span>ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</span>
+<a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></dialog>
+<template id="result-icon"><svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></template><dialog aria-labelledby="callback-title" id="callback">
+<button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="callback-title">Заказать звонок</h2>
+<form id="callback-form">
+<label for="callback-name">Ваше имя</label>
+<input autocomplete="name" autofocus="" id="callback-name" maxlength="80" required="" type="text"/>
+<label for="callback-phone">Ваш телефон</label>
+<input autocomplete="tel" id="callback-phone" maxlength="32" placeholder="+7 (___) ___-__-__" required="" type="tel"/>
+<label class="callback-consent"><input required="" type="checkbox"/>
+<span>Соглашаюсь на обработку персональных данных в соответствии с <a href="/shopsart-preview/politika-konfidencialnosti/">политикой конфиденциальности</a>.</span>
+</label>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Отправьте его в почтовой программе, чтобы заказать звонок.</p>
+</form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a>
+</dialog>
+<dialog aria-labelledby="qt" id="quote"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<div class="eyebrow"><i></i>Искусство интерьеров</div><h2 id="qt">Расчёт проекта</h2>
+<p id="quote-note">Опишите задачу. Если есть план с размерами, приложите его к письму в почтовой программе.</p>
+<form id="request"><label for="kind">Что нужно рассчитать</label><select id="kind"><option>Оборудование для магазина</option><option>Бесплатная 3D-расстановка</option><option>Дизайн-проект</option><option>Отдельная мебель</option><option>Мебель для дома</option></select>
+<label for="brief">Расскажите о задаче</label><textarea id="brief" maxlength="850" placeholder="Город, размеры помещения и ваши пожелания" rows="3"></textarea>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Проверьте текст и отправьте его из почтовой программы.</p></form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a></dialog>
+<template id="font-license">Copyright 2021 The Onest Project Authors (https://github.com/simpals/onest)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+</template>
+<template id="search-source"><script id="data" src="/shopsart-preview/shared/search.js"></script></template><script src="/shopsart-preview/shared/sections.js"></script>
+</body></html>

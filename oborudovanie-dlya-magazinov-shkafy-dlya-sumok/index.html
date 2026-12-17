@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+
+<html lang="ru"><head>
+<link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/183e1517573419a7.woff2" rel="preload" type="font/woff2"/><link as="font" crossorigin="anonymous" href="/shopsart-preview/shared/cac2255f51dd84da.woff2" rel="preload" type="font/woff2"/><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="no-referrer" name="referrer"/><meta content="noindex,nofollow,noarchive" name="robots"/>
+<title>Шкафы для сумок — Искусство интерьеров</title>
+<link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
+
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
+(()=>{
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const key='shopsart.section';
+ let next=null,timer=0,guard=0,fromDialog=null;
+ const stop=()=>{
+  clearTimeout(timer);clearTimeout(guard);
+  next=null;
+  if(fromDialog?.open)fromDialog.close();
+  fromDialog=null;
+  root.classList.remove('section-leaving','section-entering','section-full');
+ };
+ // Включаем вход до первого кадра только для ссылки из этой же вкладки.
+ try{
+  const memo=JSON.parse(sessionStorage.getItem(key));
+  sessionStorage.removeItem(key);
+  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
+  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
+     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
+   root.classList.toggle('section-full',!!memo.full);
+   root.classList.add('section-entering');
+   guard=setTimeout(stop,950);
+  }
+ }catch{}
+ document.addEventListener('animationend',e=>{
+  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
+ });
+ function go(){
+  if(!next)return;
+  const url=next;
+  next=null;
+  try{
+   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
+    time:Date.now(),full:root.classList.contains('section-full')}));
+  }catch{}
+  // При отмене перехода в самом браузере страница должна остаться доступной.
+  guard=setTimeout(stop,800);
+  location.assign(url.href);
+ }
+ function choose(e){
+  const a=e.target.closest?.('a[href]');
+  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
+     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
+     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
+     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
+  stop();
+  next=new URL(a.href);
+  e.preventDefault();
+  fromDialog=a.closest('dialog[open]');
+  if(fromDialog)e.stopPropagation();
+  const bar=document.querySelector('.site-header');
+  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
+  root.classList.add('section-leaving');
+  timer=setTimeout(go,128);
+ }
+ // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
+ document.addEventListener('click',e=>{
+  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
+ },true);
+ window.addEventListener('click',choose);
+ window.addEventListener('pagehide',stop);
+ window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
+ window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
+ window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
+ reduced.addEventListener?.('change',()=>{if(next)go();stop()});
+})();
+
+// The browser still navigates immediately. On arrival the native compositor
+// animates just the two photo frames, never a frozen copy of the full document.
+(()=>{
+ if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
+    !CSS.supports('view-transition-name: sa-selected-shot'))return;
+ const root=document.documentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const selector='a.piece:is([data-project],[data-photo-link])';
+ const key='shopsart.photo.v1';
+ let picked=null,release=null;
+ function matches(a){
+  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
+    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
+ }
+ // If storage is unavailable, the existing project link fallback remains active.
+ try{sessionStorage.getItem(key)}catch{return}
+ window.shopsartNativePhoto={matches};
+ window.addEventListener('click',e=>{
+  const a=e.target.closest?.(selector);
+  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
+   !e.altKey&&!reduced.matches?a:null;
+ });
+ const cards=()=>Array.from(document.querySelectorAll(selector));
+ const detail=()=>document.querySelector('main .detail-main');
+ const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
+ function read(){
+  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
+  return Array.isArray(state.pairs)?state:{pairs:[]};
+ }
+ function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
+ function capture(box){
+  const img=box?.querySelector('img');
+  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
+  const r=box.getBoundingClientRect();
+  if(!visible(r))return;
+  const rect=img.getBoundingClientRect();
+  const css=getComputedStyle(img);
+  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
+   position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
+   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
+ }
+ function swap(event){
+  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
+  if(!to||!from?.key||reduced.matches)return;
+  const state=read();
+  let pair,back=false,box;
+  if(a.navigationType==='traverse'){
+   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
+   // and the same project visited from two different cards in a single tab.
+   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
+   if(!pair)return;
+   back=to.key===pair.list;
+   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
+  }else if(picked&&picked.href===to.url&&matches(picked)){
+   const index=cards().indexOf(picked);
+   if(index<0)return;
+   pair={list:from.key,index,url:to.url,src:location.href,
+         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
+         query:document.querySelector('#list-query')?.value||''};
+   box=picked.querySelector('.sketch');
+  }else return;
+  if(to.url&&to.url!==(back?pair.src:pair.url))return;
+  const frame=capture(box);
+  if(!frame)return;
+  state.next={pair,back,time:Date.now(),frame};
+  save(state);
+ }
+ function restore(pair){
+  const input=document.querySelector('#list-query');
+  const buttons=Array.from(document.querySelectorAll('.filters button'));
+  if(pair.query&&input)input.value=pair.query;
+  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
+  if(pair.query||pair.filter)window.applyList?.();
+  const link=cards()[pair.index];
+  if(link?.href===pair.url)return link.querySelector('.sketch');
+ }
+ function fly({frame,back},box){
+  const img=box?.querySelector('img');
+  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
+     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
+  const controller=new AbortController(),signal=controller.signal;
+  const ghost=document.createElement('span'),copy=new Image();
+  let vt;
+  function clear(){
+   if(signal.aborted)return;
+   controller.abort();
+   clearTimeout(deadline);
+   ghost.remove();
+   box.removeAttribute('data-sa-shot');
+   box.removeAttribute('data-sa-waiting');
+   delete root.dataset.saTravel;
+   release=null;
+  }
+  release=()=>{vt?.skipTransition();clear()};
+  const deadline=setTimeout(release,160);
+  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
+   window.addEventListener(name,release,{signal,passive:true,capture:true});
+  }
+  // Mobile Chromium also fires resize while committing its initial viewport.
+  const width=innerWidth,height=innerHeight;
+  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
+  window.addEventListener('resize',resized,{signal,passive:true});
+  reduced.addEventListener('change',release,{signal});
+  ghost.className='sa-photo-source';
+  ghost.setAttribute('aria-hidden','true');
+  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
+  copy.alt='';
+  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
+   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
+  copy.style.scale=String(frame.zoom);
+  copy.src=frame.src;
+  ghost.append(copy);
+  // Avoid late flights and empty snapshots on a slow connection. While decoding
+  // both images the real page keeps its normal loading and focus behaviour.
+  Promise.all([img.decode(),copy.decode()]).then(()=>{
+   if(signal.aborted)return;
+   requestAnimationFrame(()=>{
+    if(signal.aborted)return;
+    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
+    clearTimeout(deadline);
+    root.dataset.saTravel=back?'back':'open';
+    box.setAttribute('data-sa-waiting','');
+    ghost.setAttribute('data-sa-shot','');
+    document.body.append(ghost);
+    try{
+     vt=document.startViewTransition(()=>{
+      if(signal.aborted)return;
+      ghost.remove();
+      box.removeAttribute('data-sa-waiting');
+      box.setAttribute('data-sa-shot','');
+     });
+     vt.ready.catch(clear);
+     vt.finished.then(clear,clear);
+    }catch{clear()}
+   });
+  },clear);
+ }
+ function reveal(){
+  const state=read(),next=state.next;
+  if(!next)return;
+  delete state.next;
+  save(state);
+  const {pair,back,time}=next;
+  const entry=navigation.currentEntry;
+  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
+     navigation.activation?.navigationType==='reload'||!entry?.key)return;
+  const origin=navigation.activation?.from?.key;
+  if(origin&&origin!==(back?pair.detail:pair.list))return;
+  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
+  if(!back){
+   pair.detail=entry.key;
+   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
+   save(state);
+  }
+  fly(next,back?restore(pair):detail());
+ }
+ const arrive=()=>{try{reveal()}catch{release?.()}};
+ window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
+ window.addEventListener('pagehide',()=>{picked=null;release?.()});
+ window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
+ document.addEventListener('DOMContentLoaded',arrive,{once:true});
+})();
+
+</script><script>
+/* Allow an offline copy to lose a high-resolution asset without losing the picture. */
+document.addEventListener('error',function(e){
+ const img=e.target;
+ if(img instanceof HTMLImageElement && img.hasAttribute('data-hd') && img.hasAttribute('srcset') && !img.naturalWidth){
+  img.removeAttribute('srcset');
+ }
+},true);
+</script>
+</head><body class="inner inner-catalog" id="start">
+<a class="skip" href="#main">К содержанию</a>
+<header class="site-header">
+<div class="site-mast">
+<div class="mast-info">
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
+<a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
+<div class="mast-phones">
+<a href="tel:+74957784559">+7 (495) 778-45-59</a>
+<a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<span>(мы в мессенджерах)</span>
+</div>
+<div class="mast-mail">Напишите нам:<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+</div>
+<button aria-haspopup="dialog" class="order-call" data-open="callback" type="button">Заказать звонок</button>
+<div class="mast-menu">
+<button aria-haspopup="dialog" aria-label="Открыть меню" class="browse" data-open="menu" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"></path></svg>Меню</button>
+<nav aria-label="Основное меню" class="site-nav">
+<div class="nav-unit nav-catalog selected"><a href="/shopsart-preview/catalog/">Каталог</a></div>
+<div class="nav-unit nav-group nav-planning">
+<button aria-controls="links-planning" aria-expanded="false" class="nav-toggle" type="button">Проектирование магазинов<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-planning"><a href="/shopsart-preview/dizajn-proekty-2/">Разработка дизайн-проекта</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Разработка дизайна интерьера</a></div>
+</div>
+<div class="nav-unit nav-design"><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a></div>
+<div class="nav-unit nav-projects"><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a></div>
+<div class="nav-unit nav-home"><a href="/shopsart-preview/homesart/">Мебель для дома</a></div>
+<div class="nav-unit nav-offer"><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция!</a></div>
+<div class="nav-unit nav-group nav-company">
+<button aria-controls="links-company" aria-expanded="false" class="nav-toggle" type="button">О компании<svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="m5 9 7 7 7-7"></path></svg></button>
+<div class="nav-popover" hidden="" id="links-company"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div>
+</div>
+<div class="nav-unit nav-contacts"><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+</nav>
+<button aria-haspopup="dialog" aria-label="Поиск по сайту" class="site-search" data-open="find" type="button"><svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"></path></svg></button>
+</div>
+</div>
+</header>
+<main id="main"><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none">
+ <defs>
+  <filter id="sa-print-edges" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
+   <feConvolveMatrix order="3" kernelMatrix="0 -0.10 0 -0.10 1.40 -0.10 0 -0.10 0" divisor="1" edgeMode="duplicate" preserveAlpha="true"/>
+  </filter>
+ </defs>
+</svg>
+<section class="split-shell"><div class="wrap split-intro detail-intro"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/torgovye-stellazhi/">Металлические стеллажи</a></div><h1>Шкафы для сумок</h1><p>Оборудование для магазинов ШКАФЫ ДЛЯ СУМОК</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/torgovye-stellazhi/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.400353"><img fetchpriority="high" src="/shopsart-preview/media/extras/da1f527d2b3a9dc50c.jpg" alt="Шкафы для сумок" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-preview/media/extras/da1f527d2b3a9dc50c.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption="01 МДМсум. 4 ячейки для сумок. Высота: 930мм. Ширина: 690мм. Глубина: 468мм. Металлическая сетчатая сумочница имеет современный вид, содержит 4 ячейки, сверху располагается столешница, которую можно использовать в качестве рабочей поверхности для покупательских корзин или установки контрольных весов."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/eaee74e831c7354fbd.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption="02 МДМсум. 6 ячеек для сумок. Высота: 930мм. Ширина: 1020мм. Глубина: 468мм. Сумочница содержит 6 ячеек, сверху располагается столешница, которую можно использовать в качестве рабочей поверхности для покупательских корзин или установки контрольных весов. Сетчатая конструкция позволяет видеть содержимое ячеек."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/ff2fc1d5bd63860579.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption="03 МДМсум. 8 ячеек для сумок. Высота: 930мм. Ширина: 1350мм. Глубина: 468мм. Сумочница содержит 8 ячеек, сверху располагается столешница. Сетчатая конструкция позволяет видеть содержимое ячеек. Разборная конструкция позволяет собирать модули в одну линию и при необходимости их перестраивать."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/5fc5c560f8bcacda4b.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption="04 МДМсум. 10 ячеек для сумок. Высота: 930мм. Ширина: 1680мм. Глубина: 468мм. Сумочница с повышенной стойкостью к механическим воздействиям содержит 10 ячеек, сверху располагается столешница. Разборная конструкция позволяет собирать модули в одну линию и при необходимости их перестраивать."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/f35bc78dc42606a4be.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption="05 МДМсум. 12 ячеек для сумок. Высота: 930мм. Ширина: 2010мм. Глубина: 468мм. Сумочница содержит 12 ячеек, сверху располагается столешница, которую можно использовать в качестве рабочей поверхности для покупательских корзин. Шкаф для сумок имеет повышенную стойкость к механическим воздействиям."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/edb0b3a89df4aaf330.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 7" aria-pressed="false" data-select="6" data-photo-caption="06 МДМсум. Шкаф для сумок сетчатый. Высота: 1800мм, 2160мм. Ширина: 355мм, 450мм. Глубина: 455мм. Металлический шкаф для сумок, сетчатой конструкции предназначен для хранения сумок и личных вещей покупателей в магазинах и супермаркетах. Конструкция содержит 4 ячейки и регулируемые ножки. Шкаф оснащен замками."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/eebe1b3146c49ec81e.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 8" aria-pressed="false" data-select="7" data-photo-caption="07 МДМсум. Ячейки для сумок. Высота: 1800мм, 2160мм. Ширина: 685мм, 875мм. Глубина: 455мм. Металлическая, сетчатая сумочница для хранения сумок и личных вещей на 8 ячеек. Шкаф для сумок возможно окрасить в разные цвета по палитре RAL. Комплектуется замком и ключами. Ножки регулируются по высоте."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/24ca41e403ad4f8ce0.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 9" aria-pressed="false" data-select="8" data-photo-caption="08 МДМсум. Шкаф для сумок. Высота: 1800мм, 2160мм. Ширина: 1015мм, 1300мм. Глубина: 455мм. Сумочный шкаф предназначен для хранения сумок и личных вещей покупателей в магазинах. Конструкция выполнена из 12 ячеек, оснащена замками с ключами. Сумочница доступна в разном цветовом исполнении."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/c7fce63e0992041a11.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 10" aria-pressed="false" data-select="9" data-photo-caption="09 МДМсум. Сумочница. Высота: 900мм. Ширина: 1800мм. Глубина: 500мм. Сумочный шкаф предназначен для хранения сумок и личных вещей покупателей в магазинах. Сварная конструкция выполнена из 12 отделов с перфорированными дверками."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/6039317af2307666b2.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 11" aria-pressed="false" data-select="10" data-photo-caption="10 МДМсум. Шкаф ячейка для сумок. Высота: 900мм. Ширина: 1800мм. Глубина: 500мм. Металлический горизонтальный шкаф для сумок предназначен для хранения личных вещей покупателей в магазинах. Сварная конструкция выполнена из 12 отделов со сплошными дверками."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/40137771ccc6a46a55.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 12" aria-pressed="false" data-select="11" data-photo-caption="11 МДМсум. Шкаф сумочница. Высота: 900мм. Ширина: 1200мм. Глубина: 500мм. Шкаф для сумок в магазин предназначен для хранения сумок и личных вещей покупателей. Сварная конструкция имеет повышенную прочность, выполнена из 8 отделов со сплошными дверками."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/92631cd3aa92b3a0e2.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 13" aria-pressed="false" data-select="12" data-photo-caption="12 МДМсум. Сумочница металлическая. Высота: 900мм. Ширина: 1200мм. Глубина: 500мм. Сумочница предназначена для хранения сумок и личных вещей покупателей в магазине. Сварная конструкция имеет повышенную прочность, выполнена из 8 отделов с перфорированными дверками."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/b49dab4e3b74fac1d3.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 14" aria-pressed="false" data-select="13" data-photo-caption="13 МДМсум. Шкаф для сумок, зеленый. Высота: 900мм. Ширина: 1200мм. Глубина: 500мм. Горизонтальный сумочный шкаф предназначен для хранения сумок и личных вещей покупателей в магазине. Сварная конструкция выполнена из 8 отделов. Возможна окраска в любой цвет по палитре цветов RAL."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/a2b806f28d394e2d0b.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 15" aria-pressed="false" data-select="14" data-photo-caption="14 МДМсум. Шкаф для сумок, красный. Высота: 900мм. Ширина: 1200мм. Глубина: 500мм. Горизонтальный сумочный шкаф предназначен для хранения сумок и личных вещей покупателей в магазине. Сварная конструкция выполнена из 8 отделов. Возможна окраска в любую комбинацию цветов."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/0836564e40af311e48.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 16" aria-pressed="false" data-select="15" data-photo-caption="15 МДМсум. Шкаф для сумок, чёрный. Высота: 900мм. Ширина: 1200мм. Глубина: 500мм. Горизонтальный сумочный шкаф предназначен для хранения сумок и личных вещей покупателей в магазине. Сварная конструкция выполнена из 8 отделов с перфорированными дверками. Возможна окраска в любой цвет."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/ce622f424069f97668.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 17" aria-pressed="false" data-select="16" data-photo-caption="16 МДМсум. 8 ячеек для сумок со столешницей из нержавейки. Высота: 900мм. Ширина: 1200мм. Глубина: 500мм. Горизонтальный сумочный шкаф со столешницей из нержавейки которую можно использовать в качестве рабочей поверхности для покупательских корзин или установки контрольных весов. Цвет окраски корпуса любой."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/34d2bd60a38961eccb.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 18" aria-pressed="false" data-select="17" data-photo-caption="17 МДМсум. Сумочный шкаф. Высота: 900мм. Ширина: 600мм. Глубина: 500мм. Сумочница предназначена для хранения сумок и личных вещей покупателей в магазине. Сварная конструкция выполнена из 4 отделов, поставляется в собранном виде, комплектуется замками."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/4f0feed8974382aba5.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 19" aria-pressed="false" data-select="18" data-photo-caption="18 МДМсум. 4 ячейки для сумок со столешницей из нержавейки. Высота: 900мм. Ширина: 600мм. Глубина: 500мм. Сумочный шкаф со столешницей из нержавейки которую можно использовать в качестве рабочей поверхности для покупательских корзин или установки контрольных весов."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/72a27db338d3896515.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 20" aria-pressed="false" data-select="19" data-photo-caption="19 МДМсум. Шкаф для сумок 4 ячейки. Высота: 900мм. Ширина: 600мм. Глубина: 500мм. Шкаф-сумочница предназначена для хранения сумок и личных вещей покупателей в магазине. Сварная конструкция выполнена из 4 отделов, поставляется в собранном виде. Шкаф для сумок оснащен замками."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/ca8efbd98d19cead94.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 21" aria-pressed="false" data-select="20" data-photo-caption="20 МДМсум. Шкаф для сумок 4. Высота: 900мм. Ширина: 600мм. Глубина: 500мм. Металлическая сумочница предназначена для хранения сумок и личных вещей покупателей в магазине. Прочная, сварная конструкция выполнена из 4 отделов со сплошными дверками, комплектуется замками и ключами."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/55de2a52dd60c50ef7.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 22" aria-pressed="false" data-select="21" data-photo-caption="21 МДМсум. Шкаф для сумок металлический. Высота: 1900мм. Ширина: 885мм. Глубина: 500мм. Металлический вертикальный шкаф для сумок предназначен для хранения личных вещей покупателей в магазинах. Сварная конструкция выполнена из 12 отделов с перфорированными дверками, замками и ключами."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/ec591623727b6eabee.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 23" aria-pressed="false" data-select="22" data-photo-caption="22 МДМсум. Шкаф для сумок 12 ячеек. Высота: 1900мм. Ширина: 885мм. Глубина: 500мм. Металлический вертикальный шкаф для хранения сумок предназначен для хранения личных вещей покупателей в магазинах. Сварная конструкция выполнена из 12 отделов с глухими дверками с замками. Цвет покраски может быть любой."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/01133e635be751e60e.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 24" aria-pressed="false" data-select="23" data-photo-caption="23 МДМсум. Шкаф для сумок в магазин. Высота: 1900мм. Ширина: 885мм. Глубина: 500мм. Металлический вертикальный шкаф для хранения сумок предназначен для хранения личных вещей покупателей в магазинах. Шкаф-сумочница поставляется в собранном виде, в комплекте с замками и ключами. Цвет покраски любой."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/cd024abe7eb80c1617.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 25" aria-pressed="false" data-select="24" data-photo-caption="24 МДМсум. Шкаф для хранения сумок в магазине. Высота: 1900мм. Ширина: 600мм. Глубина: 500мм. Металлический вертикальный шкаф для хранения сумок предназначен для хранения личных вещей покупателей в магазинах. Сварная конструкция выполнена из 8 отделов с перфорированными дверками и оснащена замками."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/953236fb2569a96c92.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 26" aria-pressed="false" data-select="25" data-photo-caption="25 МДМсум. Металлический шкаф сумочница. Высота: 1900мм. Ширина: 600мм. Глубина: 500мм. Металлический шкаф для хранения сумок имеет вертикальную долговечную сварную конструкцию. Выполнен из 8 отделов с глухими дверками. Сумочный шкаф поставляется в собранном виде, в комплекте с замками и ключами."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/6553a1547c54fb0292.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 27" aria-pressed="false" data-select="26" data-photo-caption="26 МДМсум. Шкаф для хранения сумок. Высота: 1900мм. Ширина: 600мм. Глубина: 500мм. Металлический шкаф для хранения сумок имеет вертикальную долговечную сварную конструкцию. Выполнен из 8 отделов с перфорированными. По желанию заказчика может быть окрашен в любой цвет или комбинацию цветов по палитре RAL."><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/73742f2a16be0503a0.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 28" aria-pressed="false" data-select="27" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/d1ea90f7ff62c149f2.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 29" aria-pressed="false" data-select="28" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/8a7a94a1b3665353a1.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 30" aria-pressed="false" data-select="29" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/bbd627febdd28e4282.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 31" aria-pressed="false" data-select="30" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/6223ea166fd622c211.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 32" aria-pressed="false" data-select="31" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/16b9b2a0c6881b549c.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 33" aria-pressed="false" data-select="32" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/b67f90f31ebcf7168e.jpg" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 33</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (33)</button></div></div></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>Компания “Искусство интерьеров” бесплатно расставит торговое оборудование и металлические шкафы для сумок на плане вашего магазина в 3D, поставит и произведет монтаж торговой мебели. Работаем с регионами, отправляем оборудование для магазинов транспортными компаниями. Гарантия на торговое оборудование для магазинов и произведенные работы по монтажу.</p><p>Также, на производстве, мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, дизайне и цвете, следуя вашим пожеланиям.</p><h3>МЕТАЛЛИЧЕСКИЕ ШКАФЫ ДЛЯ СУМОК</h3><p>К большому сожалению, уровень современной цивилизации не искоренил пороки человечества. Кражи товаров в магазинах – яркое тому подтверждение. Поэтому в целях сохранности представленной продукции многие владельцы торговых объектов принимают решение установить специальные шкафы для сумок. Это не дань моде и не роскошь, а лишь средство обеспечения безопасности в магазине. Особенно актуально применение шкафа для сумок в крупных коммерческих объектах, где невозможно следить одновременно за всей территорией торгового зала.</p><p>Почему посетителей просят не входить в магазин с сумками? Всё очень просто: именно их покупатели используют для кражи товаров. Для того, чтобы исключить проблемы и недоразумения в данном отношении, во многих современных магазинах установлены ячейки для сумок. Иначе их называют камерами хранения.</p><h3>Виды шкафов для сумок</h3><p>Какой шкаф для хранения сумок выбрать? Ответ на этот вопрос решается исходя из среднего ежедневного потока посетителей, а также зависит от размеров торгового объекта. Современные производители изготавливают шкафы для сумок, оснащенные различным количеством ячеек. При этом каждая ячейка имеет надежный замок.</p><p>Надежные шкафы для сумок в магазин вы можете заказать в компании «Искусство интерьеров»! Наши модели отличает стильный дизайн и надежность. Они гармонично впишутся в интерьер коммерческого помещения, при этом займут мало места. Также у нас изготавливается на заказ торговая мебель различных категорий.</p><p>Использование таких конструкций уместно не только в целях сохранности товара в магазине. Удобно применение металлических шкафов для хранения сумок посетителей в различных спортивных клубах и в офисах (сохранности личных вещей персонала).</p><p>Данные конструкции производятся в следующих разновидностях:</p><ul><li>1. Неразборные шкафы. Эти модели могут иметь различное количество ячеек. Главное преимущество моделей данного вида заключается в невысокой цене.</li><li>2. Разборные шкафы. В таких моделях отдельные секции соединятся между собой путем скрепления. Они удобны в применении потому, что при необходимости в них можно легко увеличить количество ячеек без замены всей конструкции на новую.</li></ul><h3>Преимущества современных шкафов для сумок</h3><ul><li>1. Прочность и надежность. Шкаф для сумок металлический более долговечен, чем, к примеру, деревянный. Он менее подвержен механической деформации. Металлические конструкции отличаются повышенной устойчивостью. В целях обеспечения безопасности такая сумочница оснащается запирающими механизмами. Такие шкафы весьма затруднительно вскрыть для извлечения содержимого или вынести за пределы магазина.</li><li>2. Антикоррозионная защита. Шкаф-сумочница изготавливается из высококачественного металла, обработанного специальным составом, который защищает конструкцию от коррозии. Это делает ячейки устойчивыми к воздействию влаги и износостойкими. Даже при длительном использовании такой шкаф-ячейка для сумок не теряет первоначального вида, не деформируется и не портится. Его поверхность также остаётся неизменной.</li><li>3. Наличие отверстий для вентиляции. Они имеются на дверцах ячеек. Такая особенность конструкций не случайна: вентиляционные отверстия предотвращают появление неприятных запахов внутри отсеков.</li><li>4. Стильный и лаконичный дизайн. Обычно сумочница металлическая окрашивается в серый цвет. Этот нейтральный цвет сегодня очень популярен. Конструкции в сером цвете подходят для размещения в различных заведениях: магазинах, спортивных клубах, салонах красоты и т.д.</li></ul><p>Заказывая сумочный шкаф в нашей компании, вы получаете гарантию на это оборудование. Мы работаем с разными регионами России (не только по Москве). Оборудование для магазинов – шкафы для сумок в том числе – изготавливается в установленные сроки, без задержек. Более подробную информацию уточняйте у менеджеров по контактным данным, указанным на сайте компании.</p></div></details><details class="more-info"><summary>Описание фотографий и характеристики<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>01 МДМсум. 4 ячейки для сумок. Высота: 930мм. Ширина: 690мм. Глубина: 468мм. Металлическая сетчатая сумочница имеет современный вид, содержит 4 ячейки, сверху располагается столешница, которую можно использовать в качестве рабочей поверхности для покупательских корзин или установки контрольных весов.</p><p>02 МДМсум. 6 ячеек для сумок. Высота: 930мм. Ширина: 1020мм. Глубина: 468мм. Сумочница содержит 6 ячеек, сверху располагается столешница, которую можно использовать в качестве рабочей поверхности для покупательских корзин или установки контрольных весов. Сетчатая конструкция позволяет видеть содержимое ячеек.</p><p>03 МДМсум. 8 ячеек для сумок. Высота: 930мм. Ширина: 1350мм. Глубина: 468мм. Сумочница содержит 8 ячеек, сверху располагается столешница. Сетчатая конструкция позволяет видеть содержимое ячеек. Разборная конструкция позволяет собирать модули в одну линию и при необходимости их перестраивать.</p><p>04 МДМсум. 10 ячеек для сумок. Высота: 930мм. Ширина: 1680мм. Глубина: 468мм. Сумочница с повышенной стойкостью к механическим воздействиям содержит 10 ячеек, сверху располагается столешница. Разборная конструкция позволяет собирать модули в одну линию и при необходимости их перестраивать.</p><p>05 МДМсум. 12 ячеек для сумок. Высота: 930мм. Ширина: 2010мм. Глубина: 468мм. Сумочница содержит 12 ячеек, сверху располагается столешница, которую можно использовать в качестве рабочей поверхности для покупательских корзин. Шкаф для сумок имеет повышенную стойкость к механическим воздействиям.</p><p>06 МДМсум. Шкаф для сумок сетчатый. Высота: 1800мм, 2160мм. Ширина: 355мм, 450мм. Глубина: 455мм. Металлический шкаф для сумок, сетчатой конструкции предназначен для хранения сумок и личных вещей покупателей в магазинах и супермаркетах. Конструкция содержит 4 ячейки и регулируемые ножки. Шкаф оснащен замками.</p><p>07 МДМсум. Ячейки для сумок. Высота: 1800мм, 2160мм. Ширина: 685мм, 875мм. Глубина: 455мм. Металлическая, сетчатая сумочница для хранения сумок и личных вещей на 8 ячеек. Шкаф для сумок возможно окрасить в разные цвета по палитре RAL. Комплектуется замком и ключами. Ножки регулируются по высоте.</p><p>08 МДМсум. Шкаф для сумок. Высота: 1800мм, 2160мм. Ширина: 1015мм, 1300мм. Глубина: 455мм. Сумочный шкаф предназначен для хранения сумок и личных вещей покупателей в магазинах. Конструкция выполнена из 12 ячеек, оснащена замками с ключами. Сумочница доступна в разном цветовом исполнении.</p><p>09 МДМсум. Сумочница. Высота: 900мм. Ширина: 1800мм. Глубина: 500мм. Сумочный шкаф предназначен для хранения сумок и личных вещей покупателей в магазинах. Сварная конструкция выполнена из 12 отделов с перфорированными дверками.</p><p>10 МДМсум. Шкаф ячейка для сумок. Высота: 900мм. Ширина: 1800мм. Глубина: 500мм. Металлический горизонтальный шкаф для сумок предназначен для хранения личных вещей покупателей в магазинах. Сварная конструкция выполнена из 12 отделов со сплошными дверками.</p><p>11 МДМсум. Шкаф сумочница. Высота: 900мм. Ширина: 1200мм. Глубина: 500мм. Шкаф для сумок в магазин предназначен для хранения сумок и личных вещей покупателей. Сварная конструкция имеет повышенную прочность, выполнена из 8 отделов со сплошными дверками.</p><p>12 МДМсум. Сумочница металлическая. Высота: 900мм. Ширина: 1200мм. Глубина: 500мм. Сумочница предназначена для хранения сумок и личных вещей покупателей в магазине. Сварная конструкция имеет повышенную прочность, выполнена из 8 отделов с перфорированными дверками.</p><p>13 МДМсум. Шкаф для сумок, зеленый. Высота: 900мм. Ширина: 1200мм. Глубина: 500мм. Горизонтальный сумочный шкаф предназначен для хранения сумок и личных вещей покупателей в магазине. Сварная конструкция выполнена из 8 отделов. Возможна окраска в любой цвет по палитре цветов RAL.</p><p>14 МДМсум. Шкаф для сумок, красный. Высота: 900мм. Ширина: 1200мм. Глубина: 500мм. Горизонтальный сумочный шкаф предназначен для хранения сумок и личных вещей покупателей в магазине. Сварная конструкция выполнена из 8 отделов. Возможна окраска в любую комбинацию цветов.</p><p>15 МДМсум. Шкаф для сумок, чёрный. Высота: 900мм. Ширина: 1200мм. Глубина: 500мм. Горизонтальный сумочный шкаф предназначен для хранения сумок и личных вещей покупателей в магазине. Сварная конструкция выполнена из 8 отделов с перфорированными дверками. Возможна окраска в любой цвет.</p><p>16 МДМсум. 8 ячеек для сумок со столешницей из нержавейки. Высота: 900мм. Ширина: 1200мм. Глубина: 500мм. Горизонтальный сумочный шкаф со столешницей из нержавейки которую можно использовать в качестве рабочей поверхности для покупательских корзин или установки контрольных весов. Цвет окраски корпуса любой.</p><p>17 МДМсум. Сумочный шкаф. Высота: 900мм. Ширина: 600мм. Глубина: 500мм. Сумочница предназначена для хранения сумок и личных вещей покупателей в магазине. Сварная конструкция выполнена из 4 отделов, поставляется в собранном виде, комплектуется замками.</p><p>18 МДМсум. 4 ячейки для сумок со столешницей из нержавейки. Высота: 900мм. Ширина: 600мм. Глубина: 500мм. Сумочный шкаф со столешницей из нержавейки которую можно использовать в качестве рабочей поверхности для покупательских корзин или установки контрольных весов.</p><p>19 МДМсум. Шкаф для сумок 4 ячейки. Высота: 900мм. Ширина: 600мм. Глубина: 500мм. Шкаф-сумочница предназначена для хранения сумок и личных вещей покупателей в магазине. Сварная конструкция выполнена из 4 отделов, поставляется в собранном виде. Шкаф для сумок оснащен замками.</p><p>20 МДМсум. Шкаф для сумок 4. Высота: 900мм. Ширина: 600мм. Глубина: 500мм. Металлическая сумочница предназначена для хранения сумок и личных вещей покупателей в магазине. Прочная, сварная конструкция выполнена из 4 отделов со сплошными дверками, комплектуется замками и ключами.</p><p>21 МДМсум. Шкаф для сумок металлический. Высота: 1900мм. Ширина: 885мм. Глубина: 500мм. Металлический вертикальный шкаф для сумок предназначен для хранения личных вещей покупателей в магазинах. Сварная конструкция выполнена из 12 отделов с перфорированными дверками, замками и ключами.</p><p>22 МДМсум. Шкаф для сумок 12 ячеек. Высота: 1900мм. Ширина: 885мм. Глубина: 500мм. Металлический вертикальный шкаф для хранения сумок предназначен для хранения личных вещей покупателей в магазинах. Сварная конструкция выполнена из 12 отделов с глухими дверками с замками. Цвет покраски может быть любой.</p><p>23 МДМсум. Шкаф для сумок в магазин. Высота: 1900мм. Ширина: 885мм. Глубина: 500мм. Металлический вертикальный шкаф для хранения сумок предназначен для хранения личных вещей покупателей в магазинах. Шкаф-сумочница поставляется в собранном виде, в комплекте с замками и ключами. Цвет покраски любой.</p><p>24 МДМсум. Шкаф для хранения сумок в магазине. Высота: 1900мм. Ширина: 600мм. Глубина: 500мм. Металлический вертикальный шкаф для хранения сумок предназначен для хранения личных вещей покупателей в магазинах. Сварная конструкция выполнена из 8 отделов с перфорированными дверками и оснащена замками.</p><p>25 МДМсум. Металлический шкаф сумочница. Высота: 1900мм. Ширина: 600мм. Глубина: 500мм. Металлический шкаф для хранения сумок имеет вертикальную долговечную сварную конструкцию. Выполнен из 8 отделов с глухими дверками. Сумочный шкаф поставляется в собранном виде, в комплекте с замками и ключами.</p><p>26 МДМсум. Шкаф для хранения сумок. Высота: 1900мм. Ширина: 600мм. Глубина: 500мм. Металлический шкаф для хранения сумок имеет вертикальную долговечную сварную конструкцию. Выполнен из 8 отделов с перфорированными. По желанию заказчика может быть окрашен в любой цвет или комбинацию цветов по палитре RAL.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/torgovye-stellazhi/">На страницу торговых стеллажей для магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-s-torgovymi-stellazhami/">На страницу дизайна интерьера магазинов с ТОРГОВЫМИ МЕТАЛЛИЧЕСКИМИ СТЕЛЛАЖАМИ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovyx-stellazhej-v-otkrytyx-magazinax/">На страницу фотографий магазинов с ТОРГОВЫМИ МЕТАЛЛИЧЕСКИМИ СТЕЛЛАЖАМИ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-suvenirnogo-magazina-v-moskvariume-vdnx-kollekciya-cvetnye-metallicheskie-stellazhi/">Дизайн интерьера сувенирного магазина в Москвариуме, г. Москва, ВДНХ, на основе коллекции торгового оборудования “ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-kollekciya-torgovogo-oborudovaniya-cvetnye-metallicheskie-stellazhi/">Дизайн интерьера магазина на основе коллекции торгового оборудования “ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-malysh-am-noyabrsk-kollekciya-torgovye-stellazhi/">Дизайн интерьера магазина “МАЛЫШ-АМ”, г. Ноябрьск, ул. Советская, на основе коллекции торгового оборудования “ТОРГОВЫЕ СТЕЛЛАЖИ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-2-magazina-suvenirov-v-moskvariume-vdnx-kollekciya-cvetnye-metallicheskie-stellazhi/">Фотографии торгового оборудования 2 магазина сувениров в Москвариуме, г. Москва, ВДНХ, на основе коллекции “ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-xozyajstvennogo-magazina-granat-kollekciya-torgovye-stellazhi/">Фотографии торгового оборудования открытого хозяйственного магазина “Гранат”, г. Москва, 9-я Парковая ул., на основе коллекции “ТОРГОВЫЕ СТЕЛЛАЖИ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-suvenirov-v-moskvariume-vdnx-kollekciya-brendovye-stellazhi/">Фотографии торгового оборудования открытого магазина сувениров в Москвариуме, г. Москва, ВДНХ, на основе коллекции “БРЕНДОВЫЕ СТЕЛЛАЖИ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<footer id="contacts"><div class="wrap">
+<div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
+<div class="bottom">
+<div><a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a><a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div>
+<div><span>Московская область, пос. Нагорное,<br/>ул. Полковника Романова, 11</span><span>Пн–пт, 10:00–18:00</span><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Как добраться <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></div>
+<div><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/garantijnoe-obsluzhivanie/">Гарантия</a><a href="/shopsart-preview/homesart/">Мебель для дома <svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/predlozhenie-sotrudnichestva/">Сотрудничество</a><a href="/shopsart-preview/otkrytie-roznichnoj-seti-magazinov/">Открытие розничной сети</a></div></div>
+<div class="end"><span>Искусство интерьеров · Концепция главной страницы</span><a href="#start">Наверх ↑</a></div></div>
+</footer>
+<dialog aria-labelledby="search-title" id="find"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="search-title">Поиск по сайту</h2><label for="q">Магазин, оборудование или коллекция</label><input aria-controls="results" autocomplete="off" autofocus="" enterkeyhint="search" id="q" maxlength="120" placeholder="Например, стеллажи для обуви" type="search"/><p aria-atomic="true" aria-live="polite" id="count"></p><div id="results"></div><button class="txt" hidden="" id="more">Показать ещё <svg aria-hidden="true" class="i i-down" focusable="false" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></button></dialog>
+<dialog aria-labelledby="all-title" id="catalog-all"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2 id="all-title">Все направления</h2><div class="all directory-list"><section><h3>Оборудование для магазинов</h3><a class="small-link" href="/shopsart-preview/detskie-magaziny-2/">Для детских магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">Для магазинов одежды<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-obuvi/">Для магазинов обуви<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/yuvelirnyj-magaziny/">Для ювелирных магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-sumok/">Для магазинов сумок<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/magaziny-podarki-to/">Для магазинов подарков<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki/">Для магазинов косметики<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-bizhuterii/">Для магазинов бижутерии<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-oruzhiya-i-rybalki/">Для магазинов оружия и рыбалки<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-v-magaziny-posudy/">Для магазинов посуды и постельного белья<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-cvetov/">Для магазинов цветов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-knizhnyx-magazinov-kollekcii-knigolyub/">Для магазинов книг<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovoe-oborudovanie-dlya-vina-kollekcii-bordo/">Для магазинов вина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/torgovye-stellazhi/">Стеллажи торговые металлические<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kassovye-stoly-resepshn-dlya-magazinov-i-ofisov/">Кассовые столы и стойки ресепшн<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/steklyannye-vitriny/">Стеклянные витрины для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Мебель для бизнеса</h3><a class="small-link" href="/shopsart-preview/mebel-dlya-kafe-barov-restoranov-kollekcii-loft/">Для кафе, баров, ресторанов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-salonov-krasoty-parikmaxerskix-barbershopov/">Для салонов красоты, барбершопов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-avtosalonov-avtotovarov-avtozapchastej/">Для автосалонов, автотоваров<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-ofisov/">Мебель для офисов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/resepshny-dlya-ofisa/">Ресепшн для офиса<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-garderobnyx/">Мебель для гардеробных<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/mebel-dlya-muzeev/">Мебель для музеев<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Торговые системы</h3><a class="small-link" href="/shopsart-preview/vertikalnye-perforirovannye-sistemy/">Вертикальные перфорированные торговые системы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/zerkala-dlya-magazinov/">Зеркала для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/pufiki-banketki-divany-dlya-magazinov/">Пуфики, банкетки, диваны для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Свет и оформление</h3><a class="small-link" href="/shopsart-preview/osveshhenie-dlya-magazinov/">Освещение для магазинов<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/kartiny-dlya-interera/">Картины для интерьера<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/reklamnoe-oformlenie-magazinov/">Рекламное оформление магазина<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/manekeny-torsy/">Торговые манекены, торсы<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section><section><h3>Материалы для мебели</h3><a class="small-link" href="/shopsart-preview/cvetovaya-gamma-panelej-ldsp-dlya-proizvodstva-torgovogo-oborudovaniya/">Цветовая гамма панелей ЛДСП<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/vysokoglyancevye-paneli-mdf-dlya-proizvodstva-torgovogo-oborudovaniya/">Высокоглянцевые панели МДФ<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/elementy-iz-naturalnogo-dereva-dlya-proizvodstva-torgovogo-oborudovaniya/">Элементы из массива дерева<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a><a class="small-link" href="/shopsart-preview/metallizirovannyj-plastik-dlya-otdelki-torgovogo-oborudovaniya/">Металлизированный пластик<svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></a></section></div></dialog>
+<dialog aria-label="Меню" id="menu"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button><h2>Меню</h2><button aria-label="Поиск по сайту" class="find-link" data-open="find"><svg aria-hidden="true" class="i i-search" focusable="false" viewbox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 1 1 17 0"></path></svg>Поиск по сайту</button><div class="menulinks"><a href="/shopsart-preview/">Главная</a><a href="/shopsart-preview/catalog/">Каталог</a><a href="/shopsart-preview/dizajn-proekty-2/">Проектирование магазинов</a><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн интерьера</a><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a><a href="/shopsart-preview/homesart/">Мебель для дома</a><a href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Акция! Бесплатная расстановка в 3D</a><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производство</a><a href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">Контакты</a></div>
+<details class="other-links"><summary>Услуги и компания <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M5 9l7 7 7-7"></path></svg></summary><div class="menulinks"><a href="/shopsart-preview/o-kompanii/">О компании</a><a href="/shopsart-preview/otzyvy/">Отзывы</a><a href="/shopsart-preview/nagrady-i-dostizheniya-kompanii-iskusstvo-intererov/">Наши награды</a><a href="/shopsart-preview/blog/">Блог ShopsArt</a></div></details>
+<div class="menucontacts"><span>ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</span>
+<a href="tel:+74957784559">+7 (495) 778-45-59</a><a href="tel:+79257784488">+7 (925) 778-44-88</a>
+<a href="mailto:design@shopsart.ru">design@shopsart.ru</a></div><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></dialog>
+<template id="result-icon"><svg aria-hidden="true" class="i i-up" focusable="false" viewbox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></svg></template><dialog aria-labelledby="callback-title" id="callback">
+<button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<h2 id="callback-title">Заказать звонок</h2>
+<form id="callback-form">
+<label for="callback-name">Ваше имя</label>
+<input autocomplete="name" autofocus="" id="callback-name" maxlength="80" required="" type="text"/>
+<label for="callback-phone">Ваш телефон</label>
+<input autocomplete="tel" id="callback-phone" maxlength="32" placeholder="+7 (___) ___-__-__" required="" type="tel"/>
+<label class="callback-consent"><input required="" type="checkbox"/>
+<span>Соглашаюсь на обработку персональных данных в соответствии с <a href="/shopsart-preview/politika-konfidencialnosti/">политикой конфиденциальности</a>.</span>
+</label>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i" focusable="false" viewbox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Отправьте его в почтовой программе, чтобы заказать звонок.</p>
+</form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a>
+</dialog>
+<dialog aria-labelledby="qt" id="quote"><button aria-label="Закрыть" class="iconbtn close" data-close=""><svg aria-hidden="true" class="i i-close" focusable="false" viewbox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"></path></svg></button>
+<div class="eyebrow"><i></i>Искусство интерьеров</div><h2 id="qt">Расчёт проекта</h2>
+<p id="quote-note">Опишите задачу. Если есть план с размерами, приложите его к письму в почтовой программе.</p>
+<form id="request"><label for="kind">Что нужно рассчитать</label><select id="kind"><option>Оборудование для магазина</option><option>Бесплатная 3D-расстановка</option><option>Дизайн-проект</option><option>Отдельная мебель</option><option>Мебель для дома</option></select>
+<label for="brief">Расскажите о задаче</label><textarea id="brief" maxlength="850" placeholder="Город, размеры помещения и ваши пожелания" rows="3"></textarea>
+<button class="primary" type="submit">Подготовить письмо <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button>
+<p class="fine">Откроется черновик письма на design@shopsart.ru. Проверьте текст и отправьте его из почтовой программы.</p></form>
+<a class="txt" href="tel:+74957784559">+7 (495) 778-45-59</a></dialog>
+<template id="font-license">Copyright 2021 The Onest Project Authors (https://github.com/simpals/onest)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+</template>
+<template id="search-source"><script id="data" src="/shopsart-preview/shared/search.js"></script></template><script src="/shopsart-preview/shared/sections.js"></script>
+</body></html>
