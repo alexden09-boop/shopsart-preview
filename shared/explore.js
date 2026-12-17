@@ -156,9 +156,11 @@
  function render(k,i,empty=undressed){
   const img=new Image();
   img.alt=items[k][0]+', '+items[k][3][i][0];img.draggable=false;
+  // На внешнем хостинге выбранный ракурс конкурирует с перемоткой основного MP4.
+  img.fetchPriority='high';
   img.src=base+sources(k,empty).images[i];
   return new Promise(resolve=>{
-   const timer=setTimeout(()=>{img.removeAttribute('src');resolve(null)},4800);
+   const timer=setTimeout(()=>{img.removeAttribute('src');resolve(null)},30000);
    img.decode().then(()=>resolve(img),()=>resolve(null)).finally(()=>clearTimeout(timer));
   });
  }
