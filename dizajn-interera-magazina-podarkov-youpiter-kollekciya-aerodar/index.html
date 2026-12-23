@@ -6,248 +6,7 @@
 <title>YOUPITER · Дизайн — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -301,17 +60,17 @@ document.addEventListener('error',function(e){
   </filter>
  </defs>
 </svg>
-<section class="split-shell"><div class="wrap split-intro detail-intro"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a><b>/</b><a href="/shopsart-preview/vizualizacii-magazinov-podarkov/">Дизайн интерьера магазинов подарков и сувениров</a></div><div class="eyebrow"><i></i>АЭРОДАР</div><h1>YOUPITER</h1><p>Дизайн интерьера магазина подарков YOUPITER на основе коллекции АЭРОДАР</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/vizualizacii-magazinov-podarkov/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.415330"><img data-grade="988,1080,975,2,51,49" fetchpriority="high" src="/shopsart-photos/media/archive/6682ddfb32cc1e7f7c.webp" alt="YOUPITER" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img data-grade="988,1080,975,2,51,49" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/15564383aeec64721766-192q78.webp 1x" src="/shopsart-photos/media/archive/6682ddfb32cc1e7f7c.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption=""><span class="sketch "><img data-grade="988,1080,985,3,49,48" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/542a7d6e2bc1f4ad57d2-192q78.webp 1x" src="/shopsart-photos/media/archive/2455a60b10eadfbb6a.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption=""><span class="sketch "><img data-grade="994,1080,975,3,46,49" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/d075135af84fd27db834-192q78.webp 1x" src="/shopsart-photos/media/archive/acc42387e6bc19baa6.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption=""><span class="sketch "><img data-grade="1015,1080,951,2,53,46" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/0a3277cd65421756226b-192q78.webp 1x" src="/shopsart-photos/media/archive/bfe91f3365b007bfca.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption=""><span class="sketch "><img data-grade="1015,1080,974,2,50,49" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/e69ba0c5511cc10c8dec-192q78.webp 1x" src="/shopsart-photos/media/archive/5652ad6f6a7397d088.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption=""><span class="sketch "><img data-grade="1020,1080,1006,3,41,50" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/2994af6a81a0c6107e60-192q78.webp 1x" src="/shopsart-photos/media/archive/32e6bc2c1c51918a7f.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 7" aria-pressed="false" data-select="6" data-photo-caption=""><span class="sketch "><img data-grade="988,1080,1011,3,52,47" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/a2e061fa72738c21e05f-192q78.webp 1x" src="/shopsart-photos/media/archive/d5fe891e091b4f88c1.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 8" aria-pressed="false" data-select="7" data-photo-caption=""><span class="sketch "><img data-grade="979,1080,1004,2,49,47" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/1fa2851d0d8072e886a9-192q78.webp 1x" src="/shopsart-photos/media/archive/6d8db146d897887d99.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 9" aria-pressed="false" data-select="8" data-photo-caption=""><span class="sketch "><img data-grade="985,1044,1023,2,49,45" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/244d4e2c4052180f6586-192q78.webp 1x" src="/shopsart-photos/media/archive/74ce7d8e1615cf1bcb.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 10" aria-pressed="false" data-select="9" data-photo-caption=""><span class="sketch "><img data-grade="1019,1080,959,3,52,47" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/42ae0417a5675105f51b-192q78.webp 1x" src="/shopsart-photos/media/archive/2cc66c729e7923f31c.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 11" aria-pressed="false" data-select="10" data-photo-caption=""><span class="sketch "><img data-grade="1017,1080,975,3,48,55" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/ab23b4af25ff7f3f2583-192q78.webp 1x" src="/shopsart-photos/media/archive/e5db4f72417e3d15ce.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 12" aria-pressed="false" data-select="11" data-photo-caption=""><span class="sketch "><img data-grade="1012,1080,969,3,49,48" data-aligned="67,43,67,34,82" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/e5f070ecfda95e0dd26e-192q78.webp 1x" src="/shopsart-photos/media/archive/7b741a7ade93d4acd6.webp" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 12</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (12)</button></div></div></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap album-equipment" id="equipment" aria-labelledby="equipment-title">
+<section class="split-shell"><div class="wrap split-intro detail-intro"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a><b>/</b><a href="/shopsart-preview/vizualizacii-magazinov-podarkov/">Дизайн интерьера магазинов подарков и сувениров</a></div><div class="eyebrow"><i></i>АЭРОДАР</div><h1>YOUPITER</h1><p>Дизайн интерьера магазина подарков YOUPITER на основе коллекции АЭРОДАР</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/vizualizacii-magazinov-podarkov/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.415330"><img data-fidelity="fine" width="794" height="561" data-grade="988,1080,975,2,51,49" fetchpriority="high" src="/shopsart-photos/media/archive/6682ddfb32cc1e7f7c.webp" alt="YOUPITER" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/15564383aeec64721766-192q78.webp 192w, /shopsart-photos/media/archive/6682ddfb32cc1e7f7c.webp 794w" data-fidelity="fine" width="794" height="561" data-grade="988,1080,975,2,51,49" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/6682ddfb32cc1e7f7c.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/542a7d6e2bc1f4ad57d2-192q78.webp 192w, /shopsart-photos/media/archive/2455a60b10eadfbb6a.webp 794w" data-fidelity="fine" width="794" height="561" data-grade="988,1080,985,3,49,48" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/2455a60b10eadfbb6a.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/d075135af84fd27db834-192q78.webp 192w, /shopsart-photos/media/archive/acc42387e6bc19baa6.webp 794w" data-fidelity="fine" width="794" height="561" data-grade="994,1080,975,3,46,49" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/acc42387e6bc19baa6.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/0a3277cd65421756226b-192q78.webp 192w, /shopsart-photos/media/archive/bfe91f3365b007bfca.webp 794w" data-fidelity="fine" width="794" height="561" data-grade="1015,1080,951,2,53,46" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/bfe91f3365b007bfca.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/e69ba0c5511cc10c8dec-192q78.webp 192w, /shopsart-photos/media/archive/5652ad6f6a7397d088.webp 794w" data-fidelity="fine" width="794" height="561" data-grade="1015,1080,974,2,50,49" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/5652ad6f6a7397d088.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/2994af6a81a0c6107e60-192q78.webp 192w, /shopsart-photos/media/archive/32e6bc2c1c51918a7f.webp 794w" data-fidelity="fine" width="794" height="561" data-grade="1020,1080,1006,3,41,50" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/32e6bc2c1c51918a7f.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 7" aria-pressed="false" data-select="6" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/a2e061fa72738c21e05f-192q78.webp 192w, /shopsart-photos/media/archive/d5fe891e091b4f88c1.webp 794w" data-fidelity="fine" width="794" height="561" data-grade="988,1080,1011,3,52,47" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/d5fe891e091b4f88c1.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 8" aria-pressed="false" data-select="7" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/1fa2851d0d8072e886a9-192q78.webp 192w, /shopsart-photos/media/archive/6d8db146d897887d99.webp 794w" data-fidelity="fine" width="794" height="561" data-grade="979,1080,1004,2,49,47" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/6d8db146d897887d99.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 9" aria-pressed="false" data-select="8" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/244d4e2c4052180f6586-192q78.webp 192w, /shopsart-photos/media/archive/74ce7d8e1615cf1bcb.webp 794w" data-fidelity="photo" width="794" height="561" data-grade="985,1044,1023,2,49,45" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/74ce7d8e1615cf1bcb.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 10" aria-pressed="false" data-select="9" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/42ae0417a5675105f51b-192q78.webp 192w, /shopsart-photos/media/archive/2cc66c729e7923f31c.webp 794w" data-fidelity="fine" width="794" height="561" data-grade="1019,1080,959,3,52,47" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/2cc66c729e7923f31c.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 11" aria-pressed="false" data-select="10" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/ab23b4af25ff7f3f2583-192q78.webp 192w, /shopsart-photos/media/archive/e5db4f72417e3d15ce.webp 794w" data-fidelity="fine" width="794" height="561" data-grade="1017,1080,975,3,48,55" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/e5db4f72417e3d15ce.webp" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 12" aria-pressed="false" data-select="11" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/e5f070ecfda95e0dd26e-192q78.webp 192w, /shopsart-photos/media/archive/7b741a7ade93d4acd6.webp 794w" data-fidelity="fine" width="794" height="561" data-grade="1012,1080,969,3,49,48" data-aligned="67,43,67,34,82" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/7b741a7ade93d4acd6.webp" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 12</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (12)</button></div></div></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap album-equipment" id="equipment" aria-labelledby="equipment-title">
 <div class="album-heading"><h2 id="equipment-title">Торговое оборудование для магазина подарков YOUPITER на основе коллекции АЭРОДАР</h2><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-podarkov-kollekcii-aerodar/" class="txt">Вся коллекция <span aria-hidden="true">→</span></a></div>
 <div class="album-products"><article class="album-product" id="equipment-1">
 <button type="button" data-equipment data-enlarge data-photo-caption="АРД 11. Тройной стеллаж для сувениров и книг." aria-label="Увеличить — АРД 11. Тройной стеллаж для сувениров и книг." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/5bbb3938f926aa0e6d.webp" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="line" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/5bbb3938f926aa0e6d.webp" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>АРД 11. Тройной стеллаж для сувениров и книг.</strong></button></article><article class="album-product" id="equipment-2">
 <button type="button" data-equipment data-enlarge data-photo-caption="АРД 14. Пятисекционный стеллаж для сувенирной одежды." aria-label="Увеличить — АРД 14. Пятисекционный стеллаж для сувенирной одежды." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/a71669d30bc8fe7ef7.webp" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="line" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/a71669d30bc8fe7ef7.webp" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>АРД 14. Пятисекционный стеллаж для сувенирной одежды.</strong></button></article><article class="album-product" id="equipment-3">
 <button type="button" data-equipment data-enlarge data-photo-caption="АРД 17. Двусторонний островной стеллаж с лотками." aria-label="Увеличить — АРД 17. Двусторонний островной стеллаж с лотками." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/f9325d84f6ecf4c8c8.webp" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="line" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/f9325d84f6ecf4c8c8.webp" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>АРД 17. Двусторонний островной стеллаж с лотками.</strong></button></article></div></section><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На визуализациях показаны пристенные секции, островные столы, красная касса и открытый вход с вывеской. Компания «Искусство интерьеров» разрабатывает торговую мебель и расстановку под ассортимент и план помещения. Коллекция подходит для магазинов и торговых островов в аэропортах и на железнодорожных вокзалах.</p><p>Дизайн магазина подарков «YOUPITER» строится вокруг нескольких покупательских задач: выбрать вещь в дорогу, найти небольшой подарок и быстро сравнить аксессуары. Визуализации показывают, как эти задачи объединяются в одном зале на базе коллекции «АЭРОДАР». Красные элементы выделяют кассу и центральную выкладку, светлые полки поддерживают спокойный фон, а открытая навеска позволяет увидеть одежду целиком.</p><h3>Планировка магазина YOUPITER и первое впечатление</h3><h3>Дизайн магазина подарков с открытым входом</h3><p>Широкий входной проём раскрывает зал со стороны торговой галереи. Покупатель видит островные столы и кассовую стойку в глубине. Пристенные секции располагаются по сторонам: они формируют границы торгового пространства и оставляют центральный путь понятным. Вывеска объединяет слова «Подарки» и «Одежда», поэтому основные категории читаются ещё до входа.</p><h3>Островные столы как начало знакомства с ассортиментом</h3><p>В центре показаны невысокие столы со светлыми поверхностями и красным основанием. Здесь удобно представить украшения, сложенный текстиль и небольшие аксессуары. Открытая верхняя плоскость помогает сопоставить предметы по размеру и цвету. Через центральную выкладку сохраняется обзор кассы и пристенных секций, поэтому зал воспринимается связанным пространством.</p><p>Состав предметов на столе стоит подбирать как небольшую законченную подборку. Например, рядом могут находиться платок и подходящие украшения, но каждому товару нужно оставить собственное место. Запас размещают отдельно от демонстрационной поверхности. Перед сезонным обновлением полезно проверить, что новая выкладка сохраняет обзор и не выступает в основной проход.</p><h3>Путь от входа к одежде и кассе</h3><p>Продольные ракурсы показывают, как посетитель проходит между островами и боковыми линиями. Одежда размещена на открытых вешалах, сумки видны на полках, а мелкие аксессуары собраны ближе к кассе. Такой порядок позволяет сначала осмотреть крупные группы, затем перейти к деталям. Для сотрудников важно сохранить возможность пополнения товара по тому же маршруту.</p><p>При согласовании расстановки проверяют обычные ситуации: человек рассматривает стол, другой выбирает одежду, продавец выходит из кассовой зоны. Эти действия должны происходить без взаимных помех. Размер прохода определяют по плану помещения и выступающим деталям мебели. По одной перспективной картинке нельзя надёжно установить фактические расстояния между предметами.</p><h3>Торговая мебель для одежды и аксессуаров</h3><h3>Пристенная навеска одежды</h3><p>Боковые линии соединяют штанги для одежды и полки для сложенных вещей. Сверху показаны сумки, ниже находятся предметы на плечиках и дополнительные поверхности. Покупатель может рассмотреть силуэт одежды, сравнить соседние модели и увидеть сопутствующие аксессуары. Светлые горизонтальные элементы отделяются от тёмного фона и помогают прочитать структуру секции.</p><p>При подборе наполнения учитывают длину изделий и способ их демонстрации. Короткая куртка, рубашка и длинная вещь требуют разного свободного пространства под штангой. Полки не должны мешать снятию плечиков. Отдельно предусматривают порядок хранения размеров и место временной выкладки при работе продавца, чтобы демонстрационный ряд оставался аккуратным.</p><h3>Экономпанели для платков и небольшого текстиля</h3><p>За кассой показана светлая панель с горизонтальными пазами. На одних ракурсах на ней размещены платки и носки, на других представлены свободные полки. Эти варианты показывают возможности изменения наполнения. Экономпанель помогает выстроить ряды небольших товаров и сохранить между ними интервалы, чтобы рисунок и цвет каждого изделия оставались различимыми.</p><p>Для такой зоны сначала определяют ассортимент и подходящие держатели. Платок желательно показать достаточно развёрнутым, а носки — так, чтобы покупатель понимал рисунок и комплектацию. Количество навесных элементов выбирают по реальной нагрузке и конструкции панели. Удобство перестановки не заменяет проверки креплений и допустимых условий эксплуатации оборудования.</p><h3>Узкие стеллажи для солнцезащитных очков</h3><p>По сторонам центральной панели расположены узкие секции с подсвеченными полками. Очки выстроены отдельными рядами, хорошо заметными на светлом фоне. Вертикальный формат использует боковые участки стены и обрамляет кассовую зону. На общих видах эти секции воспринимаются как часть единой композиции, а крупные ракурсы позволяют оценить выкладку каждого ряда.</p><h3>Кассовая зона цвет и освещение</h3><h3>Красная касса с графическим фасадом</h3><p>Кассовая стойка выделяется насыщенным красным цветом и крупной геометрической графикой. Фронтальная плоскость хорошо видна от входа, поэтому покупателю легко определить место расчёта. Прозрачная витрина рядом с рабочей частью позволяет показать небольшие предметы. На заднем плане остаются панель для аксессуаров и узкие стеллажи с очками.</p><p>Рабочую сторону кассы комплектуют по оборудованию продавца: монитору, платёжному терминалу, упаковке и расходным материалам. Для проводов и обслуживания предусматривают удобный доступ. С покупательской стороны нужна свободная поверхность, на которой можно спокойно разместить выбранные вещи. Эти детали уточняют до изготовления, когда известен рабочий процесс магазина.</p><h3>Сочетание красного серого и светлых поверхностей</h3><p>На визуализациях красные элементы сосредоточены у кассы и центральных столов. Серые плоскости стены и оснований формируют фон, а светлые полки и деревянные по виду детали смягчают контраст. Цвет помогает связать разные группы оборудования без одинаковой окраски каждой поверхности. В результате одежда и небольшие аксессуары остаются заметными на общем фоне.</p><p>Оттенки будущей мебели согласовывают по образцам материалов при освещении, близком к условиям магазина. Изображение на экране помогает обсудить композицию, но не заменяет проверку реальной фактуры и цвета. Для фасада с графикой отдельно уточняют макет, положение рисунка и стыки. Так изображение не будет случайно разорвано дверцей или конструктивной деталью.</p><h3>Свет над выкладкой и в пристенных секциях</h3><p>В зале показаны потолочные светильники и подсветка узких стеллажей. Направленный свет выделяет одежду, аксессуары и центральную зону, а светлые полки поддерживают видимость небольших предметов. При этом стекло кассовой витрины требует отдельного внимания: отражения не должны мешать рассматривать товар. Проверять это нужно с позиции покупателя.</p><h3>Как адаптировать решение на базе АЭРОДАР</h3><h3>Подбор оборудования под ассортимент</h3><p>Коллекция «АЭРОДАР» разработана для магазинов и торговых островов в аэропортах и на железнодорожных вокзалах. Для интерьера «YOUPITER» важны сочетание одежды с подарками и возможность менять небольшие тематические подборки. Подбор моделей начинают со списка товаров и способов показа: навеска, полочная выкладка, демонстрационный стол или закрытая витрина.</p><p>В блоке оборудования представлены согласованные модели АРД 11, АРД 14 и АРД 17: стеллаж для сувениров и книг, секция для сувенирной одежды и двусторонний остров с лотками. Это примеры из коллекции для обсуждения комплектации. Точное количество и состав секций определяют по помещению; визуализация интерьера сама по себе не является спецификацией всех изделий.</p><h3>Подготовка плана и задания на изготовление</h3><p>Для расчёта нужны обмерный план, расположение входа, колонн и инженерных точек, сведения об ассортименте и работе персонала. Если помещение находится в транспортном комплексе, заранее учитывают требования его владельца к размещению оборудования и монтажным работам. Затем выбирают состав мебели и проверяют, как она вписывается в торговую площадь.</p><p>При согласовании проекта удобно опираться на наше производство торговой мебели для магазинов и общественных пространств. Компания «Искусство интерьеров» подбирает оборудование под конкретную задачу. Чертежи, материалы, цвет и наполнение секций согласовывают до запуска, сохраняя связь между визуальным решением и рабочей комплектацией.</p><h3>Сезонное обновление без потери порядка</h3><p>Небольшие подарки и текстиль можно объединять в сезонные подборки, меняя центральную выкладку и заполнение экономпанелей. При этом основные товарные группы сохраняют свои места. Посетителю легче ориентироваться, а продавцу — поддерживать порядок. Перед обновлением полезно сфотографировать утверждённую выкладку и определить, куда вернётся каждый предмет после примерки.</p><p>Дизайн магазина «YOUPITER» показывает взаимосвязь входа, центральных столов, одежды и кассы. Для собственного проекта важно сохранить эту логику и уточнить её по фактическому помещению. Тогда оборудование будет соответствовать ассортименту, товар останется доступным для осмотра, а сотрудники смогут спокойно обслуживать покупателей и пополнять полки.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/vizualizacii-magazinov-podarkov/">На страницу дизайна интерьера магазинов подарков <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-podarkov-kollekcii-aerodar/">Посмотреть коллекцию «АЭРОДАР» полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>

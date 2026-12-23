@@ -6,248 +6,7 @@
 <title>Классик — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -301,119 +60,119 @@ document.addEventListener('error',function(e){
   </filter>
  </defs>
 </svg>
-<section class="split-shell"><div class="wrap split-intro detail-intro"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/steklyannye-vitriny/">Стеклянные витрины</a></div><h1>Классик</h1><p>Торговое оборудование для магазинов стеклянные витрины серии КЛАССИК</p><a href="#models" class="model-jump"><span>Модели и характеристики (19)</span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></a><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/steklyannye-vitriny/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.724138"><img fetchpriority="high" sizes="(max-width:760px) 94vw, 50vw" srcset="/shopsart-preview/shared/lite/8d2564a4d7f4ecb151c2-250q83.webp 250w" src="/shopsart-preview/media/extras/2e7def58ea92d0878d.jpg" alt="Классик" data-photo-view="whole" data-limit="250" style="--source-width:250px"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/8d2564a4d7f4ecb151c2-192q78.webp 1x" src="/shopsart-preview/media/extras/2e7def58ea92d0878d.jpg" alt="" data-photo-view="whole" data-limit="250" style="--source-width:250px"></span></button><button type="button" class="small-photo" aria-label="2. Артикул 003" aria-pressed="false" data-select="1" data-photo-caption="Артикул 003"><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/271ea4cb30206f02e030-192q78.webp 1x" src="/shopsart-photos/media/archive/5ace76c3a9b58107b4.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="3. Артикул 004" aria-pressed="false" data-select="2" data-photo-caption="Артикул 004"><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/0c17a6542f6d634ed52c-192q78.webp 1x" src="/shopsart-photos/media/archive/23daad8e5ac61d0ad3.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="4. Артикул 005" aria-pressed="false" data-select="3" data-photo-caption="Артикул 005"><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/12d02e570188badac280-192q78.webp 1x" src="/shopsart-photos/media/archive/d6858bc8fa1c4f93f3.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="5. Артикул 006" aria-pressed="false" data-select="4" data-photo-caption="Артикул 006"><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/71c7c19394ec3ab7a08a-192q78.webp 1x" src="/shopsart-photos/media/archive/d2f70f6a711600d67f.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="6. Артикул 007" aria-pressed="false" data-select="5" data-photo-caption="Артикул 007"><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/25d7282b983d5a134680-192q78.webp 1x" src="/shopsart-photos/media/archive/3cb4e323890ad1ebeb.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="7. Артикул 008" aria-pressed="false" data-select="6" data-photo-caption="Артикул 008"><span class="sketch "><img data-aligned="41,50,40,50,105" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/1823e7bb1fd4d15cef2d-192q78.webp 1x" src="/shopsart-photos/media/archive/55aeaf43aefd14cfd6.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="8. Артикул 009" aria-pressed="false" data-select="7" data-photo-caption="Артикул 009"><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/ceea7aab11d4c1771070-192q78.webp 1x" src="/shopsart-photos/media/archive/f67345d875479f62e6.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="9. Артикул 010" aria-pressed="false" data-select="8" data-photo-caption="Артикул 010"><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/5b3fc78bc46b0af0344c-192q78.webp 1x" src="/shopsart-photos/media/archive/ea07a1af65f6abb6ab.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="10. Артикул 011" aria-pressed="false" data-select="9" data-photo-caption="Артикул 011"><span class="sketch "><img data-aligned="56,63,61,57,68" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/9d4e1e21b3651d6a1416-192q78.webp 1x" src="/shopsart-photos/media/archive/0f8f424483e1c0e600.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="11. Артикул 012" aria-pressed="false" data-select="10" data-photo-caption="Артикул 012"><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/ee570caba800ebf9aad7-192q78.webp 1x" src="/shopsart-photos/media/archive/14301b779d91d2e135.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="12. Артикул 013" aria-pressed="false" data-select="11" data-photo-caption="Артикул 013"><span class="sketch "><img data-aligned="49,67,49,67,102" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/45af34976bdcd96a3a86-192q78.webp 1x" src="/shopsart-photos/media/archive/9764c5320dc832614b.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="13. Артикул 014" aria-pressed="false" data-select="12" data-photo-caption="Артикул 014"><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/b6b4852b089298c31cf3-192q78.webp 1x" src="/shopsart-photos/media/archive/cac2ee1bfd3bdf767c.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="14. Артикул 016" aria-pressed="false" data-select="13" data-photo-caption="Артикул 016"><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/9df79dc4296973876ae0-192q78.webp 1x" src="/shopsart-photos/media/archive/4a6101e1b64d5b8020.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="15. Артикул 017" aria-pressed="false" data-select="14" data-photo-caption="Артикул 017"><span class="sketch "><img data-aligned="58,48,63,47,97" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/44f29f50768eac74164d-192q78.webp 1x" src="/shopsart-photos/media/archive/7b596be703e7dab9c4.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="16. Артикул 018" aria-pressed="false" data-select="15" data-photo-caption="Артикул 018"><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/e83e0c24dbd1127ea52c-192q78.webp 1x" src="/shopsart-photos/media/archive/37c53480ee47050bd0.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="17. Артикул 019" aria-pressed="false" data-select="16" data-photo-caption="Артикул 019"><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/eec8e065f0cf5a9327e2-192q78.webp 1x" src="/shopsart-photos/media/archive/f663675dc4b4b7d0e3.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="18. Артикул 020" aria-pressed="false" data-select="17" data-photo-caption="Артикул 020"><span class="sketch "><img data-aligned="69,25,69,26,100" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/1f2f342feeddf8cf583c-192q78.webp 1x" src="/shopsart-photos/media/archive/a7216d84f67da9382c.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="19. Артикул 021" aria-pressed="false" data-select="18" data-photo-caption="Артикул 021"><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/7df8bdc9a2e17ab021bc-192q78.webp 1x" src="/shopsart-photos/media/archive/55c060cc1104d1f8a3.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="20. Артикул 022" aria-pressed="false" data-select="19" data-photo-caption="Артикул 022"><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/fcda3d112f21f23a8317-192q78.webp 1x" src="/shopsart-photos/media/archive/a4e5db93cef335d965.jpg" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 20</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (20)</button></div><a href="#models" class="model-jump"><span>Модели и характеристики (19)</span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></a></div></div></section><dialog class="model-album" id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap models" id="models" aria-labelledby="models-heading">
+<section class="split-shell"><div class="wrap split-intro detail-intro"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/steklyannye-vitriny/">Стеклянные витрины</a></div><h1>Классик</h1><p>Торговое оборудование для магазинов стеклянные витрины серии КЛАССИК</p><a href="#models" class="model-jump"><span>Модели и характеристики (19)</span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></a><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/steklyannye-vitriny/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.724138"><img data-fidelity="line" width="250" height="145" fetchpriority="high" src="/shopsart-preview/media/extras/2e7def58ea92d0878d.jpg" alt="Классик" data-photo-view="whole" data-limit="250" style="--source-width:250px"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/8d2564a4d7f4ecb151c2-192q78.webp 192w, /shopsart-preview/media/extras/2e7def58ea92d0878d.jpg 250w" data-fidelity="line" width="250" height="145" loading="lazy" decoding="async" src="/shopsart-preview/media/extras/2e7def58ea92d0878d.jpg" alt="" data-photo-view="whole" data-limit="250" style="--source-width:250px"></span></button><button type="button" class="small-photo" aria-label="2. Артикул 003" aria-pressed="false" data-select="1" data-photo-caption="Артикул 003"><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/271ea4cb30206f02e030-192q78.webp 192w, /shopsart-photos/media/archive/5ace76c3a9b58107b4.jpg 1000w" data-fidelity="line" width="1000" height="750" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/5ace76c3a9b58107b4.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="3. Артикул 004" aria-pressed="false" data-select="2" data-photo-caption="Артикул 004"><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/0c17a6542f6d634ed52c-192q78.webp 192w, /shopsart-photos/media/archive/23daad8e5ac61d0ad3.jpg 1000w" data-fidelity="line" width="1000" height="750" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/23daad8e5ac61d0ad3.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="4. Артикул 005" aria-pressed="false" data-select="3" data-photo-caption="Артикул 005"><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/12d02e570188badac280-192q78.webp 192w, /shopsart-photos/media/archive/d6858bc8fa1c4f93f3.jpg 1000w" data-fidelity="line" width="1000" height="750" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/d6858bc8fa1c4f93f3.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="5. Артикул 006" aria-pressed="false" data-select="4" data-photo-caption="Артикул 006"><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/71c7c19394ec3ab7a08a-192q78.webp 192w, /shopsart-photos/media/archive/d2f70f6a711600d67f.jpg 1000w" data-fidelity="line" width="1000" height="750" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/d2f70f6a711600d67f.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="6. Артикул 007" aria-pressed="false" data-select="5" data-photo-caption="Артикул 007"><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/25d7282b983d5a134680-192q78.webp 192w, /shopsart-photos/media/archive/3cb4e323890ad1ebeb.jpg 1000w" data-fidelity="line" width="1000" height="750" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/3cb4e323890ad1ebeb.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="7. Артикул 008" aria-pressed="false" data-select="6" data-photo-caption="Артикул 008"><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/1823e7bb1fd4d15cef2d-192q78.webp 192w, /shopsart-photos/media/archive/55aeaf43aefd14cfd6.jpg 1000w" data-fidelity="line" width="1000" height="750" data-aligned="41,50,40,50,105" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/55aeaf43aefd14cfd6.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="8. Артикул 009" aria-pressed="false" data-select="7" data-photo-caption="Артикул 009"><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/ceea7aab11d4c1771070-192q78.webp 192w, /shopsart-photos/media/archive/f67345d875479f62e6.jpg 1000w" data-fidelity="line" width="1000" height="750" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/f67345d875479f62e6.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="9. Артикул 010" aria-pressed="false" data-select="8" data-photo-caption="Артикул 010"><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/5b3fc78bc46b0af0344c-192q78.webp 192w, /shopsart-photos/media/archive/ea07a1af65f6abb6ab.jpg 1000w" data-fidelity="line" width="1000" height="750" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/ea07a1af65f6abb6ab.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="10. Артикул 011" aria-pressed="false" data-select="9" data-photo-caption="Артикул 011"><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/9d4e1e21b3651d6a1416-192q78.webp 192w, /shopsart-photos/media/archive/0f8f424483e1c0e600.jpg 1000w" data-fidelity="line" width="1000" height="750" data-aligned="56,63,61,57,68" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/0f8f424483e1c0e600.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="11. Артикул 012" aria-pressed="false" data-select="10" data-photo-caption="Артикул 012"><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/ee570caba800ebf9aad7-192q78.webp 192w, /shopsart-photos/media/archive/14301b779d91d2e135.jpg 1000w" data-fidelity="line" width="1000" height="750" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/14301b779d91d2e135.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="12. Артикул 013" aria-pressed="false" data-select="11" data-photo-caption="Артикул 013"><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/45af34976bdcd96a3a86-192q78.webp 192w, /shopsart-photos/media/archive/9764c5320dc832614b.jpg 1000w" data-fidelity="line" width="1000" height="750" data-aligned="49,67,49,67,102" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/9764c5320dc832614b.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="13. Артикул 014" aria-pressed="false" data-select="12" data-photo-caption="Артикул 014"><span class="sketch "><img data-fidelity="line" width="1000" height="750" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/b6b4852b089298c31cf3-192q78.webp 1x" src="/shopsart-photos/media/archive/cac2ee1bfd3bdf767c.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="14. Артикул 016" aria-pressed="false" data-select="13" data-photo-caption="Артикул 016"><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/9df79dc4296973876ae0-192q78.webp 192w, /shopsart-photos/media/archive/4a6101e1b64d5b8020.jpg 640w" data-fidelity="line" width="640" height="480" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/4a6101e1b64d5b8020.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="15. Артикул 017" aria-pressed="false" data-select="14" data-photo-caption="Артикул 017"><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/44f29f50768eac74164d-192q78.webp 192w, /shopsart-photos/media/archive/7b596be703e7dab9c4.jpg 640w" data-fidelity="line" width="640" height="480" data-aligned="58,48,63,47,97" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/7b596be703e7dab9c4.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="16. Артикул 018" aria-pressed="false" data-select="15" data-photo-caption="Артикул 018"><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/e83e0c24dbd1127ea52c-192q78.webp 192w, /shopsart-photos/media/archive/37c53480ee47050bd0.jpg 640w" data-fidelity="line" width="640" height="480" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/37c53480ee47050bd0.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="17. Артикул 019" aria-pressed="false" data-select="16" data-photo-caption="Артикул 019"><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/eec8e065f0cf5a9327e2-192q78.webp 192w, /shopsart-photos/media/archive/f663675dc4b4b7d0e3.jpg 640w" data-fidelity="line" width="640" height="480" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/f663675dc4b4b7d0e3.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="18. Артикул 020" aria-pressed="false" data-select="17" data-photo-caption="Артикул 020"><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/1f2f342feeddf8cf583c-192q78.webp 192w, /shopsart-photos/media/archive/a7216d84f67da9382c.jpg 640w" data-fidelity="line" width="640" height="480" data-aligned="69,25,69,26,100" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/a7216d84f67da9382c.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="19. Артикул 021" aria-pressed="false" data-select="18" data-photo-caption="Артикул 021"><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/7df8bdc9a2e17ab021bc-192q78.webp 192w, /shopsart-photos/media/archive/55c060cc1104d1f8a3.jpg 1000w" data-fidelity="line" width="1000" height="750" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/55c060cc1104d1f8a3.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="20. Артикул 022" aria-pressed="false" data-select="19" data-photo-caption="Артикул 022"><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/fcda3d112f21f23a8317-192q78.webp 192w, /shopsart-photos/media/archive/a4e5db93cef335d965.jpg 1000w" data-fidelity="line" width="1000" height="750" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/a4e5db93cef335d965.jpg" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 20</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (20)</button></div><a href="#models" class="model-jump"><span>Модели и характеристики (19)</span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></a></div></div></section><dialog class="model-album" id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap models" id="models" aria-labelledby="models-heading">
 <div class="models-bar"><h2 id="models-heading">Модели и характеристики</h2><span class="model-total">19</span></div>
 <div class="model-grid"><article class="model-card" id="model-1" aria-labelledby="model-title-1">
 <button type="button" class="model-image" data-model data-sheet="1" aria-label="Увеличить — Артикул 003" aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/5ace76c3a9b58107b4.jpg" alt="Артикул 003"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<span class="sketch"><img data-fidelity="line" width="1000" height="750" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/5ace76c3a9b58107b4.jpg" alt="Артикул 003"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <div class="model-copy"><div class="model-heading">
 <h3 id="model-title-1">Артикул 003</h3>
 <div class="model-specs"></div></div>
 </div></article><article class="model-card" id="model-2" aria-labelledby="model-title-2">
 <button type="button" class="model-image" data-model data-sheet="2" aria-label="Увеличить — Артикул 004" aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/23daad8e5ac61d0ad3.jpg" alt="Артикул 004"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<span class="sketch"><img data-fidelity="line" width="1000" height="750" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/23daad8e5ac61d0ad3.jpg" alt="Артикул 004"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <div class="model-copy"><div class="model-heading">
 <h3 id="model-title-2">Артикул 004</h3>
 <div class="model-specs"></div></div>
 </div></article><article class="model-card" id="model-3" aria-labelledby="model-title-3">
 <button type="button" class="model-image" data-model data-sheet="3" aria-label="Увеличить — Артикул 005" aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/d6858bc8fa1c4f93f3.jpg" alt="Артикул 005"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<span class="sketch"><img data-fidelity="line" width="1000" height="750" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/d6858bc8fa1c4f93f3.jpg" alt="Артикул 005"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <div class="model-copy"><div class="model-heading">
 <h3 id="model-title-3">Артикул 005</h3>
 <div class="model-specs"></div></div>
 </div></article><article class="model-card" id="model-4" aria-labelledby="model-title-4">
 <button type="button" class="model-image" data-model data-sheet="4" aria-label="Увеличить — Артикул 006" aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/d2f70f6a711600d67f.jpg" alt="Артикул 006"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<span class="sketch"><img data-fidelity="line" width="1000" height="750" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/d2f70f6a711600d67f.jpg" alt="Артикул 006"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <div class="model-copy"><div class="model-heading">
 <h3 id="model-title-4">Артикул 006</h3>
 <div class="model-specs"></div></div>
 </div></article><article class="model-card" id="model-5" aria-labelledby="model-title-5">
 <button type="button" class="model-image" data-model data-sheet="5" aria-label="Увеличить — Артикул 007" aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/3cb4e323890ad1ebeb.jpg" alt="Артикул 007"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<span class="sketch"><img data-fidelity="line" width="1000" height="750" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/3cb4e323890ad1ebeb.jpg" alt="Артикул 007"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <div class="model-copy"><div class="model-heading">
 <h3 id="model-title-5">Артикул 007</h3>
 <div class="model-specs"></div></div>
 </div></article><article class="model-card" id="model-6" aria-labelledby="model-title-6">
 <button type="button" class="model-image" data-model data-sheet="6" aria-label="Увеличить — Артикул 008" aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/55aeaf43aefd14cfd6.jpg" alt="Артикул 008"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<span class="sketch"><img data-fidelity="line" width="1000" height="750" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/55aeaf43aefd14cfd6.jpg" alt="Артикул 008"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <div class="model-copy"><div class="model-heading">
 <h3 id="model-title-6">Артикул 008</h3>
 <div class="model-specs"></div></div>
 </div></article><article class="model-card" id="model-7" aria-labelledby="model-title-7">
 <button type="button" class="model-image" data-model data-sheet="7" aria-label="Увеличить — Артикул 009" aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/f67345d875479f62e6.jpg" alt="Артикул 009"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<span class="sketch"><img data-fidelity="line" width="1000" height="750" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/f67345d875479f62e6.jpg" alt="Артикул 009"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <div class="model-copy"><div class="model-heading">
 <h3 id="model-title-7">Артикул 009</h3>
 <div class="model-specs"></div></div>
 </div></article><article class="model-card" id="model-8" aria-labelledby="model-title-8">
 <button type="button" class="model-image" data-model data-sheet="8" aria-label="Увеличить — Артикул 010" aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/ea07a1af65f6abb6ab.jpg" alt="Артикул 010"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<span class="sketch"><img data-fidelity="line" width="1000" height="750" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/ea07a1af65f6abb6ab.jpg" alt="Артикул 010"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <div class="model-copy"><div class="model-heading">
 <h3 id="model-title-8">Артикул 010</h3>
 <div class="model-specs"></div></div>
 </div></article><article class="model-card" id="model-9" aria-labelledby="model-title-9">
 <button type="button" class="model-image" data-model data-sheet="9" aria-label="Увеличить — Артикул 011" aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/0f8f424483e1c0e600.jpg" alt="Артикул 011"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<span class="sketch"><img data-fidelity="line" width="1000" height="750" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/0f8f424483e1c0e600.jpg" alt="Артикул 011"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <div class="model-copy"><div class="model-heading">
 <h3 id="model-title-9">Артикул 011</h3>
 <div class="model-specs"></div></div>
 </div></article><article class="model-card" id="model-10" aria-labelledby="model-title-10">
 <button type="button" class="model-image" data-model data-sheet="10" aria-label="Увеличить — Артикул 012" aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/14301b779d91d2e135.jpg" alt="Артикул 012"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<span class="sketch"><img data-fidelity="line" width="1000" height="750" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/14301b779d91d2e135.jpg" alt="Артикул 012"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <div class="model-copy"><div class="model-heading">
 <h3 id="model-title-10">Артикул 012</h3>
 <div class="model-specs"></div></div>
 </div></article><article class="model-card" id="model-11" aria-labelledby="model-title-11">
 <button type="button" class="model-image" data-model data-sheet="11" aria-label="Увеличить — Артикул 013" aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/9764c5320dc832614b.jpg" alt="Артикул 013"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<span class="sketch"><img data-fidelity="line" width="1000" height="750" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/9764c5320dc832614b.jpg" alt="Артикул 013"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <div class="model-copy"><div class="model-heading">
 <h3 id="model-title-11">Артикул 013</h3>
 <div class="model-specs"></div></div>
 </div></article><article class="model-card" id="model-12" aria-labelledby="model-title-12">
 <button type="button" class="model-image" data-model data-sheet="12" aria-label="Увеличить — Артикул 014" aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/cac2ee1bfd3bdf767c.jpg" alt="Артикул 014"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<span class="sketch"><img data-fidelity="line" width="1000" height="750" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/cac2ee1bfd3bdf767c.jpg" alt="Артикул 014"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <div class="model-copy"><div class="model-heading">
 <h3 id="model-title-12">Артикул 014</h3>
 <div class="model-specs"></div></div>
 </div></article><article class="model-card" id="model-13" aria-labelledby="model-title-13">
 <button type="button" class="model-image" data-model data-sheet="13" aria-label="Увеличить — Артикул 016" aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/4a6101e1b64d5b8020.jpg" alt="Артикул 016"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<span class="sketch"><img data-fidelity="line" width="640" height="480" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/4a6101e1b64d5b8020.jpg" alt="Артикул 016"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <div class="model-copy"><div class="model-heading">
 <h3 id="model-title-13">Артикул 016</h3>
 <div class="model-specs"></div></div>
 </div></article><article class="model-card" id="model-14" aria-labelledby="model-title-14">
 <button type="button" class="model-image" data-model data-sheet="14" aria-label="Увеличить — Артикул 017" aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/7b596be703e7dab9c4.jpg" alt="Артикул 017"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<span class="sketch"><img data-fidelity="line" width="640" height="480" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/7b596be703e7dab9c4.jpg" alt="Артикул 017"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <div class="model-copy"><div class="model-heading">
 <h3 id="model-title-14">Артикул 017</h3>
 <div class="model-specs"></div></div>
 </div></article><article class="model-card" id="model-15" aria-labelledby="model-title-15">
 <button type="button" class="model-image" data-model data-sheet="15" aria-label="Увеличить — Артикул 018" aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/37c53480ee47050bd0.jpg" alt="Артикул 018"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<span class="sketch"><img data-fidelity="line" width="640" height="480" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/37c53480ee47050bd0.jpg" alt="Артикул 018"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <div class="model-copy"><div class="model-heading">
 <h3 id="model-title-15">Артикул 018</h3>
 <div class="model-specs"></div></div>
 </div></article><article class="model-card" id="model-16" aria-labelledby="model-title-16">
 <button type="button" class="model-image" data-model data-sheet="16" aria-label="Увеличить — Артикул 019" aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/f663675dc4b4b7d0e3.jpg" alt="Артикул 019"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<span class="sketch"><img data-fidelity="line" width="640" height="480" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/f663675dc4b4b7d0e3.jpg" alt="Артикул 019"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <div class="model-copy"><div class="model-heading">
 <h3 id="model-title-16">Артикул 019</h3>
 <div class="model-specs"></div></div>
 </div></article><article class="model-card" id="model-17" aria-labelledby="model-title-17">
 <button type="button" class="model-image" data-model data-sheet="17" aria-label="Увеличить — Артикул 020" aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/a7216d84f67da9382c.jpg" alt="Артикул 020"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<span class="sketch"><img data-fidelity="line" width="640" height="480" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/a7216d84f67da9382c.jpg" alt="Артикул 020"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <div class="model-copy"><div class="model-heading">
 <h3 id="model-title-17">Артикул 020</h3>
 <div class="model-specs"></div></div>
 </div></article><article class="model-card" id="model-18" aria-labelledby="model-title-18">
 <button type="button" class="model-image" data-model data-sheet="18" aria-label="Увеличить — Артикул 021" aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/55c060cc1104d1f8a3.jpg" alt="Артикул 021"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<span class="sketch"><img data-fidelity="line" width="1000" height="750" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/55c060cc1104d1f8a3.jpg" alt="Артикул 021"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <div class="model-copy"><div class="model-heading">
 <h3 id="model-title-18">Артикул 021</h3>
 <div class="model-specs"></div></div>
 </div></article><article class="model-card" id="model-19" aria-labelledby="model-title-19">
 <button type="button" class="model-image" data-model data-sheet="19" aria-label="Увеличить — Артикул 022" aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/a4e5db93cef335d965.jpg" alt="Артикул 022"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<span class="sketch"><img data-fidelity="line" width="1000" height="750" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/a4e5db93cef335d965.jpg" alt="Артикул 022"></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <div class="model-copy"><div class="model-heading">
 <h3 id="model-title-19">Артикул 022</h3>
 <div class="model-specs"></div></div>
@@ -422,22 +181,22 @@ document.addEventListener('error',function(e){
 <button type="button" aria-controls="related-row-1" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-1" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-1"><a class="related-item" href="/shopsart-preview/detskie-magaziny-2/" title="Торговое оборудование для детских магазинов"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/34547b15c752519a1b9b.jpg"></span><span class="related-label">Детские магазины</span></a><a class="related-item" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/" title="Торговое оборудование для магазинов одежды"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/edf89428cb0f7b647969.jpg"></span><span class="related-label">Магазины одежды</span></a><a class="related-item" href="/shopsart-preview/yuvelirnyj-magaziny/" title="Торговое оборудование для ювелирных магазинов"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/98e7a981bd78a2549418.jpg"></span><span class="related-label">Ювелирные магазины</span></a></div></section><section class="related-group" aria-labelledby="related-title-2">
+<div class="related-row" data-count="3" id="related-row-1"><a class="related-item" href="/shopsart-preview/detskie-magaziny-2/" title="Торговое оборудование для детских магазинов"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/34547b15c752519a1b9b.jpg"></span><span class="related-label">Детские магазины</span></a><a class="related-item" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/" title="Торговое оборудование для магазинов одежды"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/edf89428cb0f7b647969.jpg"></span><span class="related-label">Магазины одежды</span></a><a class="related-item" href="/shopsart-preview/yuvelirnyj-magaziny/" title="Торговое оборудование для ювелирных магазинов"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/98e7a981bd78a2549418.jpg"></span><span class="related-label">Ювелирные магазины</span></a></div></section><section class="related-group" aria-labelledby="related-title-2">
 <div class="related-head"><h2 id="related-title-2" title="Дизайн проекты для магазинов">Дизайн проекты для магазинов</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-2" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-2" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-2"><a class="related-item" href="/shopsart-preview/dizajn-proekty-detskix-magazinov/" title="Дизайн-проекты детских магазинов"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/cd65e38c884ad370b1dd.jpg"></span><span class="related-label">Детские магазины</span></a><a class="related-item" href="/shopsart-preview/dizajn-proekty-yuvelirnyx-magazinov/" title="Дизайн-проекты ювелирных магазинов"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/7b289a808fd8aa6811a6.jpg"></span><span class="related-label">Ювелирные магазины</span></a><a class="related-item" href="/shopsart-preview/dizajn-proekty-magazinov-odezhdy/" title="Дизайн-проекты магазинов одежды"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/e72c540f07546902a64e.jpg"></span><span class="related-label">Магазины одежды</span></a></div></section><section class="related-group" aria-labelledby="related-title-3">
+<div class="related-row" data-count="3" id="related-row-2"><a class="related-item" href="/shopsart-preview/dizajn-proekty-detskix-magazinov/" title="Дизайн-проекты детских магазинов"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/cd65e38c884ad370b1dd.jpg"></span><span class="related-label">Детские магазины</span></a><a class="related-item" href="/shopsart-preview/dizajn-proekty-yuvelirnyx-magazinov/" title="Дизайн-проекты ювелирных магазинов"><span class="related-photo"><img data-fidelity="fine" width="204" height="145" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/7b289a808fd8aa6811a6.jpg"></span><span class="related-label">Ювелирные магазины</span></a><a class="related-item" href="/shopsart-preview/dizajn-proekty-magazinov-odezhdy/" title="Дизайн-проекты магазинов одежды"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/e72c540f07546902a64e.jpg"></span><span class="related-label">Магазины одежды</span></a></div></section><section class="related-group" aria-labelledby="related-title-3">
 <div class="related-head"><h2 id="related-title-3" title="Дизайн интерьера для магазинов">Дизайн интерьера для магазинов</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-3" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-3" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-3"><a class="related-item" href="/shopsart-preview/dizajn-interera-detskix-magazinov/" title="Дизайн интерьера детских магазинов"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/a5400c803ff388f6d84d.jpg"></span><span class="related-label">Детские магазины</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-yuvelirnyx-magazinov/" title="Дизайн интерьера ювелирных магазинов"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/ec2392350c92b21ab051.jpg"></span><span class="related-label">Ювелирные магазины</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-magazinov-odezhdy/" title="Дизайн интерьера магазинов одежды"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/9d6b57704e2396fa005d.jpg"></span><span class="related-label">Магазины одежды</span></a></div></section><section class="related-group" aria-labelledby="related-title-4">
+<div class="related-row" data-count="3" id="related-row-3"><a class="related-item" href="/shopsart-preview/dizajn-interera-detskix-magazinov/" title="Дизайн интерьера детских магазинов"><span class="related-photo"><img sizes="100vw" srcset="/shopsart-preview/shared/primary/17cab120bff2e74a7107.jpg 794w" data-hd="/shopsart-preview/shared/primary/17cab120bff2e74a7107.jpg" data-fidelity="photo" width="300" height="224" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/a5400c803ff388f6d84d.jpg"></span><span class="related-label">Детские магазины</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-yuvelirnyx-magazinov/" title="Дизайн интерьера ювелирных магазинов"><span class="related-photo"><img data-fidelity="photo" width="794" height="567" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/ec2392350c92b21ab051.jpg"></span><span class="related-label">Ювелирные магазины</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-magazinov-odezhdy/" title="Дизайн интерьера магазинов одежды"><span class="related-photo"><img sizes="100vw" srcset="/shopsart-preview/shared/primary/b7f11b73edda01541ee5.jpg 794w" data-hd="/shopsart-preview/shared/primary/b7f11b73edda01541ee5.jpg" data-fidelity="fine" width="300" height="224" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/9d6b57704e2396fa005d.jpg"></span><span class="related-label">Магазины одежды</span></a></div></section><section class="related-group" aria-labelledby="related-title-4">
 <div class="related-head"><h2 id="related-title-4" title="Освещение для магазинов">Освещение для магазинов</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-4" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-4" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-4"><a class="related-item" href="/shopsart-preview/osveshhenie-dlya-magazinov-trekovye-svetodiodnye-svetilniki/" title="Трековые светодиодные светильники для магазинов"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/40ecfb4165b26e9a.jpg"></span><span class="related-label">Трековые светодиодные светильники</span></a><a class="related-item" href="/shopsart-preview/osveshhenie-dlya-magazinov-vstraivaemye-svetodiodnye-svetilniki/" title="Встраиваемые светодиодные светильники для магазинов"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/0a7e0636d328339d.jpg"></span><span class="related-label">Встраиваемые светодиодные светильники</span></a><a class="related-item" href="/shopsart-preview/osveshhenie-dlya-magazinov-podvesnye-svetodiodnye-svetilniki/" title="Подвесные светодиодные светильники для магазинов"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/61f326bda1389b4c.jpg"></span><span class="related-label">Подвесные светодиодные светильники</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>Легкость, прозрачность этой мебели позволяет ее использование на любой торговой площади. Прозрачные стеклянные стенки витрин позволяют рассмотреть товар со всех сторон. Новое торговое оборудование разработанное нашей компанией «Искусство интерьеров» будет отличным вариантом для создания Вашего магазина. Наша компания работает в сфере торгового оборудования уже более 20 лет. Предлагаемое нами торговое оборудование, разработано по всем правилам мерчандайзинга, с учетом большого опыта работы в этой сфере.</p><p>Торговое оборудование может быть разработано в разных стилях: классический, артдеко, хайтек, модерн – торговая мебель на любой вкус, для каждого заказчика и торгового места. Торговое оборудование предназначено для торговых центров, торговых точек , бутиков и магазинов. Большой выбор мебели: стеклянные витрины, стеллажи, ювелирные прилавки, торговые прилавки, витрины, вешала, стойки, кассовые узлы.</p><p>Изготовим торговую мебель по вашим чертежам, размерам и дизайну. В дополнение к стеклянным витринам произведем и поставим торговое оборудование и кассовый узел для вашего магазина. Мебель для Вашего магазина поставит и установит компания “Искусство интерьеров”. Узнать больше о наших коллекциях мебели для магазинов и бизнеса Вы можете на странице торгового оборудования для магазинов.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/steklyannye-vitriny/">На страницу с сериями стеклянных витрин <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-2/">На страницу дизайн-проектов всех магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/osveshhenie-dlya-magazinov/">На страницу освещения для магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<div class="related-row" data-count="3" id="related-row-4"><a class="related-item" href="/shopsart-preview/osveshhenie-dlya-magazinov-trekovye-svetodiodnye-svetilniki/" title="Трековые светодиодные светильники для магазинов"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/40ecfb4165b26e9a.jpg"></span><span class="related-label">Трековые светодиодные светильники</span></a><a class="related-item" href="/shopsart-preview/osveshhenie-dlya-magazinov-vstraivaemye-svetodiodnye-svetilniki/" title="Встраиваемые светодиодные светильники для магазинов"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/0a7e0636d328339d.jpg"></span><span class="related-label">Встраиваемые светодиодные светильники</span></a><a class="related-item" href="/shopsart-preview/osveshhenie-dlya-magazinov-podvesnye-svetodiodnye-svetilniki/" title="Подвесные светодиодные светильники для магазинов"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/61f326bda1389b4c.jpg"></span><span class="related-label">Подвесные светодиодные светильники</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>Легкость, прозрачность этой мебели позволяет ее использование на любой торговой площади. Прозрачные стеклянные стенки витрин позволяют рассмотреть товар со всех сторон. Новое торговое оборудование разработанное нашей компанией «Искусство интерьеров» будет отличным вариантом для создания Вашего магазина. Наша компания работает в сфере торгового оборудования уже более 20 лет. Предлагаемое нами торговое оборудование, разработано по всем правилам мерчандайзинга, с учетом большого опыта работы в этой сфере.</p><p>Торговое оборудование может быть разработано в разных стилях: классический, артдеко, хайтек, модерн – торговая мебель на любой вкус, для каждого заказчика и торгового места. Торговое оборудование предназначено для торговых центров, торговых точек , бутиков и магазинов. Большой выбор мебели: стеклянные витрины, стеллажи, ювелирные прилавки, торговые прилавки, витрины, вешала, стойки, кассовые узлы.</p><p>Изготовим торговую мебель по вашим чертежам, размерам и дизайну. В дополнение к стеклянным витринам произведем и поставим торговое оборудование и кассовый узел для вашего магазина. Мебель для Вашего магазина поставит и установит компания “Искусство интерьеров”. Узнать больше о наших коллекциях мебели для магазинов и бизнеса Вы можете на странице торгового оборудования для магазинов.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/steklyannye-vitriny/">На страницу с сериями стеклянных витрин <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-2/">На страницу дизайн-проектов всех магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/osveshhenie-dlya-magazinov/">На страницу освещения для магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
 <div class="bottom">

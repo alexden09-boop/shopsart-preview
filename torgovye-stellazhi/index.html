@@ -6,248 +6,7 @@
 <title>Металлические стеллажи — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -303,42 +62,42 @@ document.addEventListener('error',function(e){
 </svg>
 <section class="split-shell"><div class="wrap split-intro">
  <div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a> <b>/</b> <a href="/shopsart-preview/catalog/">Каталог</a></div><h1>Металлические стеллажи</h1><p>На этой странице Вы можете ознакомиться с коллекциями торгового оборудования в виде металлических стеллажей для магазинов.</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="#selection">Смотреть коллекции <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div>
- <span class="sketch opening" style="--mobile-frame:1.449735"><img data-grade="963,987,1029,0,51,48" fetchpriority="high" sizes="(max-width:760px) 94vw, 50vw" srcset="/shopsart-preview/shared/lite/2ea59dfd87168a3a3340-780q83.webp 780w, /shopsart-preview/media/cat/d6bed590ec860011.jpg 822w" src="/shopsart-preview/media/cat/d6bed590ec860011.jpg" alt="Дизайн интерьера сувенирного магазина в Москвариуме, г. Москва, ВДНХ, на основе коллекции торгового оборудования “ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ”" data-photo-view="print"></span></div></section><div id="selection" class="wrap collection catalog-groups"><div class="catalog-tools"><div class="project-search"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"/></svg><input type="search" id="list-query" placeholder="Поиск по разделу" aria-label="Поиск по разделу"></div>
+ <span class="sketch opening" style="--mobile-frame:1.449735"><img data-fidelity="photo" width="822" height="567" data-grade="963,987,1029,0,51,48" fetchpriority="high" src="/shopsart-preview/media/cat/d6bed590ec860011.jpg" alt="Дизайн интерьера сувенирного магазина в Москвариуме, г. Москва, ВДНХ, на основе коллекции торгового оборудования “ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ”" data-photo-view="print"></span></div></section><div id="selection" class="wrap collection catalog-groups"><div class="catalog-tools"><div class="project-search"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"/></svg><input type="search" id="list-query" placeholder="Поиск по разделу" aria-label="Поиск по разделу"></div>
         <details class="catalog-filter"><summary aria-label="Выбрать раздел" title="Выбрать раздел"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0"/></svg></summary>
           <div class="filters" role="group" aria-label="Разделы каталога"><button type="button" aria-pressed="true" data-filter="">Все разделы</button><button type="button" data-filter="Коллекции" aria-pressed="false">Коллекции<span>7</span></button><button type="button" data-filter="Интерьеры" aria-pressed="false">Дизайн интерьера<span>3</span></button><button type="button" data-filter="Реализованные проекты" aria-pressed="false">Реализованные магазины<span>3</span></button></div>
         </details></div>
       <section class="catalog-band" aria-labelledby="catalog-heading-1" data-section="Коллекции">
           <div class="sec-head"><h2 id="catalog-heading-1">Коллекции</h2></div>
           <div class="samples products"><article class="sample" data-group="Коллекции">
-   <a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kollekcii-1000-melochej/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415560"><img data-grade="963,987,1000,2,51,42" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/5d5fb83fa8eceeb3b127-496q80.webp 496w, /shopsart-preview/shared/lite/5d5fb83fa8eceeb3b127-800q83.webp 800w" src="/shopsart-preview/media/cat/dca640509d7f0d3f.webp" alt="Коллекция торгового оборудования “1000 МЕЛОЧЕЙ” для магазинов товаров для дома"></span><span class="sample-caption"><strong>1000 мелочей</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kollekcii-1000-melochej/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415560"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/5d5fb83fa8eceeb3b127-496q80.webp 496w, /shopsart-preview/shared/lite/5d5fb83fa8eceeb3b127-800q83.webp 800w, /shopsart-preview/media/cat/dca640509d7f0d3f.webp 1492w" data-fidelity="photo" width="1492" height="1054" data-grade="963,987,1000,2,51,42" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/dca640509d7f0d3f.webp" alt="Коллекция торгового оборудования “1000 МЕЛОЧЕЙ” для магазинов товаров для дома"></span><span class="sample-caption"><strong>1000 мелочей</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="Коллекции">
-   <a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kollekcii-cvetnye-metallicheskie-stellazhi/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.400000"><img data-grade="983,1080,963,1,50,57" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/21c91a59a936ddb3d99a-496q80.webp 496w, /shopsart-preview/shared/lite/21c91a59a936ddb3d99a-800q83.webp 800w" src="/shopsart-preview/media/cat/2e45bed5e2195168.webp" alt="Коллекция торгового оборудования “ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ” для магазинов"></span><span class="sample-caption"><strong>Цветные металлические стеллажи</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kollekcii-cvetnye-metallicheskie-stellazhi/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.400000"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/21c91a59a936ddb3d99a-496q80.webp 496w, /shopsart-preview/shared/lite/21c91a59a936ddb3d99a-800q83.webp 800w, /shopsart-preview/media/cat/2e45bed5e2195168.webp 1484w" data-fidelity="photo" width="1484" height="1060" data-grade="983,1080,963,1,50,57" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/2e45bed5e2195168.webp" alt="Коллекция торгового оборудования “ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ” для магазинов"></span><span class="sample-caption"><strong>Цветные металлические стеллажи</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="Коллекции">
-   <a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kollekcii-torgovye-stellazhi/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415560"><img data-grade="966,1080,1043,1,42,52" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/debe4f9ae7c6c445f607-496q80.webp 496w, /shopsart-preview/shared/lite/debe4f9ae7c6c445f607-800q83.webp 800w" src="/shopsart-preview/media/cat/68fd4f36cf09527a.webp" alt="Коллекция торгового оборудования “ТОРГОВЫЕ СТЕЛЛАЖИ” для магазинов"></span><span class="sample-caption"><strong>Торговые стеллажи</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kollekcii-torgovye-stellazhi/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415560"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/debe4f9ae7c6c445f607-496q80.webp 496w, /shopsart-preview/shared/lite/debe4f9ae7c6c445f607-800q83.webp 800w, /shopsart-preview/media/cat/68fd4f36cf09527a.webp 1492w" data-fidelity="photo" width="1492" height="1054" data-grade="966,1080,1043,1,42,52" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/68fd4f36cf09527a.webp" alt="Коллекция торгового оборудования “ТОРГОВЫЕ СТЕЛЛАЖИ” для магазинов"></span><span class="sample-caption"><strong>Торговые стеллажи</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="Коллекции">
-   <a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kollekcii-brendirovannye-stellazhi/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415560"><img data-grade="963,1080,1017,0,56,52" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/1c2dadc1626a95ad0ac0-496q80.webp 496w, /shopsart-preview/shared/lite/1c2dadc1626a95ad0ac0-800q83.webp 800w" src="/shopsart-preview/media/cat/e055b7934c62341b.webp" alt="Коллекция торгового оборудования “БРЕНДИРОВАННЫЕ СТЕЛЛАЖИ” для магазинов"></span><span class="sample-caption"><strong>Брендированные стеллажи</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kollekcii-brendirovannye-stellazhi/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415560"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/1c2dadc1626a95ad0ac0-496q80.webp 496w, /shopsart-preview/shared/lite/1c2dadc1626a95ad0ac0-800q83.webp 800w, /shopsart-preview/media/cat/e055b7934c62341b.webp 1492w" data-fidelity="photo" width="1492" height="1054" data-grade="963,1080,1017,0,56,52" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/e055b7934c62341b.webp" alt="Коллекция торгового оборудования “БРЕНДИРОВАННЫЕ СТЕЛЛАЖИ” для магазинов"></span><span class="sample-caption"><strong>Брендированные стеллажи</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="Коллекции">
-   <a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kollekcii-setchatye-stellazhi/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415560"><img data-grade="1047,1080,1037,2,51,56" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/d3d156b74f8569936ca6-496q80.webp 496w, /shopsart-preview/shared/lite/d3d156b74f8569936ca6-800q83.webp 800w" src="/shopsart-preview/media/cat/9c4dd4d53307d8e5.webp" alt="Коллекция торгового оборудования “СЕТЧАТЫЕ СТЕЛЛАЖИ” для магазинов"></span><span class="sample-caption"><strong>Сетчатые стеллажи</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kollekcii-setchatye-stellazhi/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415560"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/d3d156b74f8569936ca6-496q80.webp 496w, /shopsart-preview/shared/lite/d3d156b74f8569936ca6-800q83.webp 800w, /shopsart-preview/media/cat/9c4dd4d53307d8e5.webp 1492w" data-fidelity="photo" width="1492" height="1054" data-grade="1047,1080,1037,2,51,56" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/9c4dd4d53307d8e5.webp" alt="Коллекция торгового оборудования “СЕТЧАТЫЕ СТЕЛЛАЖИ” для магазинов"></span><span class="sample-caption"><strong>Сетчатые стеллажи</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="Коллекции">
-   <a href="/shopsart-preview/stellazhi-skladskie/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.416509"><img data-grade="1012,1065,1050,2,50,62" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/a3badba8000aeab5eb44-496q80.webp 496w, /shopsart-preview/shared/lite/a3badba8000aeab5eb44-800q83.webp 800w" src="/shopsart-preview/media/cat/c334eafd304a5591.webp" alt="Оборудование для магазинов, архивов, библиотек “СКЛАДСКИЕ СТЕЛЛАЖИ”"></span><span class="sample-caption"><strong>Складские стеллажи</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/stellazhi-skladskie/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.416509"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/a3badba8000aeab5eb44-496q80.webp 496w, /shopsart-preview/shared/lite/a3badba8000aeab5eb44-800q83.webp 800w, /shopsart-preview/media/cat/c334eafd304a5591.webp 1493w" data-fidelity="soft" width="1493" height="1054" data-grade="1012,1065,1050,2,50,62" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/c334eafd304a5591.webp" alt="Оборудование для магазинов, архивов, библиотек “СКЛАДСКИЕ СТЕЛЛАЖИ”"></span><span class="sample-caption"><strong>Складские стеллажи</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="Коллекции">
-   <a href="/shopsart-preview/oborudovanie-dlya-magazinov-shkafy-dlya-sumok/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.400000"><img data-grade="1024,1080,999,2,52,56" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/41e75482e013face6e50-496q80.webp 496w, /shopsart-preview/shared/lite/41e75482e013face6e50-800q83.webp 800w" src="/shopsart-preview/media/cat/96bb5de1cd1e8f8d.webp" alt="Оборудование для магазинов “ШКАФЫ ДЛЯ СУМОК”"></span><span class="sample-caption"><strong>Шкафы для сумок</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/oborudovanie-dlya-magazinov-shkafy-dlya-sumok/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.400000"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/41e75482e013face6e50-496q80.webp 496w, /shopsart-preview/shared/lite/41e75482e013face6e50-800q83.webp 800w, /shopsart-preview/media/cat/96bb5de1cd1e8f8d.webp 1484w" data-fidelity="photo" width="1484" height="1060" data-grade="1024,1080,999,2,52,56" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/96bb5de1cd1e8f8d.webp" alt="Оборудование для магазинов “ШКАФЫ ДЛЯ СУМОК”"></span><span class="sample-caption"><strong>Шкафы для сумок</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article></div></section><section class="catalog-band" aria-labelledby="catalog-heading-2" data-section="Интерьеры">
           <div class="sec-head"><h2 id="catalog-heading-2">Дизайн интерьера</h2><a class="txt" href="/shopsart-preview/dizajn-interera-magazinov-s-torgovymi-stellazhami/">Все интерьеры <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
           <div class="samples "><article class="sample" data-group="Интерьеры">
-   <a href="/shopsart-preview/dizajn-interera-suvenirnogo-magazina-v-moskvariume-vdnx-kollekciya-cvetnye-metallicheskie-stellazhi/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.449735"><img data-grade="963,987,1029,0,51,48" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/2ea59dfd87168a3a3340-496q80.webp 496w, /shopsart-preview/shared/lite/2ea59dfd87168a3a3340-800q83.webp 800w" src="/shopsart-preview/media/cat/d6bed590ec860011.jpg" alt="Дизайн интерьера сувенирного магазина в Москвариуме, г. Москва, ВДНХ, на основе коллекции торгового оборудования “ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ”" data-photo-view="print"></span><span class="sample-caption"><strong>Москвариум</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-suvenirnogo-magazina-v-moskvariume-vdnx-kollekciya-cvetnye-metallicheskie-stellazhi/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.449735"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/2ea59dfd87168a3a3340-496q80.webp 496w, /shopsart-preview/media/cat/d6bed590ec860011.jpg 822w" data-fidelity="photo" width="822" height="567" data-grade="963,987,1029,0,51,48" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/d6bed590ec860011.jpg" alt="Дизайн интерьера сувенирного магазина в Москвариуме, г. Москва, ВДНХ, на основе коллекции торгового оборудования “ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ”" data-photo-view="print"></span><span class="sample-caption"><strong>Москвариум</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="Интерьеры">
-   <a href="/shopsart-preview/dizajn-interera-magazina-kollekciya-torgovogo-oborudovaniya-cvetnye-metallicheskie-stellazhi/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.450528"><img data-grade="963,1080,951,-3,55,56" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/dad8a43a8e641d33b12f-496q80.webp 496w, /shopsart-preview/shared/lite/dad8a43a8e641d33b12f-800q83.webp 800w" src="/shopsart-preview/media/cat/8783e130b9113157.webp" alt="Дизайн интерьера магазина на основе коллекции торгового оборудования “ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ”"></span><span class="sample-caption"><strong>Цветные металлические стеллажи</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-magazina-kollekciya-torgovogo-oborudovaniya-cvetnye-metallicheskie-stellazhi/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.450528"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/dad8a43a8e641d33b12f-496q80.webp 496w, /shopsart-preview/shared/lite/dad8a43a8e641d33b12f-800q83.webp 800w, /shopsart-preview/media/cat/8783e130b9113157.webp 1510w" data-fidelity="photo" width="1510" height="1041" data-grade="963,1080,951,-3,55,56" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/8783e130b9113157.webp" alt="Дизайн интерьера магазина на основе коллекции торгового оборудования “ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ”"></span><span class="sample-caption"><strong>Цветные металлические стеллажи</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="Интерьеры">
-   <a href="/shopsart-preview/dizajn-interera-magazina-malysh-am-noyabrsk-kollekciya-torgovye-stellazhi/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.449136"><img data-grade="963,1080,976,0,51,35" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/2baa9e2285c988651d73-496q80.webp 496w, /shopsart-preview/shared/lite/2baa9e2285c988651d73-800q83.webp 800w" src="/shopsart-preview/media/cat/77aa65e85ee686a4.webp" alt="Дизайн интерьера магазина “МАЛЫШ-АМ”, г. Ноябрьск, ул. Советская, на основе коллекции торгового оборудования “ТОРГОВЫЕ СТЕЛЛАЖИ”"></span><span class="sample-caption"><strong>Малыш-ам</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-magazina-malysh-am-noyabrsk-kollekciya-torgovye-stellazhi/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.449136"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/2baa9e2285c988651d73-496q80.webp 496w, /shopsart-preview/shared/lite/2baa9e2285c988651d73-800q83.webp 800w, /shopsart-preview/media/cat/77aa65e85ee686a4.webp 1510w" data-fidelity="photo" width="1510" height="1042" data-grade="963,1080,976,0,51,35" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/77aa65e85ee686a4.webp" alt="Дизайн интерьера магазина “МАЛЫШ-АМ”, г. Ноябрьск, ул. Советская, на основе коллекции торгового оборудования “ТОРГОВЫЕ СТЕЛЛАЖИ”"></span><span class="sample-caption"><strong>Малыш-ам</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article></div></section><section class="catalog-band" aria-labelledby="catalog-heading-3" data-section="Реализованные проекты">
           <div class="sec-head"><h2 id="catalog-heading-3">Реализованные магазины</h2><a class="txt" href="/shopsart-preview/fotografii-torgovyx-stellazhej-v-otkrytyx-magazinax/">Все работы <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
           <div class="samples "><article class="sample" data-group="Реализованные проекты">
-   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-2-magazina-suvenirov-v-moskvariume-vdnx-kollekciya-cvetnye-metallicheskie-stellazhi/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415560"><img data-grade="981,987,951,-1,48,45" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/67e3f767c37d6bfa9d71-496q80.webp 496w, /shopsart-preview/shared/lite/67e3f767c37d6bfa9d71-800q83.webp 800w" src="/shopsart-preview/media/cat/1cb049a60bddf31d.webp" alt="Фотографии торгового оборудования 2 магазина сувениров в Москвариуме, г. Москва, ВДНХ, на основе коллекции “ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ”"></span><span class="sample-caption"><strong>Москвариум № 2</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-2-magazina-suvenirov-v-moskvariume-vdnx-kollekciya-cvetnye-metallicheskie-stellazhi/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415560"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/67e3f767c37d6bfa9d71-496q80.webp 496w, /shopsart-preview/shared/lite/67e3f767c37d6bfa9d71-800q83.webp 800w, /shopsart-preview/media/cat/1cb049a60bddf31d.webp 1492w" data-fidelity="fine" width="1492" height="1054" data-grade="981,987,951,-1,48,45" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/1cb049a60bddf31d.webp" alt="Фотографии торгового оборудования 2 магазина сувениров в Москвариуме, г. Москва, ВДНХ, на основе коллекции “ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ”"></span><span class="sample-caption"><strong>Москвариум № 2</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="Реализованные проекты">
-   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-xozyajstvennogo-magazina-granat-kollekciya-torgovye-stellazhi/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415560"><img data-grade="964,1044,970,0,48,65" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/f112cb9555ff91e8544a-496q80.webp 496w, /shopsart-preview/shared/lite/f112cb9555ff91e8544a-800q83.webp 800w" src="/shopsart-preview/media/cat/f0822119c14f41dc.webp" alt="Фотографии торгового оборудования открытого хозяйственного магазина “Гранат”, г. Москва, 9-я Парковая ул., на основе коллекции “ТОРГОВЫЕ СТЕЛЛАЖИ”"></span><span class="sample-caption"><strong>Гранат</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-xozyajstvennogo-magazina-granat-kollekciya-torgovye-stellazhi/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415560"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/f112cb9555ff91e8544a-496q80.webp 496w, /shopsart-preview/shared/lite/f112cb9555ff91e8544a-800q83.webp 800w, /shopsart-preview/media/cat/f0822119c14f41dc.webp 1492w" data-fidelity="photo" width="1492" height="1054" data-grade="964,1044,970,0,48,65" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/f0822119c14f41dc.webp" alt="Фотографии торгового оборудования открытого хозяйственного магазина “Гранат”, г. Москва, 9-я Парковая ул., на основе коллекции “ТОРГОВЫЕ СТЕЛЛАЖИ”"></span><span class="sample-caption"><strong>Гранат</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="Реализованные проекты">
-   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-suvenirov-v-moskvariume-vdnx-kollekciya-brendovye-stellazhi/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.473098"><img data-grade="977,987,978,1,50,46" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/fed94b5b3cce411cd442-496q80.webp 496w, /shopsart-preview/shared/lite/fed94b5b3cce411cd442-794q83.webp 794w" src="/shopsart-preview/media/cat/ee50a7ba2dda1361.jpg" alt="Фотографии торгового оборудования открытого магазина сувениров в Москвариуме, г. Москва, ВДНХ, на основе коллекции “БРЕНДОВЫЕ СТЕЛЛАЖИ”" data-photo-view="print"></span><span class="sample-caption"><strong>Москвариум</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-suvenirov-v-moskvariume-vdnx-kollekciya-brendovye-stellazhi/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.473098"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/fed94b5b3cce411cd442-496q80.webp 496w, /shopsart-preview/media/cat/ee50a7ba2dda1361.jpg 794w" data-fidelity="fine" width="794" height="539" data-grade="977,987,978,1,50,46" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/ee50a7ba2dda1361.jpg" alt="Фотографии торгового оборудования открытого магазина сувениров в Москвариуме, г. Москва, ВДНХ, на основе коллекции “БРЕНДОВЫЕ СТЕЛЛАЖИ”" data-photo-view="print"></span><span class="sample-caption"><strong>Москвариум</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article></div></section><div hidden class="no-projects"><p>По вашему запросу ничего не найдено.</p><button class="under" data-reset>Сбросить фильтры</button></div></div><div class="wrap next-links"><a class="txt" href="/shopsart-preview/catalog/">Каталог <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="txt" href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Расстановка оборудования в 3D — бесплатно <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="txt" href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с коллекциями торгового оборудования в виде металлических стеллажей для магазинов.</p><p>Торговые металлические стеллажи представлены в широком ассортименте: коллекция цветных металлических стеллажей, которая отлично подойдет для детских магазинов; коллекция брендовых стеллажей для продажи фирменной продукции; специализированные металлические стеллажи для продажи бытовой химии, канцелярских изделий, автозапчастей, продуктов и других товаров в магазинах разной направленности; складские металлические стеллажи для оборудования подсобок в магазинах.</p><p>Торговое оборудование для магазинов на основе коллекций торговой мебели, разработала и готова произвести по Вашим размерам, поставить и смонтировать в магазине компания “Искусство интерьеров”. Узнать больше о наших коллекциях мебели для магазинов Вы можете на странице торгового оборудования для магазинов и бизнеса.</p><p>Торговые стеллажи – один из неотъемлемых элементов обустройства магазина, без них невозможно продемонстрировать товары покупателям. Их используют в магазинах любого формата для выкладки практически всех видов продовольственной и непродовольственной продукции. Наиболее популярны стеллажные конструкции из металла, покрытого порошковой краской. Такие конструкции практичны и удобны в уходе, они не впитывают пыль и грязь, их можно мыть с использованием практически любых моющих средств. За счет модульной конструкции можно формировать стеллажные линии под любую конфигурацию торгового зала, которые могут комплектоваться верхним фризом, подсветкой, ценникодержателями и прочими элементами.</p><h3>Типы торговых стеллажей</h3><p>Компания “Искусство интерьеров” реализует следующие виды торговых стеллажей:</p><ul><li>пристенные</li><li>угловые</li><li>торцевые</li><li>островные</li><li>складские</li></ul><p>Пристенные металлические стеллажи для магазинов – самый распространенный тип торгового стеллажного оборудования. В зависимости от назначения они комплектуются полками различной ширины, корзинами, крючками и специализированными элементами. К примеру, существуют специальные модели, предназначенные для вина, печатной продукции и прочих специфических товаров.</p><p>Полки и корзины могут устанавливаться горизонтально либо под углом. Также возможна комплектация полок ограничительными бортиками, что позволит избежать случайного падения товаров. Для создания общей стеллажной линии вдоль стен помещения используют угловые модели.</p><p>Задняя стенка пристенных конструкций может быть глухой, перфорированной, сетчатой или открытой. Конструкции с перфорированной задней стенкой позволяют располагать полки, корзины и другие навесные элементы в произвольном порядке, что дает возможность использовать такие модели для продажи разных групп товаров. Металлические конструкции с сетчатой задней стенкой удобны тем, что позволяют делать навеску товаров на крючки помимо выкладки на полки.</p><p>Островные стеллажи располагают в центре магазина или торгового зала. Они оснащены полками с обеих сторон и позволяют рационально зонировать общее торговое пространство. Для завершения «острова» с боков используют торцевые стеллажные конструкции.</p><p>Металлические складские модели используются в подсобных помещениях и на складах для хранения пищевых продуктов и товаров непродовольственного назначения. Благодаря открытой конструкции они обеспечивают удобный доступ к хранимой продукции. Глубина полок обычно варьируется от 40 до 60 см.</p><p>Преимущества металлических стеллажей:</p><ul><li>возможность создавать торговые ряды любой конфигурации;</li><li>высокая гигиеничность</li><li>надежность и долговечность.</li></ul><p>Стеллажи из металла быстро и легко собираются и разбираются. Вы можете изменять организацию торговой площади так часто, как это необходимо для вашего бизнеса.</p><h3>Продажа и изготовление стеллажей в компании Искусство интерьеров</h3><p>Вы можете купить у нас стандартные металлические торговые стеллажи собственного производства в широком ассортименте. Они изготавливаются из высококачественной стали и характеризуются высокой износостойкостью и грузоподъемностью. Благодаря стильному внешнему виду наши металлические стеллажи оптимально впишутся в интерьер любого магазина и позволят сформировать эргономичную зону выкладки, торговли и хранения.</p><p>Кроме того, вы можете заказать изготовление стеллажных конструкций по индивидуальному проекту. Мы спроектируем торговую мебель с учетом специфики вашего бизнеса и особенностей торгового зала.</p><p>Наши производственные мощности позволяют изготовить металлическую стеллажную конструкцию практически любой конфигурации. Возможно производство стеллажей повышенной грузоподъемности для демонстрации тяжелой бытовой техники.</p><p>Дополнительно мы можем выполнить брендирование торгового оборудования путем нанесения логотипа компании и окраски в корпоративные цвета. По желанию заказчика возможно оснащение стеллажей светящимися лайт-боксами для привлечения внимания покупателей.</p><p>Наша компания является непосредственным производителем торгового оборудования для магазинов и предлагает купить торговые стеллажи по лояльным ценам, без комиссионных наценок. Для оптовых покупателей действует гибкая система скидок.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/dizajn-interera-magazinov-s-torgovymi-stellazhami/">На страницу дизайна интерьера магазинов с ТОРГОВЫМИ МЕТАЛЛИЧЕСКИМИ СТЕЛЛАЖАМИ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovyx-stellazhej-v-otkrytyx-magazinax/">На страницу фотографий магазинов с ТОРГОВЫМИ МЕТАЛЛИЧЕСКИМИ СТЕЛЛАЖАМИ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kollekcii-1000-melochej/">Коллекция торгового оборудования “1000 МЕЛОЧЕЙ” для магазинов товаров для дома <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kollekcii-cvetnye-metallicheskie-stellazhi/">Коллекция торгового оборудования “ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ” для магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kollekcii-torgovye-stellazhi/">Коллекция торгового оборудования “ТОРГОВЫЕ СТЕЛЛАЖИ” для магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kollekcii-brendirovannye-stellazhi/">Коллекция торгового оборудования “БРЕНДИРОВАННЫЕ СТЕЛЛАЖИ” для магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kollekcii-setchatye-stellazhi/">Коллекция торгового оборудования “СЕТЧАТЫЕ СТЕЛЛАЖИ” для магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/stellazhi-skladskie/">Оборудование для магазинов, архивов, библиотек “СКЛАДСКИЕ СТЕЛЛАЖИ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/oborudovanie-dlya-magazinov-shkafy-dlya-sumok/">Оборудование для магазинов “ШКАФЫ ДЛЯ СУМОК” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-suvenirnogo-magazina-v-moskvariume-vdnx-kollekciya-cvetnye-metallicheskie-stellazhi/">Дизайн интерьера сувенирного магазина в Москвариуме, г. Москва, ВДНХ, на основе коллекции торгового оборудования “ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-kollekciya-torgovogo-oborudovaniya-cvetnye-metallicheskie-stellazhi/">Дизайн интерьера магазина на основе коллекции торгового оборудования “ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-malysh-am-noyabrsk-kollekciya-torgovye-stellazhi/">Дизайн интерьера магазина “МАЛЫШ-АМ”, г. Ноябрьск, ул. Советская, на основе коллекции торгового оборудования “ТОРГОВЫЕ СТЕЛЛАЖИ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-2-magazina-suvenirov-v-moskvariume-vdnx-kollekciya-cvetnye-metallicheskie-stellazhi/">Фотографии торгового оборудования 2 магазина сувениров в Москвариуме, г. Москва, ВДНХ, на основе коллекции “ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-xozyajstvennogo-magazina-granat-kollekciya-torgovye-stellazhi/">Фотографии торгового оборудования открытого хозяйственного магазина “Гранат”, г. Москва, 9-я Парковая ул., на основе коллекции “ТОРГОВЫЕ СТЕЛЛАЖИ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-suvenirov-v-moskvariume-vdnx-kollekciya-brendovye-stellazhi/">Фотографии торгового оборудования открытого магазина сувениров в Москвариуме, г. Москва, ВДНХ, на основе коллекции “БРЕНДОВЫЕ СТЕЛЛАЖИ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>

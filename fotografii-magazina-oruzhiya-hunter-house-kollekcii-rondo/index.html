@@ -6,248 +6,7 @@
 <title>Фотографии магазина оружия Hunter House коллекции РОНДО — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -301,32 +60,32 @@ document.addEventListener('error',function(e){
   </filter>
  </defs>
 </svg>
-<section class="split-shell"><div class="wrap split-intro detail-intro article-top"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/novosti/">Новости от компании “Искусство интерьеров”</a></div><div class="eyebrow"><i></i>Новости от компании “Искусство интерьеров” · 07.02.2018</div><h1>Фотографии магазина оружия Hunter House коллекции РОНДО</h1><p>К магазинам, торгующим оружием, предъявляются особые требования. Среди них – обеспечение безопасности и ограничение доступа к товарам, которые могут представлять угрозу для жизни и здоровья людей.</p><div class="actions"><a class="primary" href="#reading">Читать <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><a class="txt" href="/shopsart-preview/novosti/">Назад в раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.473098"><img fetchpriority="high" sizes="(max-width:760px) 94vw, 50vw" srcset="/shopsart-preview/shared/lite/5f2841889614a864c616-780q83.webp 780w, /shopsart-preview/media/posts/a11cef40839f826f.jpg 794w" src="/shopsart-preview/media/posts/a11cef40839f826f.jpg" alt="Фотографии магазина оружия Hunter House коллекции РОНДО" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/5f2841889614a864c616-192q78.webp 1x" src="/shopsart-preview/media/posts/a11cef40839f826f.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/63347479dca805907826-192q78.webp 1x" src="/shopsart-preview/media/posts/766db8c76a6e7cbe.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/25f5f78713d699bdb147-192q78.webp 1x" src="/shopsart-preview/media/posts/c45f3dd6b8c0a33f.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption=""><span class="sketch "><img data-aligned="26,34,41,42,73" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/8c21877a34662d344157-192q78.webp 1x" src="/shopsart-photos/media/archive/c7e0a3ea85f4eca19c.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/2db13dad8b9397a386a3-192q78.webp 1x" src="/shopsart-photos/media/archive/c97f1f6666420475e4.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/ab3bee8daaa5ea3b824e-192q78.webp 1x" src="/shopsart-photos/media/archive/3cdeac8803f42bcc25.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 7" aria-pressed="false" data-select="6" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/e243512f7e45276f0b33-192q78.webp 1x" src="/shopsart-photos/media/archive/8b25e810fb1b460016.jpg" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 7</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (7)</button></div></div></div></section><article id="reading" class="wrap story-text"><div class="reading"><p>Поэтому коллекция торгового оборудования «РОНДО», на основе которой разрабатывалась торговая мебель для оружейного магазина “HUNTER HOUSE”, изначально создавалась с учетом этих требований. В основе модельного ряда – пристенные торговые стеллажи и тумбы с остеклением, оснащенные специальными замками, которыми запирается продаваемый товар, что исключает возможность контакта посетителей магазина с оружием и боеприпасами.</p><p>Короба витрин и стеллажей имеют внутреннюю подсветку, позволяющую в деталях рассмотреть товар.</p><p>Отельное внимание было уделено дизайну торгового оборудования, которое выдержано в благородной цветовой гамме и отличается лаконичностью. Так как в магазине “HUNTER HOUSE” предусмотрен отдел для охотничьего обмундирования и аксессуаров, второе помещение оборудовано удобными стойками для одежды и стеклянными витринами. Стойка для кассового оборудования очень компактна, рядом с ней оборудовано дополнительное рабочее место с компьютерным столом.</p></div></article><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><div class="wrap related-preview related-compact" id="related-examples"><section class="related-group" aria-labelledby="related-title-1">
+<section class="split-shell"><div class="wrap split-intro detail-intro article-top"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/novosti/">Новости от компании “Искусство интерьеров”</a></div><div class="eyebrow"><i></i>Новости от компании “Искусство интерьеров” · 07.02.2018</div><h1>Фотографии магазина оружия Hunter House коллекции РОНДО</h1><p>К магазинам, торгующим оружием, предъявляются особые требования. Среди них – обеспечение безопасности и ограничение доступа к товарам, которые могут представлять угрозу для жизни и здоровья людей.</p><div class="actions"><a class="primary" href="#reading">Читать <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><a class="txt" href="/shopsart-preview/novosti/">Назад в раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.473098"><img data-fidelity="photo" width="794" height="539" fetchpriority="high" src="/shopsart-preview/media/posts/a11cef40839f826f.jpg" alt="Фотографии магазина оружия Hunter House коллекции РОНДО" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/5f2841889614a864c616-192q78.webp 192w, /shopsart-preview/media/posts/a11cef40839f826f.jpg 794w" data-fidelity="photo" width="794" height="539" loading="lazy" decoding="async" src="/shopsart-preview/media/posts/a11cef40839f826f.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/63347479dca805907826-192q78.webp 192w, /shopsart-preview/media/posts/766db8c76a6e7cbe.jpg 794w" data-fidelity="soft" width="794" height="539" loading="lazy" decoding="async" src="/shopsart-preview/media/posts/766db8c76a6e7cbe.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/25f5f78713d699bdb147-192q78.webp 192w, /shopsart-preview/media/posts/c45f3dd6b8c0a33f.jpg 794w" data-fidelity="photo" width="794" height="539" loading="lazy" decoding="async" src="/shopsart-preview/media/posts/c45f3dd6b8c0a33f.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/8c21877a34662d344157-192q78.webp 192w, /shopsart-photos/media/archive/c7e0a3ea85f4eca19c.jpg 794w" data-fidelity="soft" width="794" height="539" data-aligned="26,34,41,42,73" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/c7e0a3ea85f4eca19c.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/2db13dad8b9397a386a3-192q78.webp 192w, /shopsart-photos/media/archive/c97f1f6666420475e4.jpg 794w" data-fidelity="photo" width="794" height="539" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/c97f1f6666420475e4.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/ab3bee8daaa5ea3b824e-192q78.webp 192w, /shopsart-photos/media/archive/3cdeac8803f42bcc25.jpg 794w" data-fidelity="soft" width="794" height="539" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/3cdeac8803f42bcc25.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 7" aria-pressed="false" data-select="6" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/e243512f7e45276f0b33-192q78.webp 192w, /shopsart-photos/media/archive/8b25e810fb1b460016.jpg 794w" data-fidelity="photo" width="794" height="539" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/8b25e810fb1b460016.jpg" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 7</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (7)</button></div></div></div></section><article id="reading" class="wrap story-text"><div class="reading"><p>Поэтому коллекция торгового оборудования «РОНДО», на основе которой разрабатывалась торговая мебель для оружейного магазина “HUNTER HOUSE”, изначально создавалась с учетом этих требований. В основе модельного ряда – пристенные торговые стеллажи и тумбы с остеклением, оснащенные специальными замками, которыми запирается продаваемый товар, что исключает возможность контакта посетителей магазина с оружием и боеприпасами.</p><p>Короба витрин и стеллажей имеют внутреннюю подсветку, позволяющую в деталях рассмотреть товар.</p><p>Отельное внимание было уделено дизайну торгового оборудования, которое выдержано в благородной цветовой гамме и отличается лаконичностью. Так как в магазине “HUNTER HOUSE” предусмотрен отдел для охотничьего обмундирования и аксессуаров, второе помещение оборудовано удобными стойками для одежды и стеклянными витринами. Стойка для кассового оборудования очень компактна, рядом с ней оборудовано дополнительное рабочее место с компьютерным столом.</p></div></article><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><div class="wrap related-preview related-compact" id="related-examples"><section class="related-group" aria-labelledby="related-title-1">
 <div class="related-head"><h2 id="related-title-1" title="Торговое оборудование для магазинов">Торговое оборудование для магазинов</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-1" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-1" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-1"><a class="related-item" href="/shopsart-preview/detskie-magaziny-2/" title="Торговое оборудование для детских магазинов"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/34547b15c752519a1b9b.jpg"></span><span class="related-label">Детские магазины</span></a><a class="related-item" href="/shopsart-preview/yuvelirnyj-magaziny/" title="Торговое оборудование для ювелирных магазинов"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/98e7a981bd78a2549418.jpg"></span><span class="related-label">Ювелирные магазины</span></a><a class="related-item" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/" title="Торговое оборудование для магазинов одежды"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/edf89428cb0f7b647969.jpg"></span><span class="related-label">Магазины одежды</span></a></div></section><section class="related-group" aria-labelledby="related-title-2">
+<div class="related-row" data-count="3" id="related-row-1"><a class="related-item" href="/shopsart-preview/detskie-magaziny-2/" title="Торговое оборудование для детских магазинов"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/34547b15c752519a1b9b.jpg"></span><span class="related-label">Детские магазины</span></a><a class="related-item" href="/shopsart-preview/yuvelirnyj-magaziny/" title="Торговое оборудование для ювелирных магазинов"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/98e7a981bd78a2549418.jpg"></span><span class="related-label">Ювелирные магазины</span></a><a class="related-item" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/" title="Торговое оборудование для магазинов одежды"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/edf89428cb0f7b647969.jpg"></span><span class="related-label">Магазины одежды</span></a></div></section><section class="related-group" aria-labelledby="related-title-2">
 <div class="related-head"><h2 id="related-title-2" title="Дизайн проекты для магазинов">Дизайн проекты для магазинов</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-2" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-2" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-2"><a class="related-item" href="/shopsart-preview/dizajn-proekty-detskix-magazinov/" title="Дизайн-проекты детских магазинов"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/cd65e38c884ad370b1dd.jpg"></span><span class="related-label">Детские магазины</span></a><a class="related-item" href="/shopsart-preview/dizajn-proekty-yuvelirnyx-magazinov/" title="Дизайн-проекты ювелирных магазинов"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/7b289a808fd8aa6811a6.jpg"></span><span class="related-label">Ювелирные магазины</span></a><a class="related-item" href="/shopsart-preview/dizajn-proekty-magazinov-odezhdy/" title="Дизайн-проекты магазинов одежды"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/e72c540f07546902a64e.jpg"></span><span class="related-label">Магазины одежды</span></a></div></section><section class="related-group" aria-labelledby="related-title-3">
+<div class="related-row" data-count="3" id="related-row-2"><a class="related-item" href="/shopsart-preview/dizajn-proekty-detskix-magazinov/" title="Дизайн-проекты детских магазинов"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/cd65e38c884ad370b1dd.jpg"></span><span class="related-label">Детские магазины</span></a><a class="related-item" href="/shopsart-preview/dizajn-proekty-yuvelirnyx-magazinov/" title="Дизайн-проекты ювелирных магазинов"><span class="related-photo"><img data-fidelity="fine" width="204" height="145" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/7b289a808fd8aa6811a6.jpg"></span><span class="related-label">Ювелирные магазины</span></a><a class="related-item" href="/shopsart-preview/dizajn-proekty-magazinov-odezhdy/" title="Дизайн-проекты магазинов одежды"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/e72c540f07546902a64e.jpg"></span><span class="related-label">Магазины одежды</span></a></div></section><section class="related-group" aria-labelledby="related-title-3">
 <div class="related-head"><h2 id="related-title-3" title="Дизайн интерьера для магазинов">Дизайн интерьера для магазинов</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-3" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-3" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-3"><a class="related-item" href="/shopsart-preview/dizajn-interera-detskix-magazinov/" title="Дизайн интерьера детских магазинов"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/a5400c803ff388f6d84d.jpg"></span><span class="related-label">Детские магазины</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-yuvelirnyx-magazinov/" title="Дизайн интерьера ювелирных магазинов"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/ec2392350c92b21ab051.jpg"></span><span class="related-label">Ювелирные магазины</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-magazinov-odezhdy/" title="Дизайн интерьера магазинов одежды"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/9d6b57704e2396fa005d.jpg"></span><span class="related-label">Магазины одежды</span></a></div></section><section class="related-group" aria-labelledby="related-title-4">
+<div class="related-row" data-count="3" id="related-row-3"><a class="related-item" href="/shopsart-preview/dizajn-interera-detskix-magazinov/" title="Дизайн интерьера детских магазинов"><span class="related-photo"><img sizes="100vw" srcset="/shopsart-preview/shared/primary/17cab120bff2e74a7107.jpg 794w" data-hd="/shopsart-preview/shared/primary/17cab120bff2e74a7107.jpg" data-fidelity="photo" width="300" height="224" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/a5400c803ff388f6d84d.jpg"></span><span class="related-label">Детские магазины</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-yuvelirnyx-magazinov/" title="Дизайн интерьера ювелирных магазинов"><span class="related-photo"><img data-fidelity="photo" width="794" height="567" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/ec2392350c92b21ab051.jpg"></span><span class="related-label">Ювелирные магазины</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-magazinov-odezhdy/" title="Дизайн интерьера магазинов одежды"><span class="related-photo"><img sizes="100vw" srcset="/shopsart-preview/shared/primary/b7f11b73edda01541ee5.jpg 794w" data-hd="/shopsart-preview/shared/primary/b7f11b73edda01541ee5.jpg" data-fidelity="fine" width="300" height="224" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/9d6b57704e2396fa005d.jpg"></span><span class="related-label">Магазины одежды</span></a></div></section><section class="related-group" aria-labelledby="related-title-4">
 <div class="related-head"><h2 id="related-title-4" title="Фотографии открытых магазинов с нашим торговым оборудованием">Фотографии открытых магазинов с нашим торговым оборудованием</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-4" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-4" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-4"><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-detskix-magazinax/" title="Фотографии торгового оборудования в открытых детских магазинах"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/71b631124eba3de52fe9.jpg"></span><span class="related-label">Детские магазины</span></a><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-yuvelirnyx-magazinax/" title="Фотографии торгового оборудования в открытых ювелирных магазинах"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/c53c0aa3ea8317b51f28.jpg"></span><span class="related-label">Ювелирные магазины</span></a><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-odezhdy/" title="Фотографии торгового оборудования в открытых магазинах одежды"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/8625368ebf446bc42526.jpg"></span><span class="related-label">Магазины одежды</span></a></div></section><section class="related-group" aria-labelledby="related-title-5">
+<div class="related-row" data-count="3" id="related-row-4"><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-detskix-magazinax/" title="Фотографии торгового оборудования в открытых детских магазинах"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/71b631124eba3de52fe9.jpg"></span><span class="related-label">Детские магазины</span></a><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-yuvelirnyx-magazinax/" title="Фотографии торгового оборудования в открытых ювелирных магазинах"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/c53c0aa3ea8317b51f28.jpg"></span><span class="related-label">Ювелирные магазины</span></a><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-odezhdy/" title="Фотографии торгового оборудования в открытых магазинах одежды"><span class="related-photo"><img data-fidelity="fine" width="700" height="600" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/8625368ebf446bc42526.jpg"></span><span class="related-label">Магазины одежды</span></a></div></section><section class="related-group" aria-labelledby="related-title-5">
 <div class="related-head"><h2 id="related-title-5" title="Освещение для магазинов">Освещение для магазинов</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-5" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-5" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-5"><a class="related-item" href="/shopsart-preview/osveshhenie-dlya-magazinov-trekovye-svetodiodnye-svetilniki/" title="Трековые светодиодные светильники для магазинов"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/40ecfb4165b26e9a.jpg"></span><span class="related-label">Трековые светодиодные светильники</span></a><a class="related-item" href="/shopsart-preview/osveshhenie-dlya-magazinov-vstraivaemye-svetodiodnye-svetilniki/" title="Встраиваемые светодиодные светильники для магазинов"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/0a7e0636d328339d.jpg"></span><span class="related-label">Встраиваемые светодиодные светильники</span></a><a class="related-item" href="/shopsart-preview/osveshhenie-dlya-magazinov-podvesnye-svetodiodnye-svetilniki/" title="Подвесные светодиодные светильники для магазинов"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/61f326bda1389b4c.jpg"></span><span class="related-label">Подвесные светодиодные светильники</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/foto-torgovoj-mebeli-magazina-oruzhiya-hunter-house-kollekcii-rondo/">Посмотреть полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-2/">На страницу дизайн-проектов всех магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">На страницу фотографий открытых магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/osveshhenie-dlya-magazinov/">На страницу освещения для магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<div class="related-row" data-count="3" id="related-row-5"><a class="related-item" href="/shopsart-preview/osveshhenie-dlya-magazinov-trekovye-svetodiodnye-svetilniki/" title="Трековые светодиодные светильники для магазинов"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/40ecfb4165b26e9a.jpg"></span><span class="related-label">Трековые светодиодные светильники</span></a><a class="related-item" href="/shopsart-preview/osveshhenie-dlya-magazinov-vstraivaemye-svetodiodnye-svetilniki/" title="Встраиваемые светодиодные светильники для магазинов"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/0a7e0636d328339d.jpg"></span><span class="related-label">Встраиваемые светодиодные светильники</span></a><a class="related-item" href="/shopsart-preview/osveshhenie-dlya-magazinov-podvesnye-svetodiodnye-svetilniki/" title="Подвесные светодиодные светильники для магазинов"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/61f326bda1389b4c.jpg"></span><span class="related-label">Подвесные светодиодные светильники</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/foto-torgovoj-mebeli-magazina-oruzhiya-hunter-house-kollekcii-rondo/">Посмотреть полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-2/">На страницу дизайн-проектов всех магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">На страницу фотографий открытых магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/osveshhenie-dlya-magazinov/">На страницу освещения для магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
 <div class="bottom">

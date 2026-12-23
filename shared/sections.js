@@ -2491,12 +2491,17 @@ const rememberShot = galleryState.save;
 // Both the inline preview and the dialog take all parameters from the same
 // gallery item. Clear attributes from the previous frame even on fast swipes.
 function setGalleryImage(img,source){
- for(const key of ['hd','photoView','limit','grade','aligned']){
+ for(const key of ['hd','photoView','limit','grade','aligned','fidelity']){
   if(source.dataset[key])img.dataset[key]=source.dataset[key];
   else delete img.dataset[key];
  }
  if(source.dataset.limit)img.style.setProperty('--source-width',source.dataset.limit+'px');
  else img.style.removeProperty('--source-width');
+ for(const key of ['width','height']){
+  if(source.hasAttribute(key))img.setAttribute(key,source.getAttribute(key));
+  else img.removeAttribute(key);
+ }
+ img.removeAttribute('sizes');
  if(source.dataset.hd)img.srcset=source.dataset.hd+' 1x';
  else img.removeAttribute('srcset');
  img.src=source.src;

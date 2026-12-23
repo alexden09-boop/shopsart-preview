@@ -6,248 +6,7 @@
 <title>ГОЛУБАЯ ЛАГУНА · Дизайн · Магазин одежды — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -301,23 +60,23 @@ document.addEventListener('error',function(e){
   </filter>
  </defs>
 </svg>
-<section class="split-shell"><div class="wrap split-intro detail-intro"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a><b>/</b><a href="/shopsart-preview/dizajn-interera-magazinov-odezhdy/">Дизайн интерьера магазинов одежды</a></div><div class="eyebrow"><i></i>Коллекция</div><h1>ГОЛУБАЯ ЛАГУНА</h1><p>Дизайн интерьера магазина одежды коллекция торгового оборудования ГОЛУБАЯ ЛАГУНА</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/dizajn-interera-magazinov-odezhdy/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.415330"><img data-grade="964,1080,1017,1,49,55" fetchpriority="high" sizes="(max-width:760px) 94vw, 50vw" srcset="/shopsart-preview/shared/lite/093b3adaaed601fbe33d-780q83.webp 780w, /shopsart-photos/media/archive/5882a6ba236cce0003.jpg 794w" src="/shopsart-photos/media/archive/5882a6ba236cce0003.jpg" alt="ГОЛУБАЯ ЛАГУНА" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img data-grade="964,1080,1017,1,49,55" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/093b3adaaed601fbe33d-192q78.webp 1x" src="/shopsart-photos/media/archive/5882a6ba236cce0003.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption=""><span class="sketch "><img data-grade="963,1080,1016,1,50,54" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/dfce1c01ea02d4b14438-192q78.webp 1x" src="/shopsart-photos/media/archive/3a7f7bdcb91d756e96.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption=""><span class="sketch "><img data-grade="964,1080,1026,1,49,56" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/ddd6a3f4cdb0e9b49da8-192q78.webp 1x" src="/shopsart-photos/media/archive/2cd556e926003f4c01.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption=""><span class="sketch "><img data-grade="1003,1080,1023,1,48,56" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/348d21bc5429ecd2aa41-192q78.webp 1x" src="/shopsart-photos/media/archive/6c9246a76fcfd1aed7.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption=""><span class="sketch "><img data-grade="963,1024,1018,1,49,56" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/ca944fdb832d43006c72-192q78.webp 1x" src="/shopsart-photos/media/archive/ea43f66703601d3cb4.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption=""><span class="sketch "><img data-grade="1000,1080,1019,0,49,48" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/832cf1126067e08f39b3-192q78.webp 1x" src="/shopsart-photos/media/archive/4e1a090b005818adda.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 7" aria-pressed="false" data-select="6" data-photo-caption=""><span class="sketch "><img data-grade="963,1080,1018,1,54,45" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/fba852a40815de08d1df-192q78.webp 1x" src="/shopsart-photos/media/archive/36f5f14a203efb1726.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 8" aria-pressed="false" data-select="7" data-photo-caption=""><span class="sketch "><img data-grade="963,1080,1026,1,50,67" data-aligned="40,26,60,46,90" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/f58f0a97695596505bdf-192q78.webp 1x" src="/shopsart-photos/media/archive/5b3fdac902641637ff.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 9" aria-pressed="false" data-select="8" data-photo-caption=""><span class="sketch "><img data-grade="963,1080,1023,1,46,38" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/22326e8ba9ddb461de27-192q78.webp 1x" src="/shopsart-photos/media/archive/6b0cb326727892f291.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 10" aria-pressed="false" data-select="9" data-photo-caption=""><span class="sketch "><img data-grade="963,1080,1016,1,52,56" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/bbe92f89c71b86bfdbea-192q78.webp 1x" src="/shopsart-photos/media/archive/16805ab3ad6ea654e1.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 11" aria-pressed="false" data-select="10" data-photo-caption=""><span class="sketch "><img data-grade="963,1080,1031,1,52,61" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/0a0c0d6bcb66c957d2ab-192q78.webp 1x" src="/shopsart-photos/media/archive/6e100ab5ca48ae39eb.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 12" aria-pressed="false" data-select="11" data-photo-caption=""><span class="sketch "><img data-grade="964,1044,1023,1,50,52" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/51744ea83f5a979a078d-192q78.webp 1x" src="/shopsart-photos/media/archive/ed333747d45e0b2b71.jpg" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 12</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (12)</button></div></div></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap album-equipment" id="equipment" aria-labelledby="equipment-title">
+<section class="split-shell"><div class="wrap split-intro detail-intro"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a><b>/</b><a href="/shopsart-preview/dizajn-interera-magazinov-odezhdy/">Дизайн интерьера магазинов одежды</a></div><div class="eyebrow"><i></i>Коллекция</div><h1>ГОЛУБАЯ ЛАГУНА</h1><p>Дизайн интерьера магазина одежды коллекция торгового оборудования ГОЛУБАЯ ЛАГУНА</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/dizajn-interera-magazinov-odezhdy/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.415330"><img data-fidelity="photo" width="794" height="561" data-grade="964,1080,1017,1,49,55" fetchpriority="high" src="/shopsart-photos/media/archive/5882a6ba236cce0003.jpg" alt="ГОЛУБАЯ ЛАГУНА" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/093b3adaaed601fbe33d-192q78.webp 192w, /shopsart-photos/media/archive/5882a6ba236cce0003.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="964,1080,1017,1,49,55" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/5882a6ba236cce0003.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/dfce1c01ea02d4b14438-192q78.webp 192w, /shopsart-photos/media/archive/3a7f7bdcb91d756e96.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="963,1080,1016,1,50,54" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/3a7f7bdcb91d756e96.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/ddd6a3f4cdb0e9b49da8-192q78.webp 192w, /shopsart-photos/media/archive/2cd556e926003f4c01.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="964,1080,1026,1,49,56" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/2cd556e926003f4c01.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/348d21bc5429ecd2aa41-192q78.webp 192w, /shopsart-photos/media/archive/6c9246a76fcfd1aed7.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="1003,1080,1023,1,48,56" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/6c9246a76fcfd1aed7.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/ca944fdb832d43006c72-192q78.webp 192w, /shopsart-photos/media/archive/ea43f66703601d3cb4.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="963,1024,1018,1,49,56" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/ea43f66703601d3cb4.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/832cf1126067e08f39b3-192q78.webp 192w, /shopsart-photos/media/archive/4e1a090b005818adda.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="1000,1080,1019,0,49,48" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/4e1a090b005818adda.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 7" aria-pressed="false" data-select="6" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/fba852a40815de08d1df-192q78.webp 192w, /shopsart-photos/media/archive/36f5f14a203efb1726.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="963,1080,1018,1,54,45" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/36f5f14a203efb1726.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 8" aria-pressed="false" data-select="7" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/f58f0a97695596505bdf-192q78.webp 192w, /shopsart-photos/media/archive/5b3fdac902641637ff.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="963,1080,1026,1,50,67" data-aligned="40,26,60,46,90" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/5b3fdac902641637ff.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 9" aria-pressed="false" data-select="8" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/22326e8ba9ddb461de27-192q78.webp 192w, /shopsart-photos/media/archive/6b0cb326727892f291.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="963,1080,1023,1,46,38" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/6b0cb326727892f291.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 10" aria-pressed="false" data-select="9" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/bbe92f89c71b86bfdbea-192q78.webp 192w, /shopsart-photos/media/archive/16805ab3ad6ea654e1.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="963,1080,1016,1,52,56" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/16805ab3ad6ea654e1.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 11" aria-pressed="false" data-select="10" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/0a0c0d6bcb66c957d2ab-192q78.webp 192w, /shopsart-photos/media/archive/6e100ab5ca48ae39eb.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="963,1080,1031,1,52,61" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/6e100ab5ca48ae39eb.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 12" aria-pressed="false" data-select="11" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/51744ea83f5a979a078d-192q78.webp 192w, /shopsart-photos/media/archive/ed333747d45e0b2b71.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="964,1044,1023,1,50,52" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/ed333747d45e0b2b71.jpg" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 12</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (12)</button></div></div></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap album-equipment" id="equipment" aria-labelledby="equipment-title">
 <div class="album-heading"><h2 id="equipment-title">Торговое оборудование для магазинов одежды на основе коллекции ГОЛУБАЯ ЛАГУНА</h2><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy-kollekcii-golubaya-laguna/" class="txt">Вся коллекция <span aria-hidden="true">→</span></a></div>
 <div class="album-products"><article class="album-product" id="equipment-1">
 <button type="button" data-equipment data-enlarge data-photo-caption="19 ГЛО. Стойка для магазина одежды, двусторонняя." aria-label="Увеличить — 19 ГЛО. Стойка для магазина одежды, двусторонняя." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/1abdd31a11e1434d31.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="soft" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/1abdd31a11e1434d31.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>19 ГЛО. Стойка для магазина одежды, двусторонняя.</strong></button></article><article class="album-product" id="equipment-2">
 <button type="button" data-equipment data-enlarge data-photo-caption="12 ГЛО. Блок стеллажей для магазина одежды с кронштейнами, полками, накопителем и подиумами." aria-label="Увеличить — 12 ГЛО. Блок стеллажей для магазина одежды с кронштейнами, полками, накопителем и подиумами." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/5d0cbf9c77e250728c.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/5d0cbf9c77e250728c.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>12 ГЛО. Блок стеллажей для магазина одежды с кронштейнами, полками, накопителем и подиумами.</strong></button></article><article class="album-product" id="equipment-3">
 <button type="button" data-equipment data-enlarge data-photo-caption="22 ГЛО. Остров для магазина одежды с навеской." aria-label="Увеличить — 22 ГЛО. Остров для магазина одежды с навеской." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/8abb5751171ddeedd6.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="soft" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/8abb5751171ddeedd6.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>22 ГЛО. Остров для магазина одежды с навеской.</strong></button></article></div></section><div class="wrap related-preview" id="related-examples"><section class="related-group" aria-labelledby="related-title-1">
 <div class="related-head"><h2 id="related-title-1" title="Фотографии торгового оборудования в открытых магазинах одежды на основе коллекции ГОЛУБАЯ ЛАГУНА">Магазины с коллекцией ГОЛУБАЯ ЛАГУНА</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-1" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-1" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-1"><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-riverton-kollekciya-golubaya-laguna/" title="Фотографии торгового оборудования магазина мужской одежды «RIVERTON» на основе коллекции «ГОЛУБАЯ ЛАГУНА»"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/posts/4975f2c410d376d2.webp"></span><span class="related-label">RIVERTON</span></a><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-detskoj-odezhdy-kids-kollekciya-golubaya-laguna/" title="Фотографии торгового оборудования в открытом магазине детской одежды «KIDS» на основе коллекции «ГОЛУБАЯ ЛАГУНА»"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/posts/b412054d9c08bd64.webp"></span><span class="related-label">KIDS</span></a><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-detskoj-odezhdy-planeta-detstva-trc-azovskij-kollekcii-golubaya-laguna/" title="Фотографии торгового оборудования в открытом магазине детской одежды “Планета детства”, ТРЦ “Азовский”, г. Москва, на основе коллекции “ГОЛУБАЯ ЛАГУНА”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/b0caafd897d56ed06c6e.jpg"></span><span class="related-label">Планета детства</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>Разработала дизайн магазина одежды и дизайн торговой мебели компания “Искусство интерьеров”. Узнать больше о наших коллекциях мебели для магазинов одежды Вы можете на странице торгового оборудования для магазинов одежды.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет оборудования для одежды следуя вашим пожеланиям.</p><p>Известно ли вам, что, согласно статистическим данным, подавляющее большинство покупок человек совершает при положительном эмоциональном настрое? Да, это именно так. Когда он видит перед собой красивую одежду, его начинает одолевать желание в дальнейшем пользоваться этой вещью, стать ее владельцем или подарить близкому человеку. Эту психологическую особенность людей важно учитывать при выборе оснащения для магазина. Торговое оборудование должно быть таким, чтобы покупатели захотели купить размещенные на нем товары. Как этого достичь? Расскажем в этой статье.</p><h3>Оборудование для магазинов</h3><p>Витрина – это первое, что видят люди, проходящие мимо магазина. Именно это оборудование является ключевым средством привлечения клиентов. Торговая мебель является далеко не последним средством в арсенале средств повышения продаж и увеличения клиентского потока. Поэтому к выбору оснащения для коммерческого помещения нельзя относиться халатно. Напротив, задачу обустройства магазина следует решать максимально скрупулезно, не упуская мельчайшей детали.</p><p>Для сравнения рассмотрим два случая открытия торговой точки. Оба владельца вложили одинаковую сумму в оснащение магазина. Один из них доверился профессиональным дизайнерам, другой же решил максимально быстро решить этот вопрос и купил первое оборудование, которое увидел в продаже, и расставил его в помещении, не задумываясь о правилах зонирования. Очевидно, что посетителям больше понравится совершать покупки в первом магазине. Эти два случая свидетельствуют о том, как при вложении одинаковой суммы можно получить абсолютно разные результаты. Секрет успеха любого бизнеса кроется в профессиональном подходе. Поэтому дизайн магазина следует доверять специалистам.</p><h3>Как влияет интерьер на раскрутку магазина</h3><p>Существует немало ценных рекомендаций по развитию бизнеса. Ниже приводятся несколько полезных советов:</p><ul><li>1. Если вы решили обновить интерьер магазина или же впервые занялись его обустройством, покупайте оборудование, которое при необходимости сможете без проблем перевезти. Удобную для транспортировки торговую мебель вы можете заказать в компании «Искусство интерьеров».</li><li>2. Не скупитесь на оборудование, которое способно благодаря красивому дизайну и приятной цветовой гамме положительно влиять на настроение и эмоции посетителей.</li><li>3. Дизайн интерьера магазина должен быть разработан таким образом, чтобы были устранены недостатки пространства в коммерческом помещении. Этого можно достичь путем грамотного применения зеркал, освещения, подходящего сочетания цветов или оттенков одного цвета, а также при помощи использования архитектурных элементов. В тех же случаях, когда недостатки пространства невозможно скрыть, рекомендуется придать ему функциональность. К примеру, можно использовать в практических целях несущую колонну.</li><li>4. Не пренебрегайте таким важным аспектом обустройства магазина, как освещение. Удачный дизайн бутика или любого другого магазина одежды предполагает отличное освещение помещения. Нельзя допускать, чтобы свет был тусклым или, напротив, излишне ярким. Желательно применять светодиодные светильники. Это лучший источник света для коммерческих помещений.</li></ul><h3>Коллекция торговой мебели Голубая лагуна</h3><p>Идеальный интерьер бутика или более крупной по площади коммерческой точки по продаже одежды вы получите, если остановите свой выбор на изделиях серии «Голубая лагуна». В данной коллекции применяются торговые системы “Four”, “Neo fix” и “Global”. Это новые разработки, которых отличает ряд положительных характеристик. У данных торговых систем сдержанный утонченный дизайн. Но самое главное их преимущество – в универсальности применения. Коллекция «Голубая лагуна» подходит для использования в магазинах различных типов. Для размещения продукции предусмотрены кронштейны. Торговые стеллажи имеют рамочки, которые выделяют категории товаров.</p><p>Дизайн магазина одежды с применением изделий данной коллекции обеспечит интерес посетителей к представленной на продажу продукции. Несмотря на внешнюю утонченность, мебель серии отличает прочность и устойчивость. Изделия выдерживают высокую весовую нагрузку. На данной странице мы предлагаем рассмотреть очень красивый дизайн интерьера магазина одежды (коллекция торгового оборудования «Голубая лагуна»).</p><p>За более подробной информацией можете обращаться к нашим менеджерам.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">Торгового оборудования для магазинов одежды <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-odezhdy-na-osnove-kollekcii-golubaya-laguna/">Ещё дизайн интерьера магазинов одежды коллекции ГОЛУБАЯ ЛАГУНА <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy-kollekcii-golubaya-laguna/">Посмотреть коллекцию ГОЛУБАЯ ЛАГУНА полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-kollekcii-golubaya-laguna-v-otkrytyx-magazinax-odezhdy/">Ещё фотографии магазинов одежды коллекции ГОЛУБАЯ ЛАГУНА <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/osveshhenie-dlya-magazinov/">Светодиодные светильники <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<div class="related-row" data-count="3" id="related-row-1"><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-riverton-kollekciya-golubaya-laguna/" title="Фотографии торгового оборудования магазина мужской одежды «RIVERTON» на основе коллекции «ГОЛУБАЯ ЛАГУНА»"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/posts/4975f2c410d376d2.webp"></span><span class="related-label">RIVERTON</span></a><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-detskoj-odezhdy-kids-kollekciya-golubaya-laguna/" title="Фотографии торгового оборудования в открытом магазине детской одежды «KIDS» на основе коллекции «ГОЛУБАЯ ЛАГУНА»"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/posts/b412054d9c08bd64.webp"></span><span class="related-label">KIDS</span></a><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-detskoj-odezhdy-planeta-detstva-trc-azovskij-kollekcii-golubaya-laguna/" title="Фотографии торгового оборудования в открытом магазине детской одежды “Планета детства”, ТРЦ “Азовский”, г. Москва, на основе коллекции “ГОЛУБАЯ ЛАГУНА”"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/b0caafd897d56ed06c6e.jpg"></span><span class="related-label">Планета детства</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>Разработала дизайн магазина одежды и дизайн торговой мебели компания “Искусство интерьеров”. Узнать больше о наших коллекциях мебели для магазинов одежды Вы можете на странице торгового оборудования для магазинов одежды.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет оборудования для одежды следуя вашим пожеланиям.</p><p>Известно ли вам, что, согласно статистическим данным, подавляющее большинство покупок человек совершает при положительном эмоциональном настрое? Да, это именно так. Когда он видит перед собой красивую одежду, его начинает одолевать желание в дальнейшем пользоваться этой вещью, стать ее владельцем или подарить близкому человеку. Эту психологическую особенность людей важно учитывать при выборе оснащения для магазина. Торговое оборудование должно быть таким, чтобы покупатели захотели купить размещенные на нем товары. Как этого достичь? Расскажем в этой статье.</p><h3>Оборудование для магазинов</h3><p>Витрина – это первое, что видят люди, проходящие мимо магазина. Именно это оборудование является ключевым средством привлечения клиентов. Торговая мебель является далеко не последним средством в арсенале средств повышения продаж и увеличения клиентского потока. Поэтому к выбору оснащения для коммерческого помещения нельзя относиться халатно. Напротив, задачу обустройства магазина следует решать максимально скрупулезно, не упуская мельчайшей детали.</p><p>Для сравнения рассмотрим два случая открытия торговой точки. Оба владельца вложили одинаковую сумму в оснащение магазина. Один из них доверился профессиональным дизайнерам, другой же решил максимально быстро решить этот вопрос и купил первое оборудование, которое увидел в продаже, и расставил его в помещении, не задумываясь о правилах зонирования. Очевидно, что посетителям больше понравится совершать покупки в первом магазине. Эти два случая свидетельствуют о том, как при вложении одинаковой суммы можно получить абсолютно разные результаты. Секрет успеха любого бизнеса кроется в профессиональном подходе. Поэтому дизайн магазина следует доверять специалистам.</p><h3>Как влияет интерьер на раскрутку магазина</h3><p>Существует немало ценных рекомендаций по развитию бизнеса. Ниже приводятся несколько полезных советов:</p><ul><li>1. Если вы решили обновить интерьер магазина или же впервые занялись его обустройством, покупайте оборудование, которое при необходимости сможете без проблем перевезти. Удобную для транспортировки торговую мебель вы можете заказать в компании «Искусство интерьеров».</li><li>2. Не скупитесь на оборудование, которое способно благодаря красивому дизайну и приятной цветовой гамме положительно влиять на настроение и эмоции посетителей.</li><li>3. Дизайн интерьера магазина должен быть разработан таким образом, чтобы были устранены недостатки пространства в коммерческом помещении. Этого можно достичь путем грамотного применения зеркал, освещения, подходящего сочетания цветов или оттенков одного цвета, а также при помощи использования архитектурных элементов. В тех же случаях, когда недостатки пространства невозможно скрыть, рекомендуется придать ему функциональность. К примеру, можно использовать в практических целях несущую колонну.</li><li>4. Не пренебрегайте таким важным аспектом обустройства магазина, как освещение. Удачный дизайн бутика или любого другого магазина одежды предполагает отличное освещение помещения. Нельзя допускать, чтобы свет был тусклым или, напротив, излишне ярким. Желательно применять светодиодные светильники. Это лучший источник света для коммерческих помещений.</li></ul><h3>Коллекция торговой мебели Голубая лагуна</h3><p>Идеальный интерьер бутика или более крупной по площади коммерческой точки по продаже одежды вы получите, если остановите свой выбор на изделиях серии «Голубая лагуна». В данной коллекции применяются торговые системы “Four”, “Neo fix” и “Global”. Это новые разработки, которых отличает ряд положительных характеристик. У данных торговых систем сдержанный утонченный дизайн. Но самое главное их преимущество – в универсальности применения. Коллекция «Голубая лагуна» подходит для использования в магазинах различных типов. Для размещения продукции предусмотрены кронштейны. Торговые стеллажи имеют рамочки, которые выделяют категории товаров.</p><p>Дизайн магазина одежды с применением изделий данной коллекции обеспечит интерес посетителей к представленной на продажу продукции. Несмотря на внешнюю утонченность, мебель серии отличает прочность и устойчивость. Изделия выдерживают высокую весовую нагрузку. На данной странице мы предлагаем рассмотреть очень красивый дизайн интерьера магазина одежды (коллекция торгового оборудования «Голубая лагуна»).</p><p>За более подробной информацией можете обращаться к нашим менеджерам.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">Торгового оборудования для магазинов одежды <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-odezhdy-na-osnove-kollekcii-golubaya-laguna/">Ещё дизайн интерьера магазинов одежды коллекции ГОЛУБАЯ ЛАГУНА <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy-kollekcii-golubaya-laguna/">Посмотреть коллекцию ГОЛУБАЯ ЛАГУНА полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-kollekcii-golubaya-laguna-v-otkrytyx-magazinax-odezhdy/">Ещё фотографии магазинов одежды коллекции ГОЛУБАЯ ЛАГУНА <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/osveshhenie-dlya-magazinov/">Светодиодные светильники <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
 <div class="bottom">

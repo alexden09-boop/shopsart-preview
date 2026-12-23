@@ -6,248 +6,7 @@
 <title>Винни · Наши работы · Москва · ТЦ «Беляево» · «Розовая фантазия» — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -301,23 +60,23 @@ document.addEventListener('error',function(e){
   </filter>
  </defs>
 </svg>
-<section class="split-shell"><div class="wrap split-intro detail-intro"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a><b>/</b><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-detskix-magazinax/">Фотографии торгового оборудования в открытых детских магазинах</a></div><div class="eyebrow"><i></i>Реализованный проект</div><h1>Винни</h1><p>Фотографии торгового оборудования детского магазина Винни Москва ТЦ Беляево коллекция РОЗОВАЯ ФАНТАЗИЯ</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-detskix-magazinax/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.415330"><img data-grade="963,987,1008,2,44,47" fetchpriority="high" sizes="(max-width:760px) 94vw, 50vw" srcset="/shopsart-preview/shared/lite/625d280fa6ad6cea2cfe-780q83.webp 780w, /shopsart-photos/media/archive/89ef10e5295f0544ac.jpg 794w" src="/shopsart-photos/media/archive/89ef10e5295f0544ac.jpg" alt="Винни" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img data-grade="963,987,1008,2,44,47" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/625d280fa6ad6cea2cfe-192q78.webp 1x" src="/shopsart-photos/media/archive/89ef10e5295f0544ac.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption=""><span class="sketch "><img data-grade="970,987,972,2,49,59" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/36a5594ec25865b6d0f0-192q78.webp 1x" src="/shopsart-photos/media/archive/772dc1d65e9ce70510.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption=""><span class="sketch "><img data-grade="1000,1080,951,3,53,45" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/27887bd3a99da5651b30-192q78.webp 1x" src="/shopsart-photos/media/archive/a99aef6ffafe9e5dff.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption=""><span class="sketch "><img data-grade="982,995,951,2,49,58" data-aligned="16,20,72,22,100" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/291d0f7280317870e0e7-192q78.webp 1x" src="/shopsart-photos/media/archive/eb4286bdb33bc146da.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption=""><span class="sketch "><img data-grade="963,1080,997,3,47,68" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/ac94c811f0cfd3f3911b-192q78.webp 1x" src="/shopsart-photos/media/archive/37bec6250b4422d4ce.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption=""><span class="sketch "><img data-grade="967,999,990,3,51,43" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/ab914db2f72b8b55100f-192q78.webp 1x" src="/shopsart-photos/media/archive/b358a35b8baf521415.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 7" aria-pressed="false" data-select="6" data-photo-caption=""><span class="sketch "><img data-grade="963,1080,993,3,53,51" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/f2e658de1898dfdf9423-192q78.webp 1x" src="/shopsart-photos/media/archive/80b067174152f43a9f.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 8" aria-pressed="false" data-select="7" data-photo-caption=""><span class="sketch "><img data-grade="981,1039,951,3,52,54" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/65bc7ab1b8301b3015a4-192q78.webp 1x" src="/shopsart-photos/media/archive/9cb137c239072df675.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 9" aria-pressed="false" data-select="8" data-photo-caption=""><span class="sketch "><img data-grade="963,1080,992,3,46,64" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/bbc6d46575c084e880f9-192q78.webp 1x" src="/shopsart-photos/media/archive/e2ce2433610b5414f9.jpg" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 9</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (9)</button></div></div></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap album-equipment" id="equipment" aria-labelledby="equipment-title">
+<section class="split-shell"><div class="wrap split-intro detail-intro"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a><b>/</b><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-detskix-magazinax/">Фотографии торгового оборудования в открытых детских магазинах</a></div><div class="eyebrow"><i></i>Реализованный проект</div><h1>Винни</h1><p>Фотографии торгового оборудования детского магазина Винни Москва ТЦ Беляево коллекция РОЗОВАЯ ФАНТАЗИЯ</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-detskix-magazinax/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.415330"><img data-fidelity="photo" width="794" height="561" data-grade="963,987,1008,2,44,47" fetchpriority="high" src="/shopsart-photos/media/archive/89ef10e5295f0544ac.jpg" alt="Винни" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/625d280fa6ad6cea2cfe-192q78.webp 192w, /shopsart-photos/media/archive/89ef10e5295f0544ac.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="963,987,1008,2,44,47" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/89ef10e5295f0544ac.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/36a5594ec25865b6d0f0-192q78.webp 192w, /shopsart-photos/media/archive/772dc1d65e9ce70510.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="970,987,972,2,49,59" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/772dc1d65e9ce70510.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/27887bd3a99da5651b30-192q78.webp 192w, /shopsart-photos/media/archive/a99aef6ffafe9e5dff.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="1000,1080,951,3,53,45" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/a99aef6ffafe9e5dff.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/291d0f7280317870e0e7-192q78.webp 192w, /shopsart-photos/media/archive/eb4286bdb33bc146da.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="982,995,951,2,49,58" data-aligned="16,20,72,22,100" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/eb4286bdb33bc146da.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/ac94c811f0cfd3f3911b-192q78.webp 192w, /shopsart-photos/media/archive/37bec6250b4422d4ce.jpg 794w" data-fidelity="soft" width="794" height="561" data-grade="963,1080,997,3,47,68" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/37bec6250b4422d4ce.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/ab914db2f72b8b55100f-192q78.webp 192w, /shopsart-photos/media/archive/b358a35b8baf521415.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="967,999,990,3,51,43" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/b358a35b8baf521415.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 7" aria-pressed="false" data-select="6" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/f2e658de1898dfdf9423-192q78.webp 192w, /shopsart-photos/media/archive/80b067174152f43a9f.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="963,1080,993,3,53,51" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/80b067174152f43a9f.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 8" aria-pressed="false" data-select="7" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/65bc7ab1b8301b3015a4-192q78.webp 192w, /shopsart-photos/media/archive/9cb137c239072df675.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="981,1039,951,3,52,54" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/9cb137c239072df675.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 9" aria-pressed="false" data-select="8" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/bbc6d46575c084e880f9-192q78.webp 192w, /shopsart-photos/media/archive/e2ce2433610b5414f9.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="963,1080,992,3,46,64" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/e2ce2433610b5414f9.jpg" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 9</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (9)</button></div></div></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap album-equipment" id="equipment" aria-labelledby="equipment-title">
 <div class="album-heading"><h2 id="equipment-title">Торговое оборудование для детских магазинов на основе коллекции РОЗОВАЯ ФАНТАЗИЯ</h2><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-detskix-magazinov-kollekcii-rozovaya-fantaziya/" class="txt">Вся коллекция <span aria-hidden="true">→</span></a></div>
 <div class="album-products"><article class="album-product" id="equipment-1">
 <button type="button" data-equipment data-enlarge data-photo-caption="08 РФ. Блок торговых стеллажей." aria-label="Увеличить — 08 РФ. Блок торговых стеллажей." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/d023804bd0faafe25e.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="soft" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/d023804bd0faafe25e.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>08 РФ. Блок торговых стеллажей.</strong></button></article><article class="album-product" id="equipment-2">
 <button type="button" data-equipment data-enlarge data-photo-caption="18 РФ. Торговый остров для детского магазина." aria-label="Увеличить — 18 РФ. Торговый остров для детского магазина." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/a901fa54138cbd7ef2.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="soft" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/a901fa54138cbd7ef2.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>18 РФ. Торговый остров для детского магазина.</strong></button></article><article class="album-product" id="equipment-3">
 <button type="button" data-equipment data-enlarge data-photo-caption="09 РФ. Блок пристенных стеллажей." aria-label="Увеличить — 09 РФ. Блок пристенных стеллажей." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/5960897df00c0526ea.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="soft" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/5960897df00c0526ea.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>09 РФ. Блок пристенных стеллажей.</strong></button></article></div></section><div class="wrap related-preview" id="related-examples"><section class="related-group" aria-labelledby="related-title-1">
 <div class="related-head"><h2 id="related-title-1" title="Дизайн интерьера детских магазинов на основе коллекции торгового оборудования РОЗОВАЯ ФАНТАЗИЯ">Интерьеры с коллекцией РОЗОВАЯ ФАНТАЗИЯ</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-1" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-1" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-1"><a class="related-item" href="/shopsart-preview/dizajn-interera-2-detskogo-magazina-na-osnove-torgovogo-oborudovaniya-rozovaya-fantaziya/" title="Дизайн интерьера 2 детского магазина на основе коллекции торгового оборудования “РОЗОВАЯ ФАНТАЗИЯ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/8e4608e6b3e5e34c5d1b.jpg"></span><span class="related-label">РОЗОВАЯ ФАНТАЗИЯ · № 2</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-detskogo-magazina-na-osnove-torgovogo-oborudovaniya-rozovaya-fantaziya/" title="Дизайн интерьера детского магазина на основе коллекции торгового оборудования “РОЗОВАЯ ФАНТАЗИЯ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/1780889bbbfae4ecefd2.jpg"></span><span class="related-label">РОЗОВАЯ ФАНТАЗИЯ</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-3-detskogo-magazina-na-osnove-torgovogo-oborudovaniya-rozovaya-fantaziya/" title="Дизайн интерьера 3 детского магазина на основе коллекции торгового оборудования “РОЗОВАЯ ФАНТАЗИЯ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/69d0a1289a35d948be72.jpg"></span><span class="related-label">РОЗОВАЯ ФАНТАЗИЯ · № 3</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>2. Торговую мебель для магазина, на основе коллекции “РОЗОВАЯ ФАНТАЗИЯ”, разработала, поставила и установила компания “Искусство интерьеров”. Узнать больше о наших коллекциях мебели для детских магазинов вы можете на странице детского торгового оборудования.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>Все товары, приобретаемые заботливыми родителями в детских магазинах, предназначены для их любимых чад. И именно последние будут пользоваться одеждой, обувью и другими изделиями, купленными в этих торговых заведениях. Однако само посещение детского магазина не всегда доставляет радость малышу. Тем более редки случаи, когда он соглашается задержаться в нем подольше, пока родители изучат ассортимент товаров. Для привлечения внимания непоседливых маленьких посетителей владельцам коммерческих точек следует тщательным образом подбирать торговое оборудование.</p><h3>Советы по оснащению детских магазинов</h3><p>Давно замечено, что дети не спешат уходить оттуда, где им нравится находиться. Потому оформление магазина (в том числе торговая мебель) должно обеспечить комфортную обстановку в коммерческих помещениях. Если малышу понравится пребывание в нем, то он не только задержится вместе с родителями, но в будущем сам попросит маму или папу снова посетить вместе с ним тот самый магазин.</p><p>Каждый предприниматель, открывший торговое заведение по продаже детских товаров, неминуемо сталкивается с задачей его оснащения. Выбирая мебель для детского магазина, следует обращать внимание на материал, из которого изготовлена та или иная коллекция оборудования. Существуют и другие критерии выбора, такие как специфика и тематика товаров, для которых приобретается оборудование для продажи.</p><p>В детских магазинах выбирают изделия юные посетители, а расплачиваются за покупки взрослые. Многие из современных родителей не могут отказать в его просьбе купить ему игрушку или другой товар в момент, когда оба находятся вблизи кассы. Отличным решением будет выкладка вдоль кассовой зоны доступных по цене товаров. Их наверняка будут покупать часто.</p><p>Очень популярными конструкциями являются торговые стеллажи и накопители. Такое оборудование для торговли позволяет выполнить выкладку и хранение различных видов товаров.</p><h3>Где можно купить торговую мебель для детского магазина</h3><p>Компания «Искусство интерьеров» производит оборудование на заказ для разных магазинов. В портфолио наших дизайнеров можно найти самые разнообразные готовые решения в оформлении торговых заведений. Независимо от того, ищете вы оборудование для детской одежды или для другой товарной категории, у нас имеется ряд интересных предложений по оснащению вашего объекта. Менеджеры компании готовы подробно рассказать про ассортимент изготавливаемой продукции, а также помочь рекомендациями в выборе мебели. Мы имеем немалый опыт в разработке дизайна детских магазинов с качественным и функциональным оборудованием для торговли.</p><p>Также специалисты нашей компании по согласованию с заказчиками выполняют разработку эксклюзивной торговой мебели и дизайн проектов магазинов детских товаров любой сложности. Подсчет стоимости заказа выполняется до начала его выполнения, сумма прописывается в договоре и является неизменной. Поэтому наши заказчики могут нам доверять.</p><h3>Почему стоит обдуманно выбирать оборудование для детского магазина</h3><p>Изделия для детей относятся к товарам повышенного спроса. Именно поэтому эта продукция предлагается в коммерческих заведениях различного формата, начиная с рыночных контейнеров и палаток и заканчивая огромными торговыми центрами. Каждого предпринимателя, решившего построить бизнес в данной нише, ждет запредельная конкуренция.</p><p>Для привлечения посетителей и грамотной выкладки товаров потребуется функциональное и оригинально выполненное оборудование для детской обуви, одежды или другой представленной в магазине продукции. Но не стоит впадать в крайность и совершать ошибку, к которой, к сожалению, склонны многие начинающие бизнесмены. Речь идет о покупке торговой мебели в кредит. Нередко те, кто рискнул купить оборудование на кредитные средства и не успел в магазинном бизнесе, в итоге остаются с большими долгами.</p><p>В компании «Искусство интерьеров» заказчикам на выбор предлагаются различные коллекции оборудования, от недорогих до элитных. Наверняка у нас вы найдете то, что вам по карману.</p><p>Возвращаясь к упомянутой ранее теме взаимосвязи тематической направленности товаров с выбором конструкций торговой мебели, стоит подробнее рассмотреть категории детской продукции. Так, в магазине могут продаваться самые различные по габаритам и специфике изделия, например:</p><ul><li>игрушки;</li><li>велосипеды;</li><li>ходунки;</li><li>кроватки;</li><li>коляски;</li><li>стульчики и столы для кормления;</li><li>средства гигиены для детей (подгузники, влажные салфетки, ушные палочки, шампуни, мыла и т.д.);</li><li>детское питание;</li><li>одежда;</li><li>обувь</li></ul><p>и т.д. О том, что выбор торговых конструкций требует взвешенных решений и обдуманного подхода, свидетельствует как минимум данный список возможной для презентации продукции.</p><p>Еще один важный нюанс, который необходимо учитывать при подборе оснащения для детского магазина, – это система функционирования заведения. Выбор в пользу того или иного оборудования для продажи делается в зависимости от того, применяется в торговом зале режим самообслуживания или прилавочный принцип обслуживания.</p><h3>Торговая мебель для детских магазинов коллекции Розовая фантазия</h3><p>Яркими и позитивными красками наполнит детский магазин разработанная нашими дизайнерами коллекция торговой мебели «Розовая фантазия». Её использование поможет эффектно презентовать товары и привлечет внимание юных покупателей к ним. Обратите внимание на фотографии торгового оборудования детского магазина Винни, Москва, ТЦ Беляево, коллекция Розовая фантазия – и вы убедитесь в функциональности и оригинальном исполнении данной серии конструкций. Для производства торговой мебели применяются экологически безопасные материалы. Также при желании вы можете посмотреть на сайте фото детских магазинов оснащенными другими коллекциями торгового оборудования от нашей компании.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/detskie-magaziny-2/">Странице детского торгового оборудования <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-detskix-magazinov/">Дизайн проектов магазинов детских товаров любой сложности <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-detskix-magazinax/">Фото детских магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-kollekcii-rozovaya-fantaziya-v-otkrytyx-detskix-magazinax/">Ещё фотографии детских магазинов коллекции РОЗОВАЯ ФАНТАЗИЯ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-detskix-magazinov-kollekcii-rozovaya-fantaziya/">Посмотреть коллекцию РОЗОВАЯ ФАНТАЗИЯ полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-detskix-magazinov/">На страницу дизайна интерьера детских магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<div class="related-row" data-count="3" id="related-row-1"><a class="related-item" href="/shopsart-preview/dizajn-interera-2-detskogo-magazina-na-osnove-torgovogo-oborudovaniya-rozovaya-fantaziya/" title="Дизайн интерьера 2 детского магазина на основе коллекции торгового оборудования “РОЗОВАЯ ФАНТАЗИЯ”"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/8e4608e6b3e5e34c5d1b.jpg"></span><span class="related-label">РОЗОВАЯ ФАНТАЗИЯ · № 2</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-detskogo-magazina-na-osnove-torgovogo-oborudovaniya-rozovaya-fantaziya/" title="Дизайн интерьера детского магазина на основе коллекции торгового оборудования “РОЗОВАЯ ФАНТАЗИЯ”"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/1780889bbbfae4ecefd2.jpg"></span><span class="related-label">РОЗОВАЯ ФАНТАЗИЯ</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-3-detskogo-magazina-na-osnove-torgovogo-oborudovaniya-rozovaya-fantaziya/" title="Дизайн интерьера 3 детского магазина на основе коллекции торгового оборудования “РОЗОВАЯ ФАНТАЗИЯ”"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/69d0a1289a35d948be72.jpg"></span><span class="related-label">РОЗОВАЯ ФАНТАЗИЯ · № 3</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>2. Торговую мебель для магазина, на основе коллекции “РОЗОВАЯ ФАНТАЗИЯ”, разработала, поставила и установила компания “Искусство интерьеров”. Узнать больше о наших коллекциях мебели для детских магазинов вы можете на странице детского торгового оборудования.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>Все товары, приобретаемые заботливыми родителями в детских магазинах, предназначены для их любимых чад. И именно последние будут пользоваться одеждой, обувью и другими изделиями, купленными в этих торговых заведениях. Однако само посещение детского магазина не всегда доставляет радость малышу. Тем более редки случаи, когда он соглашается задержаться в нем подольше, пока родители изучат ассортимент товаров. Для привлечения внимания непоседливых маленьких посетителей владельцам коммерческих точек следует тщательным образом подбирать торговое оборудование.</p><h3>Советы по оснащению детских магазинов</h3><p>Давно замечено, что дети не спешат уходить оттуда, где им нравится находиться. Потому оформление магазина (в том числе торговая мебель) должно обеспечить комфортную обстановку в коммерческих помещениях. Если малышу понравится пребывание в нем, то он не только задержится вместе с родителями, но в будущем сам попросит маму или папу снова посетить вместе с ним тот самый магазин.</p><p>Каждый предприниматель, открывший торговое заведение по продаже детских товаров, неминуемо сталкивается с задачей его оснащения. Выбирая мебель для детского магазина, следует обращать внимание на материал, из которого изготовлена та или иная коллекция оборудования. Существуют и другие критерии выбора, такие как специфика и тематика товаров, для которых приобретается оборудование для продажи.</p><p>В детских магазинах выбирают изделия юные посетители, а расплачиваются за покупки взрослые. Многие из современных родителей не могут отказать в его просьбе купить ему игрушку или другой товар в момент, когда оба находятся вблизи кассы. Отличным решением будет выкладка вдоль кассовой зоны доступных по цене товаров. Их наверняка будут покупать часто.</p><p>Очень популярными конструкциями являются торговые стеллажи и накопители. Такое оборудование для торговли позволяет выполнить выкладку и хранение различных видов товаров.</p><h3>Где можно купить торговую мебель для детского магазина</h3><p>Компания «Искусство интерьеров» производит оборудование на заказ для разных магазинов. В портфолио наших дизайнеров можно найти самые разнообразные готовые решения в оформлении торговых заведений. Независимо от того, ищете вы оборудование для детской одежды или для другой товарной категории, у нас имеется ряд интересных предложений по оснащению вашего объекта. Менеджеры компании готовы подробно рассказать про ассортимент изготавливаемой продукции, а также помочь рекомендациями в выборе мебели. Мы имеем немалый опыт в разработке дизайна детских магазинов с качественным и функциональным оборудованием для торговли.</p><p>Также специалисты нашей компании по согласованию с заказчиками выполняют разработку эксклюзивной торговой мебели и дизайн проектов магазинов детских товаров любой сложности. Подсчет стоимости заказа выполняется до начала его выполнения, сумма прописывается в договоре и является неизменной. Поэтому наши заказчики могут нам доверять.</p><h3>Почему стоит обдуманно выбирать оборудование для детского магазина</h3><p>Изделия для детей относятся к товарам повышенного спроса. Именно поэтому эта продукция предлагается в коммерческих заведениях различного формата, начиная с рыночных контейнеров и палаток и заканчивая огромными торговыми центрами. Каждого предпринимателя, решившего построить бизнес в данной нише, ждет запредельная конкуренция.</p><p>Для привлечения посетителей и грамотной выкладки товаров потребуется функциональное и оригинально выполненное оборудование для детской обуви, одежды или другой представленной в магазине продукции. Но не стоит впадать в крайность и совершать ошибку, к которой, к сожалению, склонны многие начинающие бизнесмены. Речь идет о покупке торговой мебели в кредит. Нередко те, кто рискнул купить оборудование на кредитные средства и не успел в магазинном бизнесе, в итоге остаются с большими долгами.</p><p>В компании «Искусство интерьеров» заказчикам на выбор предлагаются различные коллекции оборудования, от недорогих до элитных. Наверняка у нас вы найдете то, что вам по карману.</p><p>Возвращаясь к упомянутой ранее теме взаимосвязи тематической направленности товаров с выбором конструкций торговой мебели, стоит подробнее рассмотреть категории детской продукции. Так, в магазине могут продаваться самые различные по габаритам и специфике изделия, например:</p><ul><li>игрушки;</li><li>велосипеды;</li><li>ходунки;</li><li>кроватки;</li><li>коляски;</li><li>стульчики и столы для кормления;</li><li>средства гигиены для детей (подгузники, влажные салфетки, ушные палочки, шампуни, мыла и т.д.);</li><li>детское питание;</li><li>одежда;</li><li>обувь</li></ul><p>и т.д. О том, что выбор торговых конструкций требует взвешенных решений и обдуманного подхода, свидетельствует как минимум данный список возможной для презентации продукции.</p><p>Еще один важный нюанс, который необходимо учитывать при подборе оснащения для детского магазина, – это система функционирования заведения. Выбор в пользу того или иного оборудования для продажи делается в зависимости от того, применяется в торговом зале режим самообслуживания или прилавочный принцип обслуживания.</p><h3>Торговая мебель для детских магазинов коллекции Розовая фантазия</h3><p>Яркими и позитивными красками наполнит детский магазин разработанная нашими дизайнерами коллекция торговой мебели «Розовая фантазия». Её использование поможет эффектно презентовать товары и привлечет внимание юных покупателей к ним. Обратите внимание на фотографии торгового оборудования детского магазина Винни, Москва, ТЦ Беляево, коллекция Розовая фантазия – и вы убедитесь в функциональности и оригинальном исполнении данной серии конструкций. Для производства торговой мебели применяются экологически безопасные материалы. Также при желании вы можете посмотреть на сайте фото детских магазинов оснащенными другими коллекциями торгового оборудования от нашей компании.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/detskie-magaziny-2/">Странице детского торгового оборудования <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-detskix-magazinov/">Дизайн проектов магазинов детских товаров любой сложности <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-detskix-magazinax/">Фото детских магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-kollekcii-rozovaya-fantaziya-v-otkrytyx-detskix-magazinax/">Ещё фотографии детских магазинов коллекции РОЗОВАЯ ФАНТАЗИЯ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-detskix-magazinov-kollekcii-rozovaya-fantaziya/">Посмотреть коллекцию РОЗОВАЯ ФАНТАЗИЯ полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-detskix-magazinov/">На страницу дизайна интерьера детских магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
 <div class="bottom">

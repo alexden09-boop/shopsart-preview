@@ -6,248 +6,7 @@
 <title>КиТ — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -301,23 +60,23 @@ document.addEventListener('error',function(e){
   </filter>
  </defs>
 </svg>
-<section class="split-shell"><div class="wrap split-intro detail-intro"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a><b>/</b><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-knig/">Фотографии торгового оборудования в открытых магазинах книг</a></div><div class="eyebrow"><i></i>МЕГА Химки</div><h1>КиТ</h1><p>Фотографии торгового оборудования острова книг КиТ ТРЦ МЕГА Химки</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-knig/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.415330"><img data-grade="989,1080,951,2,53,42" fetchpriority="high" sizes="(max-width:760px) 94vw, 50vw" srcset="/shopsart-preview/shared/lite/646cff70e82caa59eef4-780q83.webp 780w, /shopsart-photos/media/archive/c0b1edfcdc4e95388d.jpg 794w" src="/shopsart-photos/media/archive/c0b1edfcdc4e95388d.jpg" alt="КиТ" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img data-grade="989,1080,951,2,53,42" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/646cff70e82caa59eef4-192q78.webp 1x" src="/shopsart-photos/media/archive/c0b1edfcdc4e95388d.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption=""><span class="sketch "><img data-grade="980,1080,951,1,51,44" data-aligned="53,58,57,55,98" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/8e5cd7c93cacd3694a16-192q78.webp 1x" src="/shopsart-photos/media/archive/a4b07e2102ed2edcc3.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption=""><span class="sketch "><img data-grade="1006,1050,951,2,54,46" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/81c8e06e109321d4d572-192q78.webp 1x" src="/shopsart-photos/media/archive/335bb9aa6e480b505c.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption=""><span class="sketch "><img data-grade="983,1080,981,2,48,41" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/3e6bce0a9714aa59fc6c-192q78.webp 1x" src="/shopsart-photos/media/archive/9ab07f1c681360a421.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption=""><span class="sketch "><img data-grade="1013,995,951,2,52,45" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/2aba09a654fc1bdba3be-192q78.webp 1x" src="/shopsart-photos/media/archive/9700a703d1a59e7ae3.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption=""><span class="sketch "><img data-grade="995,1080,961,2,53,46" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/d0e61cce4ef2315d752f-192q78.webp 1x" src="/shopsart-photos/media/archive/9ee4591c09a04e942c.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 7" aria-pressed="false" data-select="6" data-photo-caption=""><span class="sketch "><img data-grade="982,1060,968,3,48,39" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/77754d950745a8a5b863-192q78.webp 1x" src="/shopsart-photos/media/archive/f408358d5d0dcd1103.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 8" aria-pressed="false" data-select="7" data-photo-caption=""><span class="sketch "><img data-grade="986,1080,968,3,51,41" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/76ea7faa583b7a1e8255-192q78.webp 1x" src="/shopsart-photos/media/archive/7041d4c4acf3ae740e.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 9" aria-pressed="false" data-select="8" data-photo-caption=""><span class="sketch "><img data-grade="994,1080,951,3,51,46" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/7e9dbb5bbbd59086fb1c-192q78.webp 1x" src="/shopsart-photos/media/archive/f3543e73035e84350a.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 10" aria-pressed="false" data-select="9" data-photo-caption=""><span class="sketch "><img data-grade="963,1080,984,3,46,45" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/2eb02f3f0ab11f33939f-192q78.webp 1x" src="/shopsart-photos/media/archive/2a2b5b0f8690da31c0.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 11" aria-pressed="false" data-select="10" data-photo-caption=""><span class="sketch "><img data-grade="987,1080,951,2,52,50" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/03f4c3b05dbe4d5af289-192q78.webp 1x" src="/shopsart-photos/media/archive/1abfc996400bb4ab25.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 12" aria-pressed="false" data-select="11" data-photo-caption=""><span class="sketch "><img data-grade="963,1080,997,3,56,48" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/4bf85a767c20b0caaaed-192q78.webp 1x" src="/shopsart-photos/media/archive/28af304bdd7e6f8b87.jpg" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 12</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (12)</button></div></div></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap album-equipment" id="equipment" aria-labelledby="equipment-title">
+<section class="split-shell"><div class="wrap split-intro detail-intro"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы</a><b>/</b><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-knig/">Фотографии торгового оборудования в открытых магазинах книг</a></div><div class="eyebrow"><i></i>МЕГА Химки</div><h1>КиТ</h1><p>Фотографии торгового оборудования острова книг КиТ ТРЦ МЕГА Химки</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-knig/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.415330"><img data-fidelity="photo" width="794" height="561" data-grade="989,1080,951,2,53,42" fetchpriority="high" src="/shopsart-photos/media/archive/c0b1edfcdc4e95388d.jpg" alt="КиТ" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/646cff70e82caa59eef4-192q78.webp 192w, /shopsart-photos/media/archive/c0b1edfcdc4e95388d.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="989,1080,951,2,53,42" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/c0b1edfcdc4e95388d.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/8e5cd7c93cacd3694a16-192q78.webp 192w, /shopsart-photos/media/archive/a4b07e2102ed2edcc3.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="980,1080,951,1,51,44" data-aligned="53,58,57,55,98" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/a4b07e2102ed2edcc3.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/81c8e06e109321d4d572-192q78.webp 192w, /shopsart-photos/media/archive/335bb9aa6e480b505c.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="1006,1050,951,2,54,46" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/335bb9aa6e480b505c.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/3e6bce0a9714aa59fc6c-192q78.webp 192w, /shopsart-photos/media/archive/9ab07f1c681360a421.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="983,1080,981,2,48,41" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/9ab07f1c681360a421.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/2aba09a654fc1bdba3be-192q78.webp 192w, /shopsart-photos/media/archive/9700a703d1a59e7ae3.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="1013,995,951,2,52,45" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/9700a703d1a59e7ae3.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/d0e61cce4ef2315d752f-192q78.webp 192w, /shopsart-photos/media/archive/9ee4591c09a04e942c.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="995,1080,961,2,53,46" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/9ee4591c09a04e942c.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 7" aria-pressed="false" data-select="6" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/77754d950745a8a5b863-192q78.webp 192w, /shopsart-photos/media/archive/f408358d5d0dcd1103.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="982,1060,968,3,48,39" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/f408358d5d0dcd1103.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 8" aria-pressed="false" data-select="7" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/76ea7faa583b7a1e8255-192q78.webp 192w, /shopsart-photos/media/archive/7041d4c4acf3ae740e.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="986,1080,968,3,51,41" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/7041d4c4acf3ae740e.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 9" aria-pressed="false" data-select="8" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/7e9dbb5bbbd59086fb1c-192q78.webp 192w, /shopsart-photos/media/archive/f3543e73035e84350a.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="994,1080,951,3,51,46" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/f3543e73035e84350a.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 10" aria-pressed="false" data-select="9" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/2eb02f3f0ab11f33939f-192q78.webp 192w, /shopsart-photos/media/archive/2a2b5b0f8690da31c0.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="963,1080,984,3,46,45" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/2a2b5b0f8690da31c0.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 11" aria-pressed="false" data-select="10" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/03f4c3b05dbe4d5af289-192q78.webp 192w, /shopsart-photos/media/archive/1abfc996400bb4ab25.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="987,1080,951,2,52,50" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/1abfc996400bb4ab25.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 12" aria-pressed="false" data-select="11" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/4bf85a767c20b0caaaed-192q78.webp 192w, /shopsart-photos/media/archive/28af304bdd7e6f8b87.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="963,1080,997,3,56,48" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/28af304bdd7e6f8b87.jpg" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 12</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (12)</button></div></div></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap album-equipment" id="equipment" aria-labelledby="equipment-title">
 <div class="album-heading"><h2 id="equipment-title">Торговое оборудование для книжных магазинов на основе коллекции КНИГОЛЮБ</h2><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-knizhnyx-magazinov-kollekcii-knigolyub/" class="txt">Вся коллекция <span aria-hidden="true">→</span></a></div>
 <div class="album-products"><article class="album-product" id="equipment-1">
 <button type="button" data-equipment data-enlarge data-photo-caption="17 КН. Кассовая зона." aria-label="Увеличить — 17 КН. Кассовая зона." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/4ec9f46230283198.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="soft" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/4ec9f46230283198.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>17 КН. Кассовая зона.</strong></button></article><article class="album-product" id="equipment-2">
 <button type="button" data-equipment data-enlarge data-photo-caption="06 КН. Шкаф для книжного магазина с наклонными полками." aria-label="Увеличить — 06 КН. Шкаф для книжного магазина с наклонными полками." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/fc7fcb07a25051d1.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="soft" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/fc7fcb07a25051d1.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>06 КН. Шкаф для книжного магазина с наклонными полками.</strong></button></article><article class="album-product" id="equipment-3">
 <button type="button" data-equipment data-enlarge data-photo-caption="12 КН. Остров для магазина книг с подиумами." aria-label="Увеличить — 12 КН. Остров для магазина книг с подиумами." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/949c0a5b99a3be24.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/949c0a5b99a3be24.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>12 КН. Остров для магазина книг с подиумами.</strong></button></article></div></section><div class="wrap related-preview" id="related-examples"><section class="related-group" aria-labelledby="related-title-1">
 <div class="related-head"><h2 id="related-title-1" title="Дизайн интерьера книжных магазинов">Дизайн интерьера книжных магазинов</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-1" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-1" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-1"><a class="related-item" href="/shopsart-preview/dizajn-interera-knizhnogo-magazina-kollekciya-torgovogo-oborudovaniya-knigolyub/" title="Дизайн интерьера книжного магазина на основе коллекции торгового оборудования “КНИГОЛЮБ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/5032964ebb71273572cf.jpg"></span><span class="related-label">КНИГОЛЮБ</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-1-knizhnogo-magazina-komiksov-kollekciya-torgovogo-oborudovaniya-knigolyub/" title="Дизайн интерьера 1 книжного магазина комиксов на основе коллекции торгового оборудования “КНИГОЛЮБ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/45381b42da1bbf250263.jpg"></span><span class="related-label">КНИГОЛЮБ · № 1</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-2-knizhnogo-magazina-komiksov-kollekciya-torgovogo-oborudovaniya-knigolyub/" title="Дизайн интерьера 2 книжного магазина комиксов на основе коллекции торгового оборудования “КНИГОЛЮБ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/39174961204f7435f639.jpg"></span><span class="related-label">КНИГОЛЮБ · № 2</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с фотографиями торгового оборудования в открытом острове книг “КиТ”, находящемся в ТРЦ “МЕГА Химки”, Московская область, город Химки, Ленинградское шоссе, 23-й километр, корпус 1. Произвела и поставила оборудование для книжного острова компания “Искусство интерьеров”.</p><p>Узнать больше о наших коллекциях мебели для магазинов книг Вы можете на странице мебели для книжного магазина .</p><p>Торговое оборудование для продажи книг. Мы производим небольшие яркие островные конструкции для торговли книгами. Яркое цветовое пятно посередине торгового центра всегда привлечет к себе внимание. Незамысловатые формы, составленные в виде кубиков, выполненных с изображением букв и детских игрушек, обратит на себя внимание не только родителей, но и детей.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>Наша компания производит торговые острова для продажи книг и других печатных изданий. Оборудование данного типа не теряет своей актуальности, а лишь набирает популярность благодаря ряду преимуществ. Востребованной такую мебель делает еще один фактор. Несмотря на обилие разнообразных гаджетов и возможность читать любую литературу (художественную, учебную, познавательную, религиозную и т.д.) на интернет-сайтах, все же людей продолжают интересовать печатные издания (книги, журналы и т.д.). Островное торговое оборудование удобно для оснащения книжных павильонов или торговых точек в больших торговых центрах.</p><p>Согласитесь, нередко интерес почитать художественное произведение или журнал появляется во время ожидания в метро или на вокзале, либо в дороге. Для тех предпринимателей, которые решили развивать бизнес на продаже книг, островная торговая мебель является отличным вариантом оснащения коммерческого объекта. А купить ее можно в компании «Искусство интерьеров».</p><h3>Этапы выполнения заказа на производство торговых островов для книг</h3><p>По желанию клиента мы изготавливаем функциональное оснащение любого объекта «под ключ». Так, заказать остров для книг можно в таком размере, какой необходим для презентации вашего ассортимента печатной продукции. Стоит отметить комплексность данной услуги. Это значит, что производство торговых островов имеет несколько этапов:</p><ul><li>1. консультирование заказчика;</li><li>2. дизайн-проект оборудования;</li><li>3. внесение доработок или изменений в проект по согласованию с заказчиком;</li><li>4. производство мебели в цехах компании;</li><li>5. доставка и монтаж острова.</li></ul><p>В консультацию входит обсуждение широкого спектра вопросов, касающихся торгового оборудования, а именно:</p><ul><li>плюсы тех или иных материалов, применяемых в производстве торговой мебели;</li><li>конструктивные особенности островов для книг;</li><li>идеи по дизайну и оснащению;</li><li>функциональность и эргономичность островных конструкций;</li><li>стоимость.</li></ul><p>После сравнения разных вариантов по согласованию с заказчиком определяется оптимальная модель оснащения для книжной продукции. Затем ведется скрупулезная работа специалистов над созданием дизайн-проекта торгового островова. 3D- визуализация позволяет на этапе планирования увидеть, как будет выглядеть мебель для книжного магазина. На этом же этапе подготавливается необходимая документация. По желанию заказчика в проект вносятся изменения вплоть до полного утверждения им того варианта, который его полностью устраивает. Затем подготавливается техническое описание конструкций, которые планируется запустить в производство.</p><p>Это делается для того, чтобы мастера в цехах изготовили каждый остров для магазина книг в таком виде и размерах, как этого требует проект. Когда этап производства торгового оборудования завершен, осуществляется его доставка и сборка (по желанию клиента).</p><h3>Почему стоит купить торговую мебель для книг у нас</h3><p>В компании можно заказать как стандартный остров для книжного магазина, так и эксклюзивные варианты такого оснащения. Мы применяем индивидуальный подход к выполнению каждой поступившей к нам заявки. На сайте компании можно выбрать разнообразную мебель для магазина книг. Оформите заявку, используя наши контактные данные. Используя изготовленное нами торговое оборудование для продажи книг, вы будете способствовать развитию своего бизнеса.</p><p>Компании удается поддерживать лояльные цены на выпускаемую продукцию благодаря наличию собственных цехов, оборудованных современными промышленными станками. Мы не перекупаем, а сами разрабатываем и изготавливаем торговую мебель. Поэтому наши заказчики могут рассчитывать на справедливую стоимость торговых островов и других конструкций для книг.</p><h3>Как определяется стоимость оборудования для книжного магазина</h3><p>Независимо от того, к какому ценовому сегменту относится применяемое в магазине оснащение – эконом, среднего или премиум класса – оно должно быть вместительным, практичным, удобным в использовании и стильным. На стоимость торговых конструкций влияют такие факторы, как сложность дизайна мебели, применяемые материалы, установка встроенной подсветки, монтаж.</p><p>Как известно, для изготовления торгового оборудования может использоваться различное сырье. При определении стоимости заказа учитывается то, из каких материалов будут выполнены фасады и корпусы конструкций, какие крепежи и фурнитуру установят, будет ли оснащаться торговая мебель подсветкой. Также при подсчете берут во внимание размеры торговых островов. Чем больше габаритные размеры острова, тем больше материала потребуется для его изготовления. Повлияет на стоимость заказа и внутренняя комплектация.</p><p>Так, если остров, по желанию заказчика, оснащается дополнительными элементами (ящиками и секциями для хранения товарных запасов, полками и делениями), то за такую функциональность придется доплатить. Если заказчику нужны застекленные торговые конструкции, в стоимость войдет цена стекла.</p><p>Большое значение имеет дизайн торгового оборудования. От его сложности напрямую зависит стоимость заказа. Так, радиусные и гнутые фасады конструкций обойдутся дороже стандартных прямых форм. Все потому, что их сложнее изготавливать.</p><p>Однако все вышеперечисленные затраты окупятся привлечением целевой аудитории, а это важнее для бизнеса. Фотографии торгового оборудования острова книг КиТ, ТРЦ МЕГА, Химки, демонстрируют, какой уют и эстетику создают в своих заведениях предприниматели, для которых при выборе оснащения качество и оригинальность стоят на первом месте.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-knig/">Можете на странице мебели для книжного магазина <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-knizhnyx-magazinov-kollekcii-knigolyub/">Посмотреть коллекцию КНИГОЛЮБ полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-knizhnyx-magazinov/">На страницу дизайна интерьера книжных магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<div class="related-row" data-count="3" id="related-row-1"><a class="related-item" data-sa-link href="/shopsart-preview/dizajn-interera-knizhnogo-magazina-kollekciya-torgovogo-oborudovaniya-knigolyub/" title="Дизайн интерьера книжного магазина на основе коллекции торгового оборудования “КНИГОЛЮБ”"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/5032964ebb71273572cf.jpg"></span><span class="related-label">КНИГОЛЮБ</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-1-knizhnogo-magazina-komiksov-kollekciya-torgovogo-oborudovaniya-knigolyub/" title="Дизайн интерьера 1 книжного магазина комиксов на основе коллекции торгового оборудования “КНИГОЛЮБ”"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/45381b42da1bbf250263.jpg"></span><span class="related-label">КНИГОЛЮБ · № 1</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-2-knizhnogo-magazina-komiksov-kollekciya-torgovogo-oborudovaniya-knigolyub/" title="Дизайн интерьера 2 книжного магазина комиксов на основе коллекции торгового оборудования “КНИГОЛЮБ”"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/39174961204f7435f639.jpg"></span><span class="related-label">КНИГОЛЮБ · № 2</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с фотографиями торгового оборудования в открытом острове книг “КиТ”, находящемся в ТРЦ “МЕГА Химки”, Московская область, город Химки, Ленинградское шоссе, 23-й километр, корпус 1. Произвела и поставила оборудование для книжного острова компания “Искусство интерьеров”.</p><p>Узнать больше о наших коллекциях мебели для магазинов книг Вы можете на странице мебели для книжного магазина .</p><p>Торговое оборудование для продажи книг. Мы производим небольшие яркие островные конструкции для торговли книгами. Яркое цветовое пятно посередине торгового центра всегда привлечет к себе внимание. Незамысловатые формы, составленные в виде кубиков, выполненных с изображением букв и детских игрушек, обратит на себя внимание не только родителей, но и детей.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>Наша компания производит торговые острова для продажи книг и других печатных изданий. Оборудование данного типа не теряет своей актуальности, а лишь набирает популярность благодаря ряду преимуществ. Востребованной такую мебель делает еще один фактор. Несмотря на обилие разнообразных гаджетов и возможность читать любую литературу (художественную, учебную, познавательную, религиозную и т.д.) на интернет-сайтах, все же людей продолжают интересовать печатные издания (книги, журналы и т.д.). Островное торговое оборудование удобно для оснащения книжных павильонов или торговых точек в больших торговых центрах.</p><p>Согласитесь, нередко интерес почитать художественное произведение или журнал появляется во время ожидания в метро или на вокзале, либо в дороге. Для тех предпринимателей, которые решили развивать бизнес на продаже книг, островная торговая мебель является отличным вариантом оснащения коммерческого объекта. А купить ее можно в компании «Искусство интерьеров».</p><h3>Этапы выполнения заказа на производство торговых островов для книг</h3><p>По желанию клиента мы изготавливаем функциональное оснащение любого объекта «под ключ». Так, заказать остров для книг можно в таком размере, какой необходим для презентации вашего ассортимента печатной продукции. Стоит отметить комплексность данной услуги. Это значит, что производство торговых островов имеет несколько этапов:</p><ul><li>1. консультирование заказчика;</li><li>2. дизайн-проект оборудования;</li><li>3. внесение доработок или изменений в проект по согласованию с заказчиком;</li><li>4. производство мебели в цехах компании;</li><li>5. доставка и монтаж острова.</li></ul><p>В консультацию входит обсуждение широкого спектра вопросов, касающихся торгового оборудования, а именно:</p><ul><li>плюсы тех или иных материалов, применяемых в производстве торговой мебели;</li><li>конструктивные особенности островов для книг;</li><li>идеи по дизайну и оснащению;</li><li>функциональность и эргономичность островных конструкций;</li><li>стоимость.</li></ul><p>После сравнения разных вариантов по согласованию с заказчиком определяется оптимальная модель оснащения для книжной продукции. Затем ведется скрупулезная работа специалистов над созданием дизайн-проекта торгового островова. 3D- визуализация позволяет на этапе планирования увидеть, как будет выглядеть мебель для книжного магазина. На этом же этапе подготавливается необходимая документация. По желанию заказчика в проект вносятся изменения вплоть до полного утверждения им того варианта, который его полностью устраивает. Затем подготавливается техническое описание конструкций, которые планируется запустить в производство.</p><p>Это делается для того, чтобы мастера в цехах изготовили каждый остров для магазина книг в таком виде и размерах, как этого требует проект. Когда этап производства торгового оборудования завершен, осуществляется его доставка и сборка (по желанию клиента).</p><h3>Почему стоит купить торговую мебель для книг у нас</h3><p>В компании можно заказать как стандартный остров для книжного магазина, так и эксклюзивные варианты такого оснащения. Мы применяем индивидуальный подход к выполнению каждой поступившей к нам заявки. На сайте компании можно выбрать разнообразную мебель для магазина книг. Оформите заявку, используя наши контактные данные. Используя изготовленное нами торговое оборудование для продажи книг, вы будете способствовать развитию своего бизнеса.</p><p>Компании удается поддерживать лояльные цены на выпускаемую продукцию благодаря наличию собственных цехов, оборудованных современными промышленными станками. Мы не перекупаем, а сами разрабатываем и изготавливаем торговую мебель. Поэтому наши заказчики могут рассчитывать на справедливую стоимость торговых островов и других конструкций для книг.</p><h3>Как определяется стоимость оборудования для книжного магазина</h3><p>Независимо от того, к какому ценовому сегменту относится применяемое в магазине оснащение – эконом, среднего или премиум класса – оно должно быть вместительным, практичным, удобным в использовании и стильным. На стоимость торговых конструкций влияют такие факторы, как сложность дизайна мебели, применяемые материалы, установка встроенной подсветки, монтаж.</p><p>Как известно, для изготовления торгового оборудования может использоваться различное сырье. При определении стоимости заказа учитывается то, из каких материалов будут выполнены фасады и корпусы конструкций, какие крепежи и фурнитуру установят, будет ли оснащаться торговая мебель подсветкой. Также при подсчете берут во внимание размеры торговых островов. Чем больше габаритные размеры острова, тем больше материала потребуется для его изготовления. Повлияет на стоимость заказа и внутренняя комплектация.</p><p>Так, если остров, по желанию заказчика, оснащается дополнительными элементами (ящиками и секциями для хранения товарных запасов, полками и делениями), то за такую функциональность придется доплатить. Если заказчику нужны застекленные торговые конструкции, в стоимость войдет цена стекла.</p><p>Большое значение имеет дизайн торгового оборудования. От его сложности напрямую зависит стоимость заказа. Так, радиусные и гнутые фасады конструкций обойдутся дороже стандартных прямых форм. Все потому, что их сложнее изготавливать.</p><p>Однако все вышеперечисленные затраты окупятся привлечением целевой аудитории, а это важнее для бизнеса. Фотографии торгового оборудования острова книг КиТ, ТРЦ МЕГА, Химки, демонстрируют, какой уют и эстетику создают в своих заведениях предприниматели, для которых при выборе оснащения качество и оригинальность стоят на первом месте.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-knig/">Можете на странице мебели для книжного магазина <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-knizhnyx-magazinov-kollekcii-knigolyub/">Посмотреть коллекцию КНИГОЛЮБ полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-knizhnyx-magazinov/">На страницу дизайна интерьера книжных магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
 <div class="bottom">

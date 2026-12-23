@@ -6,248 +6,7 @@
 <title>Магазины бижутерии — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -303,40 +62,40 @@ document.addEventListener('error',function(e){
 </svg>
 <section class="split-shell"><div class="wrap split-intro">
  <div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a> <b>/</b> <a href="/shopsart-preview/catalog/">Каталог</a></div><h1>Магазины бижутерии</h1><p>Бижутерия – это особый вид товара. Очень важно преподнести украшения во всей красе, обеспечить легкий доступ для клиента, чтобы возбудить живой интерес.</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="#selection">Смотреть коллекции <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div>
- <span class="sketch opening" style="--mobile-frame:1.333333"><img data-grade="1000,987,1007,2,49,67" fetchpriority="high" sizes="(max-width:760px) 94vw, 50vw" srcset="/shopsart-preview/shared/lite/a316d5076cfe52c2eb77-780q83.webp 780w, /shopsart-preview/media/cat/5c16c28530897d9d.webp 1448w" src="/shopsart-preview/media/cat/5c16c28530897d9d.webp" alt="Фотографии торгового оборудования в открытом магазине авторской бижутерии “Salmanova” г. Самара на основе коллекции “РОЗОВЫЙ БУКЕТ”"></span></div></section><div id="selection" class="wrap collection catalog-groups"><div class="catalog-tools"><div class="project-search"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"/></svg><input type="search" id="list-query" placeholder="Поиск по разделу" aria-label="Поиск по разделу"></div>
+ <span class="sketch opening" style="--mobile-frame:1.333333"><img sizes="(max-width:760px) 94vw, 50vw" srcset="/shopsart-preview/shared/lite/a316d5076cfe52c2eb77-780q83.webp 780w, /shopsart-preview/media/cat/5c16c28530897d9d.webp 1448w" data-fidelity="fine" width="1448" height="1086" data-grade="1000,987,1007,2,49,67" fetchpriority="high" src="/shopsart-preview/media/cat/5c16c28530897d9d.webp" alt="Фотографии торгового оборудования в открытом магазине авторской бижутерии “Salmanova” г. Самара на основе коллекции “РОЗОВЫЙ БУКЕТ”"></span></div></section><div id="selection" class="wrap collection catalog-groups"><div class="catalog-tools"><div class="project-search"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"/></svg><input type="search" id="list-query" placeholder="Поиск по разделу" aria-label="Поиск по разделу"></div>
         <details class="catalog-filter"><summary aria-label="Выбрать раздел" title="Выбрать раздел"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0"/></svg></summary>
           <div class="filters" role="group" aria-label="Разделы каталога"><button type="button" aria-pressed="true" data-filter="">Все разделы</button><button type="button" data-filter="Коллекции" aria-pressed="false">Коллекции<span>3</span></button><button type="button" data-filter="Дизайн-проекты" aria-pressed="false">Дизайн-проекты<span>2</span></button><button type="button" data-filter="Интерьеры" aria-pressed="false">Дизайн интерьера<span>3</span></button><button type="button" data-filter="Реализованные проекты" aria-pressed="false">Реализованные магазины<span>3</span></button></div>
         </details></div>
       <section class="catalog-band" aria-labelledby="catalog-heading-1" data-section="Коллекции">
           <div class="sec-head"><h2 id="catalog-heading-1">Коллекции</h2></div>
           <div class="samples "><article class="sample" data-group="Коллекции">
-   <a href="/shopsart-preview/torgovaya-mebel-dlya-magazinov-bizhuterii-kollekcii-bizhulend/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.400000"><img data-grade="963,987,988,0,42,52" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/0242d3b2ad0450afb400-496q80.webp 496w, /shopsart-preview/shared/lite/0242d3b2ad0450afb400-800q83.webp 800w" src="/shopsart-preview/media/cat/7412b6b5c3933a3c.webp" alt="Коллекция торгового оборудования “БИЖУЛЕНД” для магазинов бижутерии"></span><span class="sample-caption"><strong>Бижуленд</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/torgovaya-mebel-dlya-magazinov-bizhuterii-kollekcii-bizhulend/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.400000"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/0242d3b2ad0450afb400-496q80.webp 496w, /shopsart-preview/shared/lite/0242d3b2ad0450afb400-800q83.webp 800w, /shopsart-preview/media/cat/7412b6b5c3933a3c.webp 1484w" data-fidelity="photo" width="1484" height="1060" data-grade="963,987,988,0,42,52" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/7412b6b5c3933a3c.webp" alt="Коллекция торгового оборудования “БИЖУЛЕНД” для магазинов бижутерии"></span><span class="sample-caption"><strong>Бижуленд</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="Коллекции">
-   <a href="/shopsart-preview/kollekciya-rozovyj-buket/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.333333"><img data-grade="988,987,1058,0,52,45" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/f04121408d7a3df6bfd6-496q80.webp 496w, /shopsart-preview/shared/lite/f04121408d7a3df6bfd6-680q83.webp 680w" src="/shopsart-preview/media/cat/8c1bb09b7c9bfea7.jpg" alt="Коллекция “Розовый букет”" data-photo-view="print"></span><span class="sample-caption"><strong>Розовый букет</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/kollekciya-rozovyj-buket/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.333333"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/f04121408d7a3df6bfd6-496q80.webp 496w, /shopsart-preview/media/cat/8c1bb09b7c9bfea7.jpg 680w" data-fidelity="photo" width="680" height="510" data-grade="988,987,1058,0,52,45" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/8c1bb09b7c9bfea7.jpg" alt="Коллекция “Розовый букет”" data-photo-view="print"></span><span class="sample-caption"><strong>Розовый букет</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="Коллекции">
-   <a href="/shopsart-preview/kollekciya-de-luxe/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.728512"><img data-grade="963,987,1044,0,50,54" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/1c7d0077bbb347a3c5ea-496q80.webp 496w, /shopsart-preview/shared/lite/1c7d0077bbb347a3c5ea-800q83.webp 800w" src="/shopsart-preview/media/cat/59a2b8ba91a06bc0.webp" alt="Коллекция “De Luxe”"></span><span class="sample-caption"><strong>De Luxe</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/kollekciya-de-luxe/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.728512"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/1c7d0077bbb347a3c5ea-496q80.webp 496w, /shopsart-preview/shared/lite/1c7d0077bbb347a3c5ea-800q83.webp 800w, /shopsart-preview/media/cat/59a2b8ba91a06bc0.webp 1649w" data-fidelity="soft" width="1649" height="954" data-grade="963,987,1044,0,50,54" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/59a2b8ba91a06bc0.webp" alt="Коллекция “De Luxe”"></span><span class="sample-caption"><strong>De Luxe</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article></div></section><section class="catalog-band" aria-labelledby="catalog-heading-2" data-section="Дизайн-проекты">
           <div class="sec-head"><h2 id="catalog-heading-2">Дизайн-проекты</h2><a class="txt" href="/shopsart-preview/dizajn-proekty-magazinov-bizhuterii/">Все дизайн-проекты <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
           <div class="samples duo"><article class="sample" data-group="Дизайн-проекты">
-   <a href="/shopsart-preview/dizajn-proekt-magazina-avtorskoj-bizhuterii-salmanova/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.413270"><img loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/daf484e3f8b939b174c2-496q80.webp 496w, /shopsart-preview/shared/lite/daf484e3f8b939b174c2-800q83.webp 800w" src="/shopsart-preview/media/cat/24f4fb8ab28e9644.webp" alt="Дизайн-проект магазина авторской бижутерии “Salmanova”"></span><span class="sample-caption"><strong>Salmanova</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-proekt-magazina-avtorskoj-bizhuterii-salmanova/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.413270"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/daf484e3f8b939b174c2-496q80.webp 496w, /shopsart-preview/shared/lite/daf484e3f8b939b174c2-800q83.webp 800w, /shopsart-preview/media/cat/24f4fb8ab28e9644.webp 1491w" data-fidelity="line" width="1491" height="1055" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/24f4fb8ab28e9644.webp" alt="Дизайн-проект магазина авторской бижутерии “Salmanova”"></span><span class="sample-caption"><strong>Salmanova</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="Дизайн-проекты">
-   <a href="/shopsart-preview/dizajn-proekt-magazina-bizhumagiya/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.379213"><img loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/f797881b8fe43c1f4b55-496q80.webp 496w, /shopsart-preview/shared/lite/f797881b8fe43c1f4b55-800q83.webp 800w" src="/shopsart-preview/media/cat/d2526bcc8268bc31.webp" alt="Дизайн-проект магазина бижутерии “Бижумагия”"></span><span class="sample-caption"><strong>Бижумагия</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-proekt-magazina-bizhumagiya/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.379213"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/f797881b8fe43c1f4b55-496q80.webp 496w, /shopsart-preview/shared/lite/f797881b8fe43c1f4b55-800q83.webp 800w, /shopsart-preview/media/cat/d2526bcc8268bc31.webp 1473w" data-fidelity="line" width="1473" height="1068" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/d2526bcc8268bc31.webp" alt="Дизайн-проект магазина бижутерии “Бижумагия”"></span><span class="sample-caption"><strong>Бижумагия</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article></div></section><section class="catalog-band" aria-labelledby="catalog-heading-3" data-section="Интерьеры">
           <div class="sec-head"><h2 id="catalog-heading-3">Дизайн интерьера</h2><a class="txt" href="/shopsart-preview/dizajn-interera-magazinov-bizhuterii/">Все интерьеры <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
           <div class="samples "><article class="sample" data-group="Интерьеры">
-   <a href="/shopsart-preview/dizajn-interera-magazina-bizhuterii-kollekciya-torgovogo-oborudovaniya-de-luxe/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415560"><img data-grade="984,987,956,2,52,32" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/7f2481b77db6346089f8-496q80.webp 496w, /shopsart-preview/shared/lite/7f2481b77db6346089f8-800q83.webp 800w" src="/shopsart-preview/media/cat/c6fa4f0421264711.webp" alt="Дизайн интерьера магазина бижутерии на основе коллекции торгового оборудования “DE LUXE”"></span><span class="sample-caption"><strong>De Luxe № 1</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-magazina-bizhuterii-kollekciya-torgovogo-oborudovaniya-de-luxe/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415560"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/7f2481b77db6346089f8-496q80.webp 496w, /shopsart-preview/shared/lite/7f2481b77db6346089f8-800q83.webp 800w, /shopsart-preview/media/cat/c6fa4f0421264711.webp 1492w" data-fidelity="photo" width="1492" height="1054" data-grade="984,987,956,2,52,32" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/c6fa4f0421264711.webp" alt="Дизайн интерьера магазина бижутерии на основе коллекции торгового оборудования “DE LUXE”"></span><span class="sample-caption"><strong>De Luxe № 1</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="Интерьеры">
-   <a href="/shopsart-preview/dizajn-interera-magazina-bizhuterii-kollekciya-torgovogo-oborudovaniya-bizhulend/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415560"><img data-grade="974,987,951,1,48,43" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/9d49b2ca15347a307e45-496q80.webp 496w, /shopsart-preview/shared/lite/9d49b2ca15347a307e45-800q83.webp 800w" src="/shopsart-preview/media/cat/19975b4b4de23248.webp" alt="Дизайн интерьера магазина бижутерии на основе коллекции торгового оборудования “БИЖУЛЕНД”"></span><span class="sample-caption"><strong>Бижуленд</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-magazina-bizhuterii-kollekciya-torgovogo-oborudovaniya-bizhulend/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415560"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/9d49b2ca15347a307e45-496q80.webp 496w, /shopsart-preview/shared/lite/9d49b2ca15347a307e45-800q83.webp 800w, /shopsart-preview/media/cat/19975b4b4de23248.webp 1492w" data-fidelity="fine" width="1492" height="1054" data-grade="974,987,951,1,48,43" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/19975b4b4de23248.webp" alt="Дизайн интерьера магазина бижутерии на основе коллекции торгового оборудования “БИЖУЛЕНД”"></span><span class="sample-caption"><strong>Бижуленд</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="Интерьеры">
-   <a href="/shopsart-preview/dizajn-interera-2-magazina-bizhuterii-kollekciya-torgovogo-oborudovaniya-de-luxe/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415560"><img data-grade="963,987,970,3,43,45" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/b135783ab8638401b7a0-496q80.webp 496w, /shopsart-preview/shared/lite/b135783ab8638401b7a0-800q83.webp 800w" src="/shopsart-preview/media/cat/ad3c68758cf4a762.webp" alt="Дизайн интерьера 2 магазина бижутерии на основе коллекции торгового оборудования “DE LUXE”"></span><span class="sample-caption"><strong>De Luxe № 2</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-2-magazina-bizhuterii-kollekciya-torgovogo-oborudovaniya-de-luxe/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415560"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/b135783ab8638401b7a0-496q80.webp 496w, /shopsart-preview/shared/lite/b135783ab8638401b7a0-800q83.webp 800w, /shopsart-preview/media/cat/ad3c68758cf4a762.webp 1492w" data-fidelity="fine" width="1492" height="1054" data-grade="963,987,970,3,43,45" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/ad3c68758cf4a762.webp" alt="Дизайн интерьера 2 магазина бижутерии на основе коллекции торгового оборудования “DE LUXE”"></span><span class="sample-caption"><strong>De Luxe № 2</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article></div></section><section class="catalog-band" aria-labelledby="catalog-heading-4" data-section="Реализованные проекты">
           <div class="sec-head"><h2 id="catalog-heading-4">Реализованные магазины</h2><a class="txt" href="/shopsart-preview/fotografii-otkrytyx-magazinov-bizhuterii/">Все работы <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
           <div class="samples "><article class="sample" data-group="Реализованные проекты">
-   <a href="/shopsart-preview/magazin-bizhuterii-5/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.333333"><img data-grade="1000,987,1007,2,49,67" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/a316d5076cfe52c2eb77-496q80.webp 496w, /shopsart-preview/shared/lite/a316d5076cfe52c2eb77-800q83.webp 800w" src="/shopsart-preview/media/cat/5c16c28530897d9d.webp" alt="Фотографии торгового оборудования в открытом магазине авторской бижутерии “Salmanova” г. Самара на основе коллекции “РОЗОВЫЙ БУКЕТ”"></span><span class="sample-caption"><strong>Salmanova</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/magazin-bizhuterii-5/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.333333"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/a316d5076cfe52c2eb77-496q80.webp 496w, /shopsart-preview/shared/lite/a316d5076cfe52c2eb77-800q83.webp 800w, /shopsart-preview/media/cat/5c16c28530897d9d.webp 1448w" data-fidelity="fine" width="1448" height="1086" data-grade="1000,987,1007,2,49,67" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/5c16c28530897d9d.webp" alt="Фотографии торгового оборудования в открытом магазине авторской бижутерии “Salmanova” г. Самара на основе коллекции “РОЗОВЫЙ БУКЕТ”"></span><span class="sample-caption"><strong>Salmanova</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="Реализованные проекты">
-   <a href="/shopsart-preview/magazin-bizhuterii-1/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.332863"><img data-grade="972,1080,993,0,51,61" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/1e5b6c6eb0ad5a0e1c97-496q80.webp 496w, /shopsart-preview/shared/lite/1e5b6c6eb0ad5a0e1c97-800q83.webp 800w" src="/shopsart-preview/media/cat/1393233bda70e611.jpg" alt="Фотографии торгового оборудования в открытом магазине бижутерии “Bijoux Mania” на основе коллекции “DE LUXE”" data-photo-view="print"></span><span class="sample-caption"><strong>Bijoux Mania № 1</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/magazin-bizhuterii-1/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.332863"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/1e5b6c6eb0ad5a0e1c97-496q80.webp 496w, /shopsart-preview/shared/lite/1e5b6c6eb0ad5a0e1c97-800q83.webp 800w, /shopsart-preview/media/cat/1393233bda70e611.jpg 945w" data-fidelity="photo" width="945" height="709" data-grade="972,1080,993,0,51,61" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/1393233bda70e611.jpg" alt="Фотографии торгового оборудования в открытом магазине бижутерии “Bijoux Mania” на основе коллекции “DE LUXE”" data-photo-view="print"></span><span class="sample-caption"><strong>Bijoux Mania № 1</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="Реализованные проекты">
-   <a href="/shopsart-preview/magazin-bizhuterii-4-2/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.332863"><img data-grade="993,1044,951,3,50,58" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/bd3e9ef974570e2d1782-496q80.webp 496w, /shopsart-preview/shared/lite/bd3e9ef974570e2d1782-800q83.webp 800w" src="/shopsart-preview/media/cat/d65ccc5d7b2d00d4.jpg" alt="Фотографии торгового оборудования в открытом магазине бижутерии 2 “Bijoux Mania” на основе коллекции “DE LUXE”" data-photo-view="print"></span><span class="sample-caption"><strong>Bijoux Mania № 2</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/magazin-bizhuterii-4-2/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.332863"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/bd3e9ef974570e2d1782-496q80.webp 496w, /shopsart-preview/shared/lite/bd3e9ef974570e2d1782-800q83.webp 800w, /shopsart-preview/media/cat/d65ccc5d7b2d00d4.jpg 945w" data-fidelity="photo" width="945" height="709" data-grade="993,1044,951,3,50,58" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/d65ccc5d7b2d00d4.jpg" alt="Фотографии торгового оборудования в открытом магазине бижутерии 2 “Bijoux Mania” на основе коллекции “DE LUXE”" data-photo-view="print"></span><span class="sample-caption"><strong>Bijoux Mania № 2</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article></div></section><div hidden class="no-projects"><p>По вашему запросу ничего не найдено.</p><button class="under" data-reset>Сбросить фильтры</button></div></div><div class="wrap next-links"><a class="txt" href="/shopsart-preview/catalog/">Каталог <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="txt" href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Расстановка оборудования в 3D — бесплатно <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="txt" href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>Бижутерия – это особый вид товара. Очень важно преподнести украшения во всей красе, обеспечить легкий доступ для клиента, чтобы возбудить живой интерес.</p><p>Все это поможет сделать специальное торговое оборудование для бижутерии. Стильные стеллажи и витрины раскроют все достоинства ярких и оригинальных аксессуаров. При этом огромную роль играет и правильное освещение, которое подчеркнет красоту изделий. Компания «Искусство интерьеров» предлагает широкий ассортимент торговой мебели для магазинов бижутерии различного класса, в том числе изготовляем оборудование по индивидуальному заказу.</p><p>На производстве мы можем изготовить торговое оборудование на заказ конкретно для вашего магазина – по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели для детского магазина следуя вашим пожеланиям.</p><p>Глубоко заблуждаются те предприниматели, которые убеждены в том, что для размещения и демонстрации бижутерии в магазине необходимы лишь витрины и торговые прилавки. На самом деле оснащение коммерческих объектов, реализующих украшения, может и даже должно быть более разнообразным. В данной статье вы узнаете более подробно о том, какие виды торговых конструкций уместно использовать для презентации товаров данной категории.</p><h3>Виды оборудования для магазина бижутерии</h3><p>Правильный выбор оснащения поможет сделать более эффектной и привлекательной демонстрацию украшений, позволит персоналу магазина осуществить грамотную выкладку товарного ассортимента, а также сделает интерьер торгового зала привлекательным в глазах покупателей. В том случае, когда предприниматель не покупает готовые конструкции, а заказывает торговое оборудование по индивидуальным размерам и по эксклюзивному дизайну, его коммерческое заведение будет выигрышно отличаться от конкурентных площадок.</p><p>Полноценное оснащение магазина бижутерии включает в себя следующие виды функциональных конструкций:</p><ul><li>1. Прилавки. Торговая мебель данного типа представляет собой преимущественно низкие по высоте изделия, имеющие нишу из стекла. Применение прилавков весьма удобно для демонстрации бижутерии.</li><li>2. Торговые системы. По сути, эта мебель способна заменить классическое оснащение. Современные торговые системы можно крепить на стены. Это удобное и вместительное торговое оборудование.</li><li>3. Витрины. Их часто используют для презентации бижутерии. Витрины для украшений вмещают в себя немало ассортимента. Стоит отметить, что оборудование данного типа смотрится в любом интерьере гармонично и никак не утяжеляет его. Напротив, практически любая витрина для бижутерии выглядит легко, даже невесомо в пространстве торгового зала.</li><li>4. Демо-формы. С помощью мини-манекенов, имитирующих шею, зону декольте и руку, можно продемонстрировать, как то или иное украшение будет смотреться на теле человека. Стоит отметить, что больше всего покупателей привлекает именно та бижутерия, которая красуется на демоформах. По сути, данные конструкции обеспечивают наилучшую демонстрацию украшений.</li><li>5. Кассовые столы и стойки. Наличие этого оборудование необходимо для обеспечения удобного процесса платежно-расчетных операций и упаковки товаров.</li><li>6. Пуфики, банкетки и другая мягкая мебель. В торговом зале необходимо не только выставочное оборудование для бижутерии. Важно обеспечить покупателям комфортное пребывание в магазине. Помогут в этом мягкие пуфики, небольшие диваны, удобные кресла и банкетки. Каждый покупатель будет рад возможности передохнуть, спокойно посидеть и не спеша подумать о том, какое украшение лучше выбрать.</li><li>7. Журнальные столики. Как правило, их устанавливают вблизи диванов и банкеток для того, чтобы клиенты могли сидя рассмотреть и примерить разные модели украшений.</li><li>8. Накопители. Так называются ящики, оснащенные запирающимися на ключ дверцами. В накопителях удобно хранить товарные запасы.</li></ul><p>Заказать качественную и стильную мебель для магазинов можно в компании «Искусство интерьеров». Наши специалисты подберут оптимальные решения для функционального оснащения вашего заведения. Компания производит торговое оборудование из сертифицированных материалов. Поэтому вы можете быть уверены в том, что изготовленная нами стойка для бижутерии или любая другая торговая мебель прослужит долго.</p><h3>Почему так важно правильно подобрать торговое оборудование для украшений</h3><p>Надо отдать должное производителям бижутерии. Они предлагают женщинам, мужчинам и детям такие привлекательные украшения, что многие люди уже не представляют себе полноценного модного образа без браслета, кольца, перстня, подвески или бус. Высокий спрос на данную продукцию стал причиной появления большого количества магазинов бижутерии. Сегодня торговых точек, реализующих украшения из искусственных камней и позолоченного металла, не меньше, чем ювелирных салонов.</p><p>Высокий спрос на бижутерию вполне понятен и объясним. Эти изделия смотрятся красиво, способны придать стильную изюминку любому образу и при этом стоят совсем недорого. Цены на бижутерию в несколько раз ниже, чем на золотые украшения. Благодаря этому потребители могут покупать много разных колец, браслетов и подвесок, дополняя ими каждый свой наряд. Сегодня люди предпочитают выбирать недорогие украшения в тех магазинах, которые предлагают широкий ассортимент качественной и стильной бижутерии. Но для правильной выкладки разнообразия таких изделий потребуется функциональное оснащение.</p><p>Когда все торговое оборудование для бижутерии – витрины, прилавки, стойки – выполнены в едином стиле, это придает целостность интерьеру магазина. К тому же, со вкусом подобранное оснащение привлекает покупателей и вызывает у них интерес к представленной продукции. К примеру, если в стильный шкаф для бижутерии разместить дорогие украшения, то это не только обезопасит товары от краж, но также подчеркнет их эксклюзивность.</p><p>Как показывает практика, эффектная демонстрация ассортимента положительно влияет на продажи. Поэтому прежде, чем купить оборудование для бижутерии, обратите внимание на то, насколько оригинальны рассматриваемые вами варианты торгового оснащения. Необычная мебель в магазине повышает доверие покупателей к качеству товаров. Так, изготовленный по эксклюзивному дизайну комод для бижутерии может стать эффективным маркетинговым инструментом, привлекающим целевую аудиторию.</p><p>Чаще всего украшения покупают женщины. Магазины бижутерии посещают и мужчины, но опять-таки в основном для того, чтобы выбрать украшения для любимых дам. Оснащение торгового зала должно вызвать интерес к ассортименту реализуемых изделий у каждого посетителя заведения. Если предпринимателю удастся добиться этой цели, то можно утверждать, что он правильно подобрал оборудование для магазина бижутерии.</p><p>Стандартные торговые конструкции не помогут повысить узнаваемость коммерческого заведения. Напротив, ваш магазин затеряется среди сотен других, оснащенных подобным образом. Так стоит ли отдавать предпочтение стандартным решениям?! Заказывая по индивидуальному дизайн-проекту торговое оборудование для магазинов бижутерии, предприниматели в результате получают по-праздничному особенную атмосферу в заведении. Она притягивает и манит покупателей. Помимо этого, такое оснащение способствует грамотной выкладке товаров и удобному зонированию пространства в магазине.</p><p>Витрины, прилавки, подставки, зеркала, банкетки, органайзеры, стеллажи, торговые системы – все эти и другие функциональные конструкции значительно упрощают организацию торговли. Комбинируя разные виды торгового оборудования, выполненные в одной цветовой гамме, можно создать привлекательную обстановку в коммерческом заведении и эффектно презентовать товар. Если необходимо рационально использовать торговое пространство в магазине, заказывайте мебель по индивидуальным размерам. Данную услугу предоставляет наша компания “Искусство интерьеров”.</p><p>При необходимости мы оснастим торговую мебель для бижутерии освещением светодиодами, ценникодержателями, замками, табличками, указателями и закаленным стеклом. В короткие сроки мы создадим дизайн-проект и поставим все необходимое для Вашего магазина торговое оборудование, а также произведем монтаж торговой мебели.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/dizajn-proekty-magazinov-bizhuterii/">На страницу дизайн-проектов магазинов бижутерии <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-bizhuterii/">На страницу дизайна интерьеров магазинов бижутерии <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-otkrytyx-magazinov-bizhuterii/">На страницу фотографий торгового оборудования в магазинах бижутерии <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovaya-mebel-dlya-magazinov-bizhuterii-kollekcii-bizhulend/">Коллекция торгового оборудования “БИЖУЛЕНД” для магазинов бижутерии <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/kollekciya-rozovyj-buket/">Коллекция “Розовый букет” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/kollekciya-de-luxe/">Коллекция “De Luxe” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekt-magazina-avtorskoj-bizhuterii-salmanova/">Дизайн-проект магазина авторской бижутерии “Salmanova” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekt-magazina-bizhumagiya/">Дизайн-проект магазина бижутерии “Бижумагия” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-bizhuterii-kollekciya-torgovogo-oborudovaniya-de-luxe/">Дизайн интерьера магазина бижутерии на основе коллекции торгового оборудования “DE LUXE” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-bizhuterii-kollekciya-torgovogo-oborudovaniya-bizhulend/">Дизайн интерьера магазина бижутерии на основе коллекции торгового оборудования “БИЖУЛЕНД” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-2-magazina-bizhuterii-kollekciya-torgovogo-oborudovaniya-de-luxe/">Дизайн интерьера 2 магазина бижутерии на основе коллекции торгового оборудования “DE LUXE” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/magazin-bizhuterii-5/">Фотографии торгового оборудования в открытом магазине авторской бижутерии “Salmanova” г. Самара на основе коллекции “РОЗОВЫЙ БУКЕТ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/magazin-bizhuterii-1/">Фотографии торгового оборудования в открытом магазине бижутерии “Bijoux Mania” на основе коллекции “DE LUXE” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/magazin-bizhuterii-4-2/">Фотографии торгового оборудования в открытом магазине бижутерии 2 “Bijoux Mania” на основе коллекции “DE LUXE” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>

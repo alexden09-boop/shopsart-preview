@@ -6,248 +6,7 @@
 <title>MILANA — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -301,20 +60,20 @@ document.addEventListener('error',function(e){
   </filter>
  </defs>
 </svg>
-<section class="split-shell"><div class="wrap split-intro detail-intro"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a><b>/</b><a href="/shopsart-preview/dizajn-interera-magazinov-obuvi/">Дизайн интерьера магазинов обуви</a></div><div class="eyebrow"><i></i>ГЛАМУР</div><h1>MILANA</h1><p>Дизайн интерьера магазина обуви MILANA Москва коллекция торгового оборудования ГЛАМУР</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/dizajn-interera-magazinov-obuvi/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.333333"><img data-grade="973,1024,970,3,51,50" fetchpriority="high" sizes="(max-width:760px) 94vw, 50vw" srcset="/shopsart-preview/shared/lite/95505d5c6de9f7281b56-772q83.webp 772w" src="/shopsart-photos/media/archive/40e8e1eb12b89ebda4.jpg" alt="MILANA" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img data-grade="973,1024,970,3,51,50" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/95505d5c6de9f7281b56-192q78.webp 1x" src="/shopsart-photos/media/archive/40e8e1eb12b89ebda4.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption=""><span class="sketch "><img data-grade="987,987,951,3,50,51" data-aligned="50,50,50,50,101" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/5eae89762027873ab971-192q78.webp 1x" src="/shopsart-photos/media/archive/7479fe354f2ca4bd0b.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption=""><span class="sketch "><img data-grade="988,987,951,3,56,55" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/1f3addcd5940201e5e18-192q78.webp 1x" src="/shopsart-photos/media/archive/2afb8495aa567dbb48.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption=""><span class="sketch "><img data-grade="967,1076,982,3,54,63" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/50ed05e5e46681a8246a-192q78.webp 1x" src="/shopsart-photos/media/archive/8468843a4a8a796f5c.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption=""><span class="sketch "><img data-grade="983,1080,998,3,57,50" data-aligned="27,72,38,41,207" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/58fc4c133a336a10cf64-192q78.webp 1x" src="/shopsart-photos/media/archive/27a7a619af57cd790c.jpg" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 5</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></div></div></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap album-equipment" id="equipment" aria-labelledby="equipment-title">
+<section class="split-shell"><div class="wrap split-intro detail-intro"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a><b>/</b><a href="/shopsart-preview/dizajn-interera-magazinov-obuvi/">Дизайн интерьера магазинов обуви</a></div><div class="eyebrow"><i></i>ГЛАМУР</div><h1>MILANA</h1><p>Дизайн интерьера магазина обуви MILANA Москва коллекция торгового оборудования ГЛАМУР</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/dizajn-interera-magazinov-obuvi/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.333333"><img data-fidelity="photo" width="772" height="579" data-grade="973,1024,970,3,51,50" fetchpriority="high" src="/shopsart-photos/media/archive/40e8e1eb12b89ebda4.jpg" alt="MILANA" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/95505d5c6de9f7281b56-192q78.webp 192w, /shopsart-photos/media/archive/40e8e1eb12b89ebda4.jpg 772w" data-fidelity="photo" width="772" height="579" data-grade="973,1024,970,3,51,50" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/40e8e1eb12b89ebda4.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/5eae89762027873ab971-192q78.webp 192w, /shopsart-photos/media/archive/7479fe354f2ca4bd0b.jpg 772w" data-fidelity="photo" width="772" height="579" data-grade="987,987,951,3,50,51" data-aligned="50,50,50,50,101" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/7479fe354f2ca4bd0b.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/1f3addcd5940201e5e18-192q78.webp 192w, /shopsart-photos/media/archive/2afb8495aa567dbb48.jpg 772w" data-fidelity="photo" width="772" height="579" data-grade="988,987,951,3,56,55" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/2afb8495aa567dbb48.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/50ed05e5e46681a8246a-192q78.webp 192w, /shopsart-photos/media/archive/8468843a4a8a796f5c.jpg 772w" data-fidelity="photo" width="772" height="579" data-grade="967,1076,982,3,54,63" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/8468843a4a8a796f5c.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/58fc4c133a336a10cf64-192q78.webp 192w, /shopsart-photos/media/archive/27a7a619af57cd790c.jpg 772w" data-fidelity="soft" width="772" height="579" data-grade="983,1080,998,3,57,50" data-aligned="27,72,38,41,207" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/27a7a619af57cd790c.jpg" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 5</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></div></div></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap album-equipment" id="equipment" aria-labelledby="equipment-title">
 <div class="album-heading"><h2 id="equipment-title">Торговое оборудование для магазинов обуви на основе коллекции ГЛАМУР</h2><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-obuvi-kollekcii-glamur/" class="txt">Вся коллекция <span aria-hidden="true">→</span></a></div>
 <div class="album-products"><article class="album-product" id="equipment-1">
 <button type="button" data-equipment data-enlarge data-photo-caption="03 ГОБ. Блок торговых стеллажей для обуви с белыми полками." aria-label="Увеличить — 03 ГОБ. Блок торговых стеллажей для обуви с белыми полками." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/c3c3179f850b7ad6d6.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="photo" width="1024" height="768" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/c3c3179f850b7ad6d6.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>03 ГОБ. Блок торговых стеллажей для обуви с белыми полками.</strong></button></article><article class="album-product" id="equipment-2">
 <button type="button" data-equipment data-enlarge data-photo-caption="05 ГОБ. Стеклянная этажерка для обуви." aria-label="Увеличить — 05 ГОБ. Стеклянная этажерка для обуви." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/e78ebdd629221bbeed.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="photo" width="1024" height="768" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/e78ebdd629221bbeed.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>05 ГОБ. Стеклянная этажерка для обуви.</strong></button></article><article class="album-product" id="equipment-3">
 <button type="button" data-equipment data-enlarge data-photo-caption="04 ГОБ. Стойка островная, овальная для обуви." aria-label="Увеличить — 04 ГОБ. Стойка островная, овальная для обуви." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/e5a7f6ef3a19bf8747.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="photo" width="1024" height="768" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/e5a7f6ef3a19bf8747.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>04 ГОБ. Стойка островная, овальная для обуви.</strong></button></article></div></section><div class="wrap related-preview" id="related-examples"><section class="related-group" aria-labelledby="related-title-1">
 <div class="related-head"><h2 id="related-title-1" title="Фотографии открытых магазинов обуви на основе коллекции торгового оборудования Гламур">Магазины с коллекцией Гламур</h2></div>
-<div class="related-row" data-count="1" id="related-row-1"><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-obuvi-banana-shuz-etazh-2-kollekciya-glamur/" title="Фотографии торгового оборудования в открытом магазине обуви “Банана Шуз”, этаж 2, г. Солнечногорск, ул. Красная, на основе коллекции “ГЛАМУР”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/4ffff258c304f10f4a77.jpg"></span><span class="related-label">Банана Шуз<small>Фотографии торгового оборудования в открытом магазине обуви “Банана Шуз”, этаж 2, г. Солнечногорск, ул. Красная, на основе коллекции “ГЛАМУР”</small></span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>Разработала дизайн магазина и дизайн торговой мебели компания “Искусство интерьеров”. Узнать больше о наших коллекциях мебели для магазинов Вы можете на странице оборудования для магазинов обуви.</p><p>На производстве мы можем изготовить торговую мебель на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>В обувном ритейле интерьер «работает» так же активно, как витрина и ассортимент. Покупатель быстро оценивает, удобно ли здесь выбирать пары, понятна ли навигация по коллекциям, есть ли комфортная примерка и насколько аккуратно выглядит выкладка. Именно поэтому 3D визуализация — это не просто красивая подача идеи, а способ заранее проверить планировку, стиль и мерчандайзинг до ремонта и производства торговой мебели.</p><p>На странице проекта представлена визуализация магазина обуви «MILANA» в Москве, созданная на базе коллекции торгового оборудования «ГЛАМУР». В проекте сделан акцент на «бутиковую» атмосферу: светлая чистая база, яркие красные элементы фирменного характера и тёплые древесные вставки в мебели. Такой баланс помогает подчеркнуть товар и одновременно сделать пространство узнаваемым.</p><h3>Что показывают изображения: фирменный акцент, свет и «сценарий движения» покупателя</h3><p>Интерьер магазина строится вокруг длинной пристенной экспозиции: белые полки и ниши разворачиваются вдоль стены единым ровным «потоком», а снизу поддерживаются красной линией цоколем. Это решение делает зал визуально собранным: взгляд не «спотыкается» о лишние детали, а обувь воспринимается чётко и аккуратно — особенно важно для бренда, который продаёт стиль и образ, а не только функциональность.</p><p>В верхней зоне показан яркий красный пояс, который объединяет пространство и задаёт фирменный ритм. Внутри этого пояса размещены графические вставки и фотофриз: на уровне взгляда появляются рекламные образы, которые усиливают эмоциональную составляющую покупки. Отдельной точкой выделена красная стена с логотипом MILANA — это «якорь» бренда и удобный ориентир для зонирования (например, здесь можно размещать новинки или сезонные хиты).</p><p>Пять изображений на странице дают нужный набор ракурсов для оценки проекта: общий вид вдоль длинной пристенной выкладки, зона с бренд стеной MILANA, перспектива через центральные острова, угол с «чистой» выкладкой и отдельный крупный план акцентного стола.</p><p>В центре зала предусмотрены островные демонстрационные модули. На общих ракурсах они выглядят как белые столы со вставками под дерево, а на крупном плане видно, что остров рассчитан на показ обуви «в одиночке» — когда одна две пары стоят на верхней плоскости и привлекают внимание без перегруза. Это хороший приём для акцентной выкладки: лимитированные модели, «визитные» пары бренда, капсулы или специальные предложения.</p><p>Световой сценарий: мягкий равномерный свет по залу и локальная подсветка зон выкладки, чтобы обувь была хорошо видна без жёстких теней. В таком интерьере проще поддерживать ощущение чистоты и премиальности — клиенту психологически комфортнее примерять и сравнивать пары, а продавцу легче показывать различия материалов и фактур.</p><h3>Коллекция «ГЛАМУР» в деле: удобная выкладка, скрытое хранение размеров и зонирование</h3><p>Торговая мебель «ГЛАМУР» в обувном магазине — это про презентацию товара «как в галерее», но с практичной торговой логикой. Сочетание белых шкафов со вставками «под дерево» (в том числе на фасадах выдвижных ящиков) и массивных полок белого и натурального древесного оттенков добавляет интерьеру тепла и статуса, при этом оставаясь нейтральным фоном для обуви разных цветов.</p><p>Ключевая функциональная деталь — накопители и выдвижные ящики. В магазине обуви это напрямую влияет на продажи: чем быстрее продавец находит нужный размер и приносит альтернативы, тем меньше у клиента поводов «передумать» в процессе примерки. Визуально на рендерах это читается как нижний ярус модулей, который не загружает зал коробками, но держит запас рядом с выкладкой.</p><p>Ещё один плюс этой коллекции торгового оборудования — гибкость полок. Они устанавливаются на перфорированные стойки и могут переставляться по высоте. Это удобно для сезонных смен ассортимента: летом нужны более частые полки под лёгкие модели, зимой — больше вертикального пространства под сапоги и ботинки; плюс периодически добавляются сумки и аксессуары. Вы получаете интерьер «на годы», который можно быстро перенастраивать под текущую коммерческую задачу без переделки мебели.</p><p>Зонирование в магазине «MILANA» решается и цветом, и конструктивом. Боковые стенки и торцы модулей помогают разделить длинную стену на понятные блоки: классика, тренды, сезон, аксессуары. А островные элементы в центре можно использовать как «горячие точки» — для новинок и товаров, которые хочется продать в первую очередь. В результате покупатель движется по залу естественно: сначала видит общий ассортимент по периметру, затем задерживается у акцентов в центре и возвращается к пристенным зонам за нужными размерами.</p><h3>Переход от визуализации к реальному магазину: материалы, сроки и сервис</h3><p>Важно, что визуализации проекта магазина «MILANA» не отделены от производства: торговую мебель можно изготовить на заказ под конкретное помещение, в нужных размерах, а также изменить дизайн и цвет под требования бренда и архитектуру локации. Для торговых центров это критично: реальные помещения часто имеют ограничения по входной группе, колоннам и инженерии, поэтому индивидуальная адаптация экономит метры и снижает риск «переделок на месте».</p><p>Материалы и покрытие: в производстве используются окрашенный и высокоглянцевый МДФ, ЛДСП, отделка массивом дерева, стекло 8 мм, сварная квадратная труба (например, 25×25 мм) и накладки из нержавеющей стали; металлические элементы окрашиваются порошковой краской (матовой или глянцевой) по палитре RAL. Такой набор подходит для коммерческой эксплуатации: выдерживает регулярную уборку и поток покупателей, а интерьер сохраняет «собранный» вид.</p><p>Для запуска важны сроки и логистика: изготовление торгового оборудования начинается в срок от 2,5 недель; возможны разгрузка и монтаж (в том числе ночные работы); действует гарантия 1 год и постгарантийное обслуживание; предусмотрена отправка в регионы транспортными компаниями с возможностью упаковки (в том числе стекла в ящиках из ДСП). Это даёт понятный и управляемый план открытия: вы заранее рассчитываете график ремонта, поставки и монтажа.</p><p>Акция «Бесплатная расстановка»: специалисты размещают торговое оборудование на плане магазина в 3D и делают расчёт стоимости производства, учитывая правила мерчандайзинга и возможность оперативных правок. По сути, это быстрый способ «примерить» будущий магазин к вашему помещению ещё до начала работ и сразу получить ориентир по бюджету.</p><h3>Заключение</h3><p>Визуализация магазина обуви «MILANA» в Москве на базе коллекции торгового оборудования «ГЛАМУР» — пример того, как интерьер может быть одновременно эффектным и коммерчески продуманным. Белая база подчёркивает обувь, красные акценты формируют узнаваемость бренда и усиливают «бутиковое» настроение, а древесные вставки добавляют тепла и статуса. При этом оборудование решает задачу: удобная выкладка, скрытое хранение размеров, гибкая перенастройка полок и понятное зонирование коллекций.</p><p>Если вы планируете открытие или обновление обувного магазина и хотите пройти путь без лишних переделок, начните с 3D расстановки и расчёта. Посмотреть другие коллекции, проекты и возможности индивидуального производства можно на главной странице сайта ShopsArt — торговое оборудование и дизайн магазинов.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-obuvi/">Оборудования для магазинов обуви <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-obuvi/">На страницу дизайна интерьера магазинов обуви <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-obuvi-kollekcii-glamur/">Посмотреть коллекцию ГЛАМУР полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-obuvi/">На страницу фотографий магазинов обуви <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<div class="related-row" data-count="1" id="related-row-1"><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-obuvi-banana-shuz-etazh-2-kollekciya-glamur/" title="Фотографии торгового оборудования в открытом магазине обуви “Банана Шуз”, этаж 2, г. Солнечногорск, ул. Красная, на основе коллекции “ГЛАМУР”"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/4ffff258c304f10f4a77.jpg"></span><span class="related-label">Банана Шуз<small>Фотографии торгового оборудования в открытом магазине обуви “Банана Шуз”, этаж 2, г. Солнечногорск, ул. Красная, на основе коллекции “ГЛАМУР”</small></span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>Разработала дизайн магазина и дизайн торговой мебели компания “Искусство интерьеров”. Узнать больше о наших коллекциях мебели для магазинов Вы можете на странице оборудования для магазинов обуви.</p><p>На производстве мы можем изготовить торговую мебель на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>В обувном ритейле интерьер «работает» так же активно, как витрина и ассортимент. Покупатель быстро оценивает, удобно ли здесь выбирать пары, понятна ли навигация по коллекциям, есть ли комфортная примерка и насколько аккуратно выглядит выкладка. Именно поэтому 3D визуализация — это не просто красивая подача идеи, а способ заранее проверить планировку, стиль и мерчандайзинг до ремонта и производства торговой мебели.</p><p>На странице проекта представлена визуализация магазина обуви «MILANA» в Москве, созданная на базе коллекции торгового оборудования «ГЛАМУР». В проекте сделан акцент на «бутиковую» атмосферу: светлая чистая база, яркие красные элементы фирменного характера и тёплые древесные вставки в мебели. Такой баланс помогает подчеркнуть товар и одновременно сделать пространство узнаваемым.</p><h3>Что показывают изображения: фирменный акцент, свет и «сценарий движения» покупателя</h3><p>Интерьер магазина строится вокруг длинной пристенной экспозиции: белые полки и ниши разворачиваются вдоль стены единым ровным «потоком», а снизу поддерживаются красной линией цоколем. Это решение делает зал визуально собранным: взгляд не «спотыкается» о лишние детали, а обувь воспринимается чётко и аккуратно — особенно важно для бренда, который продаёт стиль и образ, а не только функциональность.</p><p>В верхней зоне показан яркий красный пояс, который объединяет пространство и задаёт фирменный ритм. Внутри этого пояса размещены графические вставки и фотофриз: на уровне взгляда появляются рекламные образы, которые усиливают эмоциональную составляющую покупки. Отдельной точкой выделена красная стена с логотипом MILANA — это «якорь» бренда и удобный ориентир для зонирования (например, здесь можно размещать новинки или сезонные хиты).</p><p>Пять изображений на странице дают нужный набор ракурсов для оценки проекта: общий вид вдоль длинной пристенной выкладки, зона с бренд стеной MILANA, перспектива через центральные острова, угол с «чистой» выкладкой и отдельный крупный план акцентного стола.</p><p>В центре зала предусмотрены островные демонстрационные модули. На общих ракурсах они выглядят как белые столы со вставками под дерево, а на крупном плане видно, что остров рассчитан на показ обуви «в одиночке» — когда одна две пары стоят на верхней плоскости и привлекают внимание без перегруза. Это хороший приём для акцентной выкладки: лимитированные модели, «визитные» пары бренда, капсулы или специальные предложения.</p><p>Световой сценарий: мягкий равномерный свет по залу и локальная подсветка зон выкладки, чтобы обувь была хорошо видна без жёстких теней. В таком интерьере проще поддерживать ощущение чистоты и премиальности — клиенту психологически комфортнее примерять и сравнивать пары, а продавцу легче показывать различия материалов и фактур.</p><h3>Коллекция «ГЛАМУР» в деле: удобная выкладка, скрытое хранение размеров и зонирование</h3><p>Торговая мебель «ГЛАМУР» в обувном магазине — это про презентацию товара «как в галерее», но с практичной торговой логикой. Сочетание белых шкафов со вставками «под дерево» (в том числе на фасадах выдвижных ящиков) и массивных полок белого и натурального древесного оттенков добавляет интерьеру тепла и статуса, при этом оставаясь нейтральным фоном для обуви разных цветов.</p><p>Ключевая функциональная деталь — накопители и выдвижные ящики. В магазине обуви это напрямую влияет на продажи: чем быстрее продавец находит нужный размер и приносит альтернативы, тем меньше у клиента поводов «передумать» в процессе примерки. Визуально на рендерах это читается как нижний ярус модулей, который не загружает зал коробками, но держит запас рядом с выкладкой.</p><p>Ещё один плюс этой коллекции торгового оборудования — гибкость полок. Они устанавливаются на перфорированные стойки и могут переставляться по высоте. Это удобно для сезонных смен ассортимента: летом нужны более частые полки под лёгкие модели, зимой — больше вертикального пространства под сапоги и ботинки; плюс периодически добавляются сумки и аксессуары. Вы получаете интерьер «на годы», который можно быстро перенастраивать под текущую коммерческую задачу без переделки мебели.</p><p>Зонирование в магазине «MILANA» решается и цветом, и конструктивом. Боковые стенки и торцы модулей помогают разделить длинную стену на понятные блоки: классика, тренды, сезон, аксессуары. А островные элементы в центре можно использовать как «горячие точки» — для новинок и товаров, которые хочется продать в первую очередь. В результате покупатель движется по залу естественно: сначала видит общий ассортимент по периметру, затем задерживается у акцентов в центре и возвращается к пристенным зонам за нужными размерами.</p><h3>Переход от визуализации к реальному магазину: материалы, сроки и сервис</h3><p>Важно, что визуализации проекта магазина «MILANA» не отделены от производства: торговую мебель можно изготовить на заказ под конкретное помещение, в нужных размерах, а также изменить дизайн и цвет под требования бренда и архитектуру локации. Для торговых центров это критично: реальные помещения часто имеют ограничения по входной группе, колоннам и инженерии, поэтому индивидуальная адаптация экономит метры и снижает риск «переделок на месте».</p><p>Материалы и покрытие: в производстве используются окрашенный и высокоглянцевый МДФ, ЛДСП, отделка массивом дерева, стекло 8 мм, сварная квадратная труба (например, 25×25 мм) и накладки из нержавеющей стали; металлические элементы окрашиваются порошковой краской (матовой или глянцевой) по палитре RAL. Такой набор подходит для коммерческой эксплуатации: выдерживает регулярную уборку и поток покупателей, а интерьер сохраняет «собранный» вид.</p><p>Для запуска важны сроки и логистика: изготовление торгового оборудования начинается в срок от 2,5 недель; возможны разгрузка и монтаж (в том числе ночные работы); действует гарантия 1 год и постгарантийное обслуживание; предусмотрена отправка в регионы транспортными компаниями с возможностью упаковки (в том числе стекла в ящиках из ДСП). Это даёт понятный и управляемый план открытия: вы заранее рассчитываете график ремонта, поставки и монтажа.</p><p>Акция «Бесплатная расстановка»: специалисты размещают торговое оборудование на плане магазина в 3D и делают расчёт стоимости производства, учитывая правила мерчандайзинга и возможность оперативных правок. По сути, это быстрый способ «примерить» будущий магазин к вашему помещению ещё до начала работ и сразу получить ориентир по бюджету.</p><h3>Заключение</h3><p>Визуализация магазина обуви «MILANA» в Москве на базе коллекции торгового оборудования «ГЛАМУР» — пример того, как интерьер может быть одновременно эффектным и коммерчески продуманным. Белая база подчёркивает обувь, красные акценты формируют узнаваемость бренда и усиливают «бутиковое» настроение, а древесные вставки добавляют тепла и статуса. При этом оборудование решает задачу: удобная выкладка, скрытое хранение размеров, гибкая перенастройка полок и понятное зонирование коллекций.</p><p>Если вы планируете открытие или обновление обувного магазина и хотите пройти путь без лишних переделок, начните с 3D расстановки и расчёта. Посмотреть другие коллекции, проекты и возможности индивидуального производства можно на главной странице сайта ShopsArt — торговое оборудование и дизайн магазинов.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-obuvi/">Оборудования для магазинов обуви <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-obuvi/">На страницу дизайна интерьера магазинов обуви <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-obuvi-kollekcii-glamur/">Посмотреть коллекцию ГЛАМУР полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-obuvi/">На страницу фотографий магазинов обуви <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
 <div class="bottom">

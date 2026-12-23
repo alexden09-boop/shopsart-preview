@@ -6,248 +6,7 @@
 <title>ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ · Дизайн · Москва · Green Park · детский магазин · вариант 2 — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -301,23 +60,23 @@ document.addEventListener('error',function(e){
   </filter>
  </defs>
 </svg>
-<section class="split-shell"><div class="wrap split-intro detail-intro"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a><b>/</b><a href="/shopsart-preview/dizajn-interera-detskix-magazinov/">Дизайн интерьера детских магазинов</a></div><div class="eyebrow"><i></i>Дизайн интерьера</div><h1>ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ</h1><p>Дизайн интерьера 2 детского магазина в Green park Москва коллекция ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/dizajn-interera-detskix-magazinov/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div><div class="set-peer">Этот альбом есть и в разделе <a href="/shopsart-preview/dizajn-interera-magazina-v-green-park-moskva-kollekciya-torgovye-stellazhi/">Для магазинов с торговыми стеллажами · Торговые стеллажи</a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.449735"><img data-grade="963,1044,966,0,55,46" fetchpriority="high" sizes="(max-width:760px) 94vw, 50vw" srcset="/shopsart-preview/shared/lite/5650c6a2acc98d61472e-780q83.webp 780w, /shopsart-photos/media/archive/ba337117952cf8f4de.jpg 822w" src="/shopsart-photos/media/archive/ba337117952cf8f4de.jpg" alt="ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img data-grade="963,1044,966,0,55,46" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/5650c6a2acc98d61472e-192q78.webp 1x" src="/shopsart-photos/media/archive/ba337117952cf8f4de.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption=""><span class="sketch "><img data-grade="991,987,951,0,62,45" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/4cacc2740339a1a2eabb-192q78.webp 1x" src="/shopsart-photos/media/archive/d0acd9c7d5390c0c38.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption=""><span class="sketch "><img data-grade="982,1024,955,0,52,43" data-aligned="68,37,75,37,129" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/1177b45739ceb9869a23-192q78.webp 1x" src="/shopsart-photos/media/archive/e99df47c313c276037.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption=""><span class="sketch "><img data-grade="964,1080,972,0,66,48" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/5e49d4cd3965742ebb3f-192q78.webp 1x" src="/shopsart-photos/media/archive/64c9f121169bfc29c9.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption=""><span class="sketch "><img data-grade="970,1034,951,0,46,48" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/9db24bdfdb99f7687170-192q78.webp 1x" src="/shopsart-photos/media/archive/f7c5921c1032da44d3.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption=""><span class="sketch "><img data-grade="963,1071,970,0,45,42" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/ee68d1dd013f05d2aca4-192q78.webp 1x" src="/shopsart-photos/media/archive/b7044d19dae52331ca.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 7" aria-pressed="false" data-select="6" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/408f8e021fc7091bc44e-192q78.webp 1x" src="/shopsart-photos/media/archive/57cb7f9003d39330c2.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 8" aria-pressed="false" data-select="7" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/6956f306bdeccf833d21-192q78.webp 1x" src="/shopsart-photos/media/archive/13045886e176b1eae8.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 9" aria-pressed="false" data-select="8" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/58772c27d5c82b9fb07f-192q78.webp 1x" src="/shopsart-photos/media/archive/554f49f5c2acc57165.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 10" aria-pressed="false" data-select="9" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/b8a643d2ea9fda3e1ee1-192q78.webp 1x" src="/shopsart-photos/media/archive/d3f6e3aeac76e25b48.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 11" aria-pressed="false" data-select="10" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/ac8e920cdd87af46962e-192q78.webp 1x" src="/shopsart-photos/media/archive/aa4a6a94747786db0f.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 12" aria-pressed="false" data-select="11" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/a83efcc6764951a2d5ef-192q78.webp 1x" src="/shopsart-photos/media/archive/72b5f340ff36ea7f9c.jpg" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 12</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (12)</button></div></div></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap album-equipment" id="equipment" aria-labelledby="equipment-title">
+<section class="split-shell"><div class="wrap split-intro detail-intro"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a><b>/</b><a href="/shopsart-preview/dizajn-interera-detskix-magazinov/">Дизайн интерьера детских магазинов</a></div><div class="eyebrow"><i></i>Дизайн интерьера</div><h1>ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ</h1><p>Дизайн интерьера 2 детского магазина в Green park Москва коллекция ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/dizajn-interera-detskix-magazinov/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div><div class="set-peer">Этот альбом есть и в разделе <a href="/shopsart-preview/dizajn-interera-magazina-v-green-park-moskva-kollekciya-torgovye-stellazhi/">Для магазинов с торговыми стеллажами · Торговые стеллажи</a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.449735"><img data-fidelity="photo" width="822" height="567" data-grade="963,1044,966,0,55,46" fetchpriority="high" src="/shopsart-photos/media/archive/ba337117952cf8f4de.jpg" alt="ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/5650c6a2acc98d61472e-192q78.webp 192w, /shopsart-photos/media/archive/ba337117952cf8f4de.jpg 822w" data-fidelity="photo" width="822" height="567" data-grade="963,1044,966,0,55,46" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/ba337117952cf8f4de.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/4cacc2740339a1a2eabb-192q78.webp 192w, /shopsart-photos/media/archive/d0acd9c7d5390c0c38.jpg 822w" data-fidelity="photo" width="822" height="567" data-grade="991,987,951,0,62,45" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/d0acd9c7d5390c0c38.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/1177b45739ceb9869a23-192q78.webp 192w, /shopsart-photos/media/archive/e99df47c313c276037.jpg 822w" data-fidelity="photo" width="822" height="567" data-grade="982,1024,955,0,52,43" data-aligned="68,37,75,37,129" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/e99df47c313c276037.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/5e49d4cd3965742ebb3f-192q78.webp 192w, /shopsart-photos/media/archive/64c9f121169bfc29c9.jpg 822w" data-fidelity="photo" width="822" height="567" data-grade="964,1080,972,0,66,48" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/64c9f121169bfc29c9.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/9db24bdfdb99f7687170-192q78.webp 192w, /shopsart-photos/media/archive/f7c5921c1032da44d3.jpg 822w" data-fidelity="photo" width="822" height="567" data-grade="970,1034,951,0,46,48" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/f7c5921c1032da44d3.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/ee68d1dd013f05d2aca4-192q78.webp 192w, /shopsart-photos/media/archive/b7044d19dae52331ca.jpg 822w" data-fidelity="photo" width="822" height="567" data-grade="963,1071,970,0,45,42" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/b7044d19dae52331ca.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 7" aria-pressed="false" data-select="6" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/408f8e021fc7091bc44e-192q78.webp 192w, /shopsart-photos/media/archive/57cb7f9003d39330c2.jpg 822w" data-fidelity="line" width="822" height="567" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/57cb7f9003d39330c2.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 8" aria-pressed="false" data-select="7" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/6956f306bdeccf833d21-192q78.webp 192w, /shopsart-photos/media/archive/13045886e176b1eae8.jpg 822w" data-fidelity="line" width="822" height="567" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/13045886e176b1eae8.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 9" aria-pressed="false" data-select="8" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/58772c27d5c82b9fb07f-192q78.webp 192w, /shopsart-photos/media/archive/554f49f5c2acc57165.jpg 822w" data-fidelity="line" width="822" height="567" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/554f49f5c2acc57165.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 10" aria-pressed="false" data-select="9" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/b8a643d2ea9fda3e1ee1-192q78.webp 192w, /shopsart-photos/media/archive/d3f6e3aeac76e25b48.jpg 822w" data-fidelity="line" width="822" height="567" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/d3f6e3aeac76e25b48.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 11" aria-pressed="false" data-select="10" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/ac8e920cdd87af46962e-192q78.webp 192w, /shopsart-photos/media/archive/aa4a6a94747786db0f.jpg 822w" data-fidelity="line" width="822" height="567" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/aa4a6a94747786db0f.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 12" aria-pressed="false" data-select="11" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/a83efcc6764951a2d5ef-192q78.webp 192w, /shopsart-photos/media/archive/72b5f340ff36ea7f9c.jpg 822w" data-fidelity="line" width="822" height="567" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/72b5f340ff36ea7f9c.jpg" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 12</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (12)</button></div></div></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap album-equipment" id="equipment" aria-labelledby="equipment-title">
 <div class="album-heading"><h2 id="equipment-title">Торговое оборудование для детских магазинов на основе коллекции ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ</h2><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-detskix-magazinov-kollekcii-cvetnye-metallicheskie-stellazhi/" class="txt">Вся коллекция <span aria-hidden="true">→</span></a></div>
 <div class="album-products"><article class="album-product" id="equipment-1">
 <button type="button" data-equipment data-enlarge data-photo-caption="01 МДМ. Стеллаж островной, радиусный." aria-label="Увеличить — 01 МДМ. Стеллаж островной, радиусный." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/88ca22b0235e5958ab.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="soft" width="822" height="567" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/88ca22b0235e5958ab.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>01 МДМ. Стеллаж островной, радиусный.</strong></button></article><article class="album-product" id="equipment-2">
 <button type="button" data-equipment data-enlarge data-photo-caption="06 МДМ. Стеллаж с круглыми полками." aria-label="Увеличить — 06 МДМ. Стеллаж с круглыми полками." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/c380db81106f018e86.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="soft" width="822" height="567" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/c380db81106f018e86.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>06 МДМ. Стеллаж с круглыми полками.</strong></button></article><article class="album-product" id="equipment-3">
 <button type="button" data-equipment data-enlarge data-photo-caption="28 МДМ. Овальные стеллажи." aria-label="Увеличить — 28 МДМ. Овальные стеллажи." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/3748d6d0beee9b1335.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="photo" width="822" height="567" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/3748d6d0beee9b1335.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>28 МДМ. Овальные стеллажи.</strong></button></article></div></section><div class="wrap related-preview" id="related-examples"><section class="related-group" aria-labelledby="related-title-1">
 <div class="related-head"><h2 id="related-title-1" title="Фотографии торгового оборудования в открытых детских магазинах на основе коллекции ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ">Магазины с коллекцией ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-1" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-1" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-1"><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-3-detskogo-suvenirnogo-magazina-v-moskvariume-vdnx-kollekciya-cvetnye-metallicheskie-stellazhi/" title="Фотографии торгового оборудования 3 в открытом детском сувенирном магазине в Москвариуме, г. Москва, ВДНХ, на основе коллекции “ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/c9233369a0a56d3902bb.jpg"></span><span class="related-label">ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ</span></a><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-detskogo-magazina-v-green-park-kollekciya-cvetnye-metallicheskie-stellazhi/" title="Фотографии торгового оборудования открытого детского магазина в ЖК “Green park”, г. Москва, на основе коллекции “ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/b9f3fbf46daff7b4dd73.jpg"></span><span class="related-label">Green park</span></a><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-otdela-igrushek-detskogo-magazina-vinni-v-tc-yunimoll-kollekciya-cvetnye-metallicheskie-stellazhi/" title="Фотографии торгового оборудования в отделе игрушек детского магазина “Винни” в ТЦ “Юнимолл”, Новорижское ш., на основе коллекции “ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/514169143a92ff1d4502.jpg"></span><span class="related-label">Винни</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>Разработала дизайн магазина и поставила торговую мебель компания “Искусство интерьеров”. Узнать больше о наших разработках в области дизайна детских магазинов Вы можете на странице дизайна интерьеров детских магазинов.</p><p>На производстве мы можем изготовить торговую мебель на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>Задача создания интерьера детского магазина считается более усложненной, чем, к примеру, оформление взрослых магазинов. Дело в том, что в таких случаях дизайнерам необходимо удовлетворить требованиям и вкусам двух категорий клиентов – детей и их родителей. Однако существуют общие рекомендации, соблюдение которых поможет независимо от того, в каком стиле будет выполнен дизайн коммерческого помещения.</p><h3>Советы по оформлению интерьера детского магазина</h3><p>Для начала следует определиться с вариантом зонирования торгового зала. Так, при небольшой площади помещения дизайн детского магазина предполагает разделение на две зоны: товары для мальчиков и для девочек. Если же территория зала позволяет, возможно и более обширное зонирование. Можно, к примеру, разделить пространство помещения на отделы в соответствии с возрастными категориями детей, для которых представлена продукция. Это очень удобно для детей и родителей.</p><p>Вообще, просторную площадь в случаях открытия детского магазина следует считать не роскошью, а необходимостью. Нельзя забывать, что в условиях конкуренции важна презентация большого ассортимента товаров. Однако, если помещение совсем маленькое, демонстрация продукции будет выглядеть как беспорядочный завал товара. Это совсем не эстетично. К тому же нельзя забывать о том, что главные посетители таких заведений – дети. Они очень подвижны и резвы, любят побегать. Им просто необходим простор. В тесном помещении они могут случайно удариться о торговые конструкции и т.п.</p><p>Просторным должен быть не только зал, но и примерочные, а также кассовая зона. Кабины потребуются в тех магазинах, где, помимо игрушек, продаются праздничные и карнавальные костюмы для детей. Рекомендуется устанавливать такие кабины для примерки, в которых свободно помещались бы один ребенок и один взрослый. Внутри их следует оборудовать всем необходимым для обеспечения комфорта покупателям. Так, понадобится размещение мягких пуфиков или небольшого удобного диванчика. Крючков в кабинах также должно быть достаточно.</p><p>Необходимо обеспечить широкий проход к кассовой зоне. Если он будет узким, то мамы и папы, перемещающие детей на колясках, просто не смогут пройти через него. Вряд ли они впоследствии захотят вернуться в такой магазин. Разрабатывая интерьер магазина, следует не только подбирать качественное и привлекательное торговое оборудование, но и учитывать такие нюансы. Это очень важно.</p><p>Новая игрушка приносит ребенку ощущение праздничного настроения. Поэтому уместно сделать нарядным дизайн интерьера магазина, где представлена такая продукция. Для этих целей можно использовать красочные стенды и необычные витрины, мимо которых ребенок не сможет пройти мимо. При этом следует помнить, что стеллажи для магазина игрушек и любые другие конструкции, применяемые для презентации товаров, должны быть устойчивыми и безопасными для детей. Не стоит приобретать торговую мебель со стеклянными элементами или с острыми углами.</p><p>Желательно, чтобы игрушки были выставлены на таком уровне, чтобы дети, для которых они предназначены по возрасту, могли без труда дотянуться до них и взять в руки, потрогать. Продукцию маленьких размеров (мячики, дудочки, шарики и т.д.) удобно размещать в корзинах.</p><h3>Торговая мебель на основе коллекции Цветные металлические стеллажи</h3><p>Разработки дизайнеров компании «Искусство интерьеров» отличаются функциональностью и стильным внешним исполнением. Фотографии детских магазинов, дизайн которых выполнялся специалистами нашей компании, являются наглядным доказательством их профессионализма. Одна из коллекций – «Цветные металлические стеллажи» – пользуется особым успехом среди серий мебели, которые разработали наши специалисты. Она очень удобна в применении и может использоваться практически для любых типов магазинов, в том числе и для презентации игрушек. Это оборудование для продажи поможет создать привлекательный дизайн детского магазина. К тому же оно вместительно и надежно.</p><p>В серию торговой мебели входит большой ассортимент конструкций, которые при необходимости можно видоизменять. Подтверждением эффектности данного оборудования является дизайн интерьера 2 детского магазина в Green park, Москва, коллекция Цветные металлические стеллажи. Мы использовали эту базовую коллекцию для изготовления торговой мебели в магазин заказчика. Также был создан с нуля дизайн интерьера. Предварительно дизайнеры нашей компании в 3D представили готовый проект клиенту.</p><p>Для производства мебельного комплекта использовали:</p><ul><li>металл;</li><li>стекло 8мм.;</li><li>МДФ;</li><li>ЛДСП.</li></ul><p>В качестве покрытия стальных элементов использовали порошковую краску и специальную эмаль. Особое внимание было уделено безопасности мебели, поэтому все стеллажи получили скругленные края. Обстановка получилась яркой и интересной. Модули для оснащения подбирали индивидуально, как и размеры мебели, оттенки, оформление.</p><p>По желанию заказчиков мы изготавливаем мебель в других размерах и цвете. Вы можете не сомневаться в экологической безопасности конструкций, поскольку для их производства компания использует лишь материалы высокого качества. Эта коллекция идеально впишется в интерьер магазина.</p><p>Обращайтесь в компанию «Искусство интерьеров»! У нас вы можете заказать торговое оборудование или оформление коммерческого помещения под ключ. Мы готовы предложить оптимальные варианты оснащения, подходящие вашему заведению. С нашим оборудованием для магазина ваши товары будут выглядеть выигрышно и привлекать внимание посетителей. Также наши специалисты имеют большой опыт в разработке дизайна интерьера детских магазинов. А на странице с фотографиями торгового оборудования вы можете ознакомиться с открытыми детскими магазинами.</p><p>Стоимость дизайн-проекта для магазина – индивидуальная, зависит от размера торговой площади. Мы предлагаем разработку проекта на основе существующей коллекции. Изготовление займет от 2,5 недель. Компания осуществляет доставку, разгрузку торгового оборудования, расстановку и монтаж мебельного комплекта в торговом зале согласно заранее разработанной схеме.</p><p>Также мы сотрудничаем с региональными клиентами. Мебель будет доставлена транспортной компанией в защитной упаковке, по возможности ее привезут в собранном виде.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/dizajn-interera-detskix-magazinov/">На странице дизайна интерьеров детских магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-detskix-magazinax/">Фотографии детских магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-detskix-magazinov-na-osnove-kollekcii-cvetnye-metallicheskie-stellazhi/">Ещё дизайн интерьера детских магазинов коллекции ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-detskix-magazinov-kollekcii-cvetnye-metallicheskie-stellazhi/">Посмотреть коллекцию ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-kollekcii-cvetnye-metallicheskie-stellazhi-v-otkrytyx-detskix-magazinax/">Ещё фотографии ЦВЕТНЫХ МЕТАЛЛИЧЕСКИХ СТЕЛЛАЖЕЙ в открытых детских магазинах <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<div class="related-row" data-count="3" id="related-row-1"><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-3-detskogo-suvenirnogo-magazina-v-moskvariume-vdnx-kollekciya-cvetnye-metallicheskie-stellazhi/" title="Фотографии торгового оборудования 3 в открытом детском сувенирном магазине в Москвариуме, г. Москва, ВДНХ, на основе коллекции “ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ”"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/c9233369a0a56d3902bb.jpg"></span><span class="related-label">ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ</span></a><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-detskogo-magazina-v-green-park-kollekciya-cvetnye-metallicheskie-stellazhi/" title="Фотографии торгового оборудования открытого детского магазина в ЖК “Green park”, г. Москва, на основе коллекции “ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ”"><span class="related-photo"><img data-fidelity="fine" width="822" height="595" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/b9f3fbf46daff7b4dd73.jpg"></span><span class="related-label">Green park</span></a><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-otdela-igrushek-detskogo-magazina-vinni-v-tc-yunimoll-kollekciya-cvetnye-metallicheskie-stellazhi/" title="Фотографии торгового оборудования в отделе игрушек детского магазина “Винни” в ТЦ “Юнимолл”, Новорижское ш., на основе коллекции “ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ”"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/514169143a92ff1d4502.jpg"></span><span class="related-label">Винни</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>Разработала дизайн магазина и поставила торговую мебель компания “Искусство интерьеров”. Узнать больше о наших разработках в области дизайна детских магазинов Вы можете на странице дизайна интерьеров детских магазинов.</p><p>На производстве мы можем изготовить торговую мебель на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>Задача создания интерьера детского магазина считается более усложненной, чем, к примеру, оформление взрослых магазинов. Дело в том, что в таких случаях дизайнерам необходимо удовлетворить требованиям и вкусам двух категорий клиентов – детей и их родителей. Однако существуют общие рекомендации, соблюдение которых поможет независимо от того, в каком стиле будет выполнен дизайн коммерческого помещения.</p><h3>Советы по оформлению интерьера детского магазина</h3><p>Для начала следует определиться с вариантом зонирования торгового зала. Так, при небольшой площади помещения дизайн детского магазина предполагает разделение на две зоны: товары для мальчиков и для девочек. Если же территория зала позволяет, возможно и более обширное зонирование. Можно, к примеру, разделить пространство помещения на отделы в соответствии с возрастными категориями детей, для которых представлена продукция. Это очень удобно для детей и родителей.</p><p>Вообще, просторную площадь в случаях открытия детского магазина следует считать не роскошью, а необходимостью. Нельзя забывать, что в условиях конкуренции важна презентация большого ассортимента товаров. Однако, если помещение совсем маленькое, демонстрация продукции будет выглядеть как беспорядочный завал товара. Это совсем не эстетично. К тому же нельзя забывать о том, что главные посетители таких заведений – дети. Они очень подвижны и резвы, любят побегать. Им просто необходим простор. В тесном помещении они могут случайно удариться о торговые конструкции и т.п.</p><p>Просторным должен быть не только зал, но и примерочные, а также кассовая зона. Кабины потребуются в тех магазинах, где, помимо игрушек, продаются праздничные и карнавальные костюмы для детей. Рекомендуется устанавливать такие кабины для примерки, в которых свободно помещались бы один ребенок и один взрослый. Внутри их следует оборудовать всем необходимым для обеспечения комфорта покупателям. Так, понадобится размещение мягких пуфиков или небольшого удобного диванчика. Крючков в кабинах также должно быть достаточно.</p><p>Необходимо обеспечить широкий проход к кассовой зоне. Если он будет узким, то мамы и папы, перемещающие детей на колясках, просто не смогут пройти через него. Вряд ли они впоследствии захотят вернуться в такой магазин. Разрабатывая интерьер магазина, следует не только подбирать качественное и привлекательное торговое оборудование, но и учитывать такие нюансы. Это очень важно.</p><p>Новая игрушка приносит ребенку ощущение праздничного настроения. Поэтому уместно сделать нарядным дизайн интерьера магазина, где представлена такая продукция. Для этих целей можно использовать красочные стенды и необычные витрины, мимо которых ребенок не сможет пройти мимо. При этом следует помнить, что стеллажи для магазина игрушек и любые другие конструкции, применяемые для презентации товаров, должны быть устойчивыми и безопасными для детей. Не стоит приобретать торговую мебель со стеклянными элементами или с острыми углами.</p><p>Желательно, чтобы игрушки были выставлены на таком уровне, чтобы дети, для которых они предназначены по возрасту, могли без труда дотянуться до них и взять в руки, потрогать. Продукцию маленьких размеров (мячики, дудочки, шарики и т.д.) удобно размещать в корзинах.</p><h3>Торговая мебель на основе коллекции Цветные металлические стеллажи</h3><p>Разработки дизайнеров компании «Искусство интерьеров» отличаются функциональностью и стильным внешним исполнением. Фотографии детских магазинов, дизайн которых выполнялся специалистами нашей компании, являются наглядным доказательством их профессионализма. Одна из коллекций – «Цветные металлические стеллажи» – пользуется особым успехом среди серий мебели, которые разработали наши специалисты. Она очень удобна в применении и может использоваться практически для любых типов магазинов, в том числе и для презентации игрушек. Это оборудование для продажи поможет создать привлекательный дизайн детского магазина. К тому же оно вместительно и надежно.</p><p>В серию торговой мебели входит большой ассортимент конструкций, которые при необходимости можно видоизменять. Подтверждением эффектности данного оборудования является дизайн интерьера 2 детского магазина в Green park, Москва, коллекция Цветные металлические стеллажи. Мы использовали эту базовую коллекцию для изготовления торговой мебели в магазин заказчика. Также был создан с нуля дизайн интерьера. Предварительно дизайнеры нашей компании в 3D представили готовый проект клиенту.</p><p>Для производства мебельного комплекта использовали:</p><ul><li>металл;</li><li>стекло 8мм.;</li><li>МДФ;</li><li>ЛДСП.</li></ul><p>В качестве покрытия стальных элементов использовали порошковую краску и специальную эмаль. Особое внимание было уделено безопасности мебели, поэтому все стеллажи получили скругленные края. Обстановка получилась яркой и интересной. Модули для оснащения подбирали индивидуально, как и размеры мебели, оттенки, оформление.</p><p>По желанию заказчиков мы изготавливаем мебель в других размерах и цвете. Вы можете не сомневаться в экологической безопасности конструкций, поскольку для их производства компания использует лишь материалы высокого качества. Эта коллекция идеально впишется в интерьер магазина.</p><p>Обращайтесь в компанию «Искусство интерьеров»! У нас вы можете заказать торговое оборудование или оформление коммерческого помещения под ключ. Мы готовы предложить оптимальные варианты оснащения, подходящие вашему заведению. С нашим оборудованием для магазина ваши товары будут выглядеть выигрышно и привлекать внимание посетителей. Также наши специалисты имеют большой опыт в разработке дизайна интерьера детских магазинов. А на странице с фотографиями торгового оборудования вы можете ознакомиться с открытыми детскими магазинами.</p><p>Стоимость дизайн-проекта для магазина – индивидуальная, зависит от размера торговой площади. Мы предлагаем разработку проекта на основе существующей коллекции. Изготовление займет от 2,5 недель. Компания осуществляет доставку, разгрузку торгового оборудования, расстановку и монтаж мебельного комплекта в торговом зале согласно заранее разработанной схеме.</p><p>Также мы сотрудничаем с региональными клиентами. Мебель будет доставлена транспортной компанией в защитной упаковке, по возможности ее привезут в собранном виде.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/dizajn-interera-detskix-magazinov/">На странице дизайна интерьеров детских магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-detskix-magazinax/">Фотографии детских магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-detskix-magazinov-na-osnove-kollekcii-cvetnye-metallicheskie-stellazhi/">Ещё дизайн интерьера детских магазинов коллекции ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-detskix-magazinov-kollekcii-cvetnye-metallicheskie-stellazhi/">Посмотреть коллекцию ЦВЕТНЫЕ МЕТАЛЛИЧЕСКИЕ СТЕЛЛАЖИ полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-kollekcii-cvetnye-metallicheskie-stellazhi-v-otkrytyx-detskix-magazinax/">Ещё фотографии ЦВЕТНЫХ МЕТАЛЛИЧЕСКИХ СТЕЛЛАЖЕЙ в открытых детских магазинах <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
 <div class="bottom">

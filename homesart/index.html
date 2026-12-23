@@ -6,248 +6,7 @@
 <title>Мебель на заказ для всей квартиры — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -302,58 +61,58 @@ document.addEventListener('error',function(e){
  </defs>
 </svg>
 <section class="wide-hero">
- <span class="sketch full-image" style="--mobile-frame:1.500000"><img data-grade="988,987,1034,1,50,63" fetchpriority="high" sizes="(max-width:760px) 85vw, 100vw" srcset="/shopsart-preview/shared/lite/d2f097bce409127ae787-1550q78.webp 1550w, /shopsart-preview/shared/lite/d2f097bce409127ae787-1920q84.webp 1920w" src="/shopsart-preview/shared/homes/9ce6d26a3c93ed3b78be.webp" alt="Светлая угловая кухня с островом, тремя стульями и мойкой у окна"></span><div class="wrap cover-copy"><div class="eyebrow"><i></i>HomesArt</div><h1>Мебель на заказ для всей квартиры</h1>
+ <span class="sketch full-image" style="--mobile-frame:1.500000"><img sizes="max(100vw, 1300px)" srcset="/shopsart-preview/shared/lite/d2f097bce409127ae787-1550q78.webp 1550w, /shopsart-preview/shared/homes/9ce6d26a3c93ed3b78be.webp 1920w" data-fidelity="photo" width="1920" height="1280" data-grade="988,987,1034,1,50,63" fetchpriority="high" src="/shopsart-preview/shared/homes/9ce6d26a3c93ed3b78be.webp" alt="Светлая угловая кухня с островом, тремя стульями и мойкой у окна"></span><div class="wrap cover-copy"><div class="eyebrow"><i></i>HomesArt</div><h1>Мебель на заказ для всей квартиры</h1>
  <div class="actions"><a class="primary" href="#selection">Выбрать мебель <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><button type="button" class="under" data-open="quote">Узнать стоимость <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></div></section><section class="wrap collection" id="selection"><div class="sec-head"><h2>Выберите комнаты</h2></div><div class="samples "><article class="sample" data-group="от 125 000 ₽">
-   <a href="/shopsart-preview/homesart/mebel-dlya-kuxni/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1036,987,962,3,42,52" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/8270281ea95912ef09cd-496q80.webp 496w, /shopsart-preview/shared/lite/8270281ea95912ef09cd-794q83.webp 794w" src="/shopsart-preview/shared/homes/9cacaf8c369f1118d3d2.jpg" alt="Кухонный гарнитур у окна"></span><span class="sample-caption"><small>от 125 000 ₽</small><strong>Кухня</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/homesart/mebel-dlya-kuxni/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/8270281ea95912ef09cd-496q80.webp 496w, /shopsart-preview/shared/homes/9cacaf8c369f1118d3d2.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="1036,987,962,3,42,52" loading="lazy" decoding="async" src="/shopsart-preview/shared/homes/9cacaf8c369f1118d3d2.jpg" alt="Кухонный гарнитур у окна"></span><span class="sample-caption"><small>от 125 000 ₽</small><strong>Кухня</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="от 35 000 ₽">
-   <a href="/shopsart-preview/homesart/mebel-dlya-gostinoj/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1060,1080,951,0,67,49" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/7929ea98d3269d769ac5-496q80.webp 496w, /shopsart-preview/shared/lite/7929ea98d3269d769ac5-794q83.webp 794w" src="/shopsart-preview/shared/homes/fd5a16c1307eff8921d8.jpg" alt="Мебель в гостиной с зелёной стеной"></span><span class="sample-caption"><small>от 35 000 ₽</small><strong>Гостиная</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/homesart/mebel-dlya-gostinoj/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/7929ea98d3269d769ac5-496q80.webp 496w, /shopsart-preview/shared/homes/fd5a16c1307eff8921d8.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="1060,1080,951,0,67,49" loading="lazy" decoding="async" src="/shopsart-preview/shared/homes/fd5a16c1307eff8921d8.jpg" alt="Мебель в гостиной с зелёной стеной"></span><span class="sample-caption"><small>от 35 000 ₽</small><strong>Гостиная</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="от 75 000 ₽">
-   <a href="/shopsart-preview/homesart/garderobnye/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1016,1080,990,2,56,42" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/940e6a5754c449855acb-496q80.webp 496w, /shopsart-preview/shared/lite/940e6a5754c449855acb-794q83.webp 794w" src="/shopsart-preview/shared/homes/5bbf1e6ae67623b54a66.jpg" alt="Гардеробная с секциями вдоль трёх стен"></span><span class="sample-caption"><small>от 75 000 ₽</small><strong>Гардеробная</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/homesart/garderobnye/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/940e6a5754c449855acb-496q80.webp 496w, /shopsart-preview/shared/homes/5bbf1e6ae67623b54a66.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="1016,1080,990,2,56,42" loading="lazy" decoding="async" src="/shopsart-preview/shared/homes/5bbf1e6ae67623b54a66.jpg" alt="Гардеробная с секциями вдоль трёх стен"></span><span class="sample-caption"><small>от 75 000 ₽</small><strong>Гардеробная</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="от 25 000 ₽">
-   <a href="/shopsart-preview/homesart/mebel-dlya-spalni/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="991,987,995,1,51,55" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/c8b7eeac4d67534b94be-496q80.webp 496w, /shopsart-preview/shared/lite/c8b7eeac4d67534b94be-794q83.webp 794w" src="/shopsart-preview/shared/homes/5191ef55ce926516c246.jpg" alt="Спальня с кроватью и двумя картинами"></span><span class="sample-caption"><small>от 25 000 ₽</small><strong>Спальня</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/homesart/mebel-dlya-spalni/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/c8b7eeac4d67534b94be-496q80.webp 496w, /shopsart-preview/shared/homes/5191ef55ce926516c246.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="991,987,995,1,51,55" loading="lazy" decoding="async" src="/shopsart-preview/shared/homes/5191ef55ce926516c246.jpg" alt="Спальня с кроватью и двумя картинами"></span><span class="sample-caption"><small>от 25 000 ₽</small><strong>Спальня</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="от 35 000 ₽">
-   <a href="/shopsart-preview/homesart/mebel-dlya-prixozhej/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="988,1080,1047,0,58,59" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/109fac9ed04331d962fd-496q80.webp 496w, /shopsart-preview/shared/lite/109fac9ed04331d962fd-794q83.webp 794w" src="/shopsart-preview/shared/homes/0135ebaadc5f93459602.jpg" alt="Скамья у открытой вешалки в прихожей"></span><span class="sample-caption"><small>от 35 000 ₽</small><strong>Прихожая</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/homesart/mebel-dlya-prixozhej/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/109fac9ed04331d962fd-496q80.webp 496w, /shopsart-preview/shared/homes/0135ebaadc5f93459602.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="988,1080,1047,0,58,59" loading="lazy" decoding="async" src="/shopsart-preview/shared/homes/0135ebaadc5f93459602.jpg" alt="Скамья у открытой вешалки в прихожей"></span><span class="sample-caption"><small>от 35 000 ₽</small><strong>Прихожая</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="от 50 000 ₽">
-   <a href="/shopsart-preview/homesart/mebel-dlya-detskoj/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="973,1080,951,2,48,54" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/489bb219d2155b1d53f4-496q80.webp 496w, /shopsart-preview/shared/lite/489bb219d2155b1d53f4-794q83.webp 794w" src="/shopsart-preview/shared/homes/556314dbdd3983cc222d.jpg" alt="Мебель в детской со стороны двери"></span><span class="sample-caption"><small>от 50 000 ₽</small><strong>Детская</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/homesart/mebel-dlya-detskoj/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/489bb219d2155b1d53f4-496q80.webp 496w, /shopsart-preview/shared/homes/556314dbdd3983cc222d.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="973,1080,951,2,48,54" loading="lazy" decoding="async" src="/shopsart-preview/shared/homes/556314dbdd3983cc222d.jpg" alt="Мебель в детской со стороны двери"></span><span class="sample-caption"><small>от 50 000 ₽</small><strong>Детская</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article></div><nav class="ha-nav" aria-label="Другие разделы мебели для дома"><a class="txt" href="/shopsart-preview/homesart/mebel-dlya-vannoj/">Ванные комнаты <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="txt" href="/shopsart-preview/homesart/mebel-dlya-kabineta/">Кабинеты <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="txt" href="/shopsart-preview/homesart/mebel-dlya-otdyxa/">Зоны отдыха <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="txt" href="/shopsart-preview/homesart/konsoli-dlya-doma/">Консоли <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="txt" href="/shopsart-preview/homesart/stoliki-dlya-doma/">Столики <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="txt" href="/shopsart-preview/homesart/shkafy-dlya-doma/">Шкафы <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="txt" href="/shopsart-preview/homesart/tumby-dlya-doma/">Тумбы <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="txt" href="/shopsart-preview/homesart/remont-v-dome-i-kvartire/">Дизайн и ремонт <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="txt" href="/shopsart-preview/homesart/svet-dlya-doma/">Освещение <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="txt" href="/shopsart-preview/homesart/kartiny-dlya-interera/">Картины <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></nav></section><section class="wrap collection"><div class="sec-head"><h2>Бесплатная 3D‑расстановка мебели</h2><button type="button" class="primary" data-open="quote" data-plan="yes">У меня есть план <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="numbered"><article><small>01</small><h3>Покажите комнату</h3><p>Подойдёт план или рисунок от руки с размерами стен, окон и дверей.</p></article><article><small>02</small><h3>Оцените расстановку</h3><p>Покажем, где встанет мебель, как откроются дверцы и сколько места останется для прохода.</p></article><article><small>03</small><h3>Получите расчёт</h3><p>Учтём пожелания по отделке и оценим стоимость изготовления и монтажа. Заказывать мебель сразу не обязательно.</p></article></div><div class="ha-plan catalog-band"><div class="samples duo"><article class="sample" id="example-1" data-group="">
    <button type="button" data-enlarge class="piece"><span class="sketch "><img loading="lazy" decoding="async" src="/shopsart-preview/shared/homes/b3bef1d4809795d9694d.svg" alt="План кухни 5,4 × 4,1 м. Между шкафами и островом проход 1,1 м."></span><span class="sample-caption"><strong>План кухни 5,4 × 4,1 м. Между шкафами и островом проход 1,1 м.</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
   </article><article class="sample" id="example-2" data-group="">
-   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.655172"><img data-grade="963,1080,998,2,54,50" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/f0835488886b14ae5a4b-496q80.webp 496w, /shopsart-preview/shared/lite/f0835488886b14ae5a4b-800q83.webp 800w" src="/shopsart-preview/shared/homes/8702974e3751c82b17a8.webp" alt="Кухня с островом, вид под углом"></span><span class="sample-caption"><strong>Кухня с островом, вид под углом</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.655172"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/f0835488886b14ae5a4b-496q80.webp 496w, /shopsart-preview/shared/lite/f0835488886b14ae5a4b-800q83.webp 800w, /shopsart-preview/shared/homes/8702974e3751c82b17a8.webp 1440w" data-fidelity="soft" width="1440" height="870" data-grade="963,1080,998,2,54,50" loading="lazy" decoding="async" src="/shopsart-preview/shared/homes/8702974e3751c82b17a8.webp" alt="Кухня с островом, вид под углом"></span><span class="sample-caption"><strong>Кухня с островом, вид под углом</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
   </article></div></div></section><section class="wrap collection"><div class="sec-head"><h2>Мебель в деталях</h2><div class="eyebrow"><i></i>Проекты в ЖК Headliner</div></div><div class="catalog-band"><div class="samples "><article class="sample" id="example-3" data-group="">
-   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1004,1050,964,3,51,58" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/d5394f95991a9a096474-496q80.webp 496w, /shopsart-preview/shared/lite/d5394f95991a9a096474-794q83.webp 794w" src="/shopsart-preview/shared/homes/417a325e6cdca4b6383e.jpg" alt="Кухня. Два уровня столешницы"></span><span class="sample-caption"><strong>Два уровня столешницы</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Обеденный стол продолжает рабочую поверхность. Обратите внимание, как цвет столешницы повторяется на верхних шкафах.</p>
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/d5394f95991a9a096474-496q80.webp 496w, /shopsart-preview/shared/homes/417a325e6cdca4b6383e.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="1004,1050,964,3,51,58" loading="lazy" decoding="async" src="/shopsart-preview/shared/homes/417a325e6cdca4b6383e.jpg" alt="Кухня. Два уровня столешницы"></span><span class="sample-caption"><strong>Два уровня столешницы</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Обеденный стол продолжает рабочую поверхность. Обратите внимание, как цвет столешницы повторяется на верхних шкафах.</p>
   </article><article class="sample" id="example-4" data-group="">
-   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1010,1050,951,-2,51,55" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/9734ec0c855bd57aa44f-496q80.webp 496w, /shopsart-preview/shared/lite/9734ec0c855bd57aa44f-794q83.webp 794w" src="/shopsart-preview/shared/homes/4ea544df3e1eeea63a95.jpg" alt="Гостиная. Свет у стены"></span><span class="sample-caption"><strong>Свет у стены</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Подсветка проходит вдоль верхнего края панели. Так лучше виден ритм вертикальных реек за телевизором.</p>
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/9734ec0c855bd57aa44f-496q80.webp 496w, /shopsart-preview/shared/homes/4ea544df3e1eeea63a95.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="1010,1050,951,-2,51,55" loading="lazy" decoding="async" src="/shopsart-preview/shared/homes/4ea544df3e1eeea63a95.jpg" alt="Гостиная. Свет у стены"></span><span class="sample-caption"><strong>Свет у стены</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Подсветка проходит вдоль верхнего края панели. Так лучше виден ритм вертикальных реек за телевизором.</p>
   </article><article class="sample" id="example-5" data-group="">
-   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="963,1076,1002,2,60,61" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/680d94c6bc1d76ac8e02-496q80.webp 496w, /shopsart-preview/shared/lite/680d94c6bc1d76ac8e02-794q83.webp 794w" src="/shopsart-preview/shared/homes/ddf4587011e7cb0ffbfc.jpg" alt="Прихожая. Хранение за дверцей"></span><span class="sample-caption"><strong>Хранение за дверцей</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Внутри высокого шкафа поместились выдвижные корзины. Снаружи рисунок фасадов продолжает вставка под дерево.</p>
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/680d94c6bc1d76ac8e02-496q80.webp 496w, /shopsart-preview/shared/homes/ddf4587011e7cb0ffbfc.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="963,1076,1002,2,60,61" loading="lazy" decoding="async" src="/shopsart-preview/shared/homes/ddf4587011e7cb0ffbfc.jpg" alt="Прихожая. Хранение за дверцей"></span><span class="sample-caption"><strong>Хранение за дверцей</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Внутри высокого шкафа поместились выдвижные корзины. Снаружи рисунок фасадов продолжает вставка под дерево.</p>
   </article><article class="sample" id="example-6" data-group="">
-   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1015,1080,1023,3,50,45" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/4cc98811fc4e697ec216-496q80.webp 496w, /shopsart-preview/shared/lite/4cc98811fc4e697ec216-794q83.webp 794w" src="/shopsart-preview/shared/homes/645ee1241c91bb1b6f02.jpg" alt="Гардеробная. Свет внутри секций"></span><span class="sample-caption"><strong>Свет внутри секций</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Подсветка проходит под полками. Штанги на разной высоте позволяют разделить длинную одежду и короткие вещи.</p>
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/4cc98811fc4e697ec216-496q80.webp 496w, /shopsart-preview/shared/homes/645ee1241c91bb1b6f02.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="1015,1080,1023,3,50,45" loading="lazy" decoding="async" src="/shopsart-preview/shared/homes/645ee1241c91bb1b6f02.jpg" alt="Гардеробная. Свет внутри секций"></span><span class="sample-caption"><strong>Свет внутри секций</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Подсветка проходит под полками. Штанги на разной высоте позволяют разделить длинную одежду и короткие вещи.</p>
   </article><article class="sample" id="example-7" data-group="">
-   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="963,1028,962,0,50,48" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/4ff1a8e9056f9dc13d81-496q80.webp 496w, /shopsart-preview/shared/lite/4ff1a8e9056f9dc13d81-794q83.webp 794w" src="/shopsart-preview/shared/homes/fa4cab1af207d7fd5ce0.jpg" alt="Кабинет. Место у окна"></span><span class="sample-caption"><strong>Место у окна</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Стол и мягкая скамья занимают одну стену. Между ними — тумба с выдвижными ящиками.</p>
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/4ff1a8e9056f9dc13d81-496q80.webp 496w, /shopsart-preview/shared/homes/fa4cab1af207d7fd5ce0.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="963,1028,962,0,50,48" loading="lazy" decoding="async" src="/shopsart-preview/shared/homes/fa4cab1af207d7fd5ce0.jpg" alt="Кабинет. Место у окна"></span><span class="sample-caption"><strong>Место у окна</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>Стол и мягкая скамья занимают одну стену. Между ними — тумба с выдвижными ящиками.</p>
   </article><article class="sample" id="example-8" data-group="">
-   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1062,1080,951,0,57,48" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/251216ba1d4a4cbdb83d-496q80.webp 496w, /shopsart-preview/shared/lite/251216ba1d4a4cbdb83d-794q83.webp 794w" src="/shopsart-preview/shared/homes/eae629fcd201dcca198e.jpg" alt="Ванная. Хранение вокруг зеркала"></span><span class="sample-caption"><strong>Хранение вокруг зеркала</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>В открытых нишах удобно держать мелочи под рукой. Под раковинами — подвесные тумбы с закрытыми ящиками.</p>
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/251216ba1d4a4cbdb83d-496q80.webp 496w, /shopsart-preview/shared/homes/eae629fcd201dcca198e.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="1062,1080,951,0,57,48" loading="lazy" decoding="async" src="/shopsart-preview/shared/homes/eae629fcd201dcca198e.jpg" alt="Ванная. Хранение вокруг зеркала"></span><span class="sample-caption"><strong>Хранение вокруг зеркала</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>В открытых нишах удобно держать мелочи под рукой. Под раковинами — подвесные тумбы с закрытыми ящиками.</p>
   </article></div></div></section><section class="wrap collection"><div class="sec-head"><h2>Наши проекты</h2></div><div class="catalog-band"><div class="samples "><article class="sample" id="example-9" data-group="">
-   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1015,1080,951,0,37,45" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/d82dc7f835fc070926c5-496q80.webp 496w, /shopsart-preview/shared/lite/d82dc7f835fc070926c5-794q83.webp 794w" src="/shopsart-preview/shared/homes/4c9132203f276b703bc7.jpg" alt="Оливковая кухня в коттедже"></span><span class="sample-caption"><strong>Оливковая кухня в коттедже</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/d82dc7f835fc070926c5-496q80.webp 496w, /shopsart-preview/shared/homes/4c9132203f276b703bc7.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="1015,1080,951,0,37,45" loading="lazy" decoding="async" src="/shopsart-preview/shared/homes/4c9132203f276b703bc7.jpg" alt="Оливковая кухня в коттедже"></span><span class="sample-caption"><strong>Оливковая кухня в коттедже</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
   </article><article class="sample" id="example-10" data-group="">
-   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1056,1080,951,2,50,59" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/4ed25e835975620a6bd9-496q80.webp 496w, /shopsart-preview/shared/lite/4ed25e835975620a6bd9-794q83.webp 794w" src="/shopsart-preview/shared/homes/857d937740e09e6698fe.jpg" alt="Гостиная в ЖК «Вэри»"></span><span class="sample-caption"><strong>Гостиная в ЖК «Вэри»</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/4ed25e835975620a6bd9-496q80.webp 496w, /shopsart-preview/shared/homes/857d937740e09e6698fe.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="1056,1080,951,2,50,59" loading="lazy" decoding="async" src="/shopsart-preview/shared/homes/857d937740e09e6698fe.jpg" alt="Гостиная в ЖК «Вэри»"></span><span class="sample-caption"><strong>Гостиная в ЖК «Вэри»</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
   </article><article class="sample" id="example-11" data-group="">
-   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1062,1080,951,0,57,48" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/251216ba1d4a4cbdb83d-496q80.webp 496w, /shopsart-preview/shared/lite/251216ba1d4a4cbdb83d-794q83.webp 794w" src="/shopsart-preview/shared/homes/b2346dd43e7f09045498.jpg" alt="Ванная в ЖК Headliner"></span><span class="sample-caption"><strong>Ванная в ЖК Headliner</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/251216ba1d4a4cbdb83d-496q80.webp 496w, /shopsart-preview/shared/homes/b2346dd43e7f09045498.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="1062,1080,951,0,57,48" loading="lazy" decoding="async" src="/shopsart-preview/shared/homes/b2346dd43e7f09045498.jpg" alt="Ванная в ЖК Headliner"></span><span class="sample-caption"><strong>Ванная в ЖК Headliner</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
   </article><article class="sample" id="example-12" data-group="">
-   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="999,987,963,0,50,51" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/eccf1676127d7be19203-496q80.webp 496w, /shopsart-preview/shared/lite/eccf1676127d7be19203-794q83.webp 794w" src="/shopsart-preview/shared/homes/7336124b351b448ffca1.jpg" alt="Спальня в частном доме"></span><span class="sample-caption"><strong>Спальня в частном доме</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/eccf1676127d7be19203-496q80.webp 496w, /shopsart-preview/shared/homes/7336124b351b448ffca1.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="999,987,963,0,50,51" loading="lazy" decoding="async" src="/shopsart-preview/shared/homes/7336124b351b448ffca1.jpg" alt="Спальня в частном доме"></span><span class="sample-caption"><strong>Спальня в частном доме</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
   </article><article class="sample" id="example-13" data-group="">
-   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1036,987,962,3,42,52" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/8270281ea95912ef09cd-496q80.webp 496w, /shopsart-preview/shared/lite/8270281ea95912ef09cd-794q83.webp 794w" src="/shopsart-preview/shared/homes/4d76b8a3a561de4843da.jpg" alt="Кухня в ЖК «Прайм Парк»"></span><span class="sample-caption"><strong>Кухня в ЖК «Прайм Парк»</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/8270281ea95912ef09cd-496q80.webp 496w, /shopsart-preview/shared/homes/4d76b8a3a561de4843da.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="1036,987,962,3,42,52" loading="lazy" decoding="async" src="/shopsart-preview/shared/homes/4d76b8a3a561de4843da.jpg" alt="Кухня в ЖК «Прайм Парк»"></span><span class="sample-caption"><strong>Кухня в ЖК «Прайм Парк»</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
   </article><article class="sample" id="example-14" data-group="">
-   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1001,1080,1014,2,37,42" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/db70b66915ae624c7f65-496q80.webp 496w, /shopsart-preview/shared/lite/db70b66915ae624c7f65-794q83.webp 794w" src="/shopsart-preview/shared/homes/87081f282f50177ed87c.jpg" alt="Небольшой домашний кабинет"></span><span class="sample-caption"><strong>Небольшой домашний кабинет</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/db70b66915ae624c7f65-496q80.webp 496w, /shopsart-preview/shared/homes/87081f282f50177ed87c.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="1001,1080,1014,2,37,42" loading="lazy" decoding="async" src="/shopsart-preview/shared/homes/87081f282f50177ed87c.jpg" alt="Небольшой домашний кабинет"></span><span class="sample-caption"><strong>Небольшой домашний кабинет</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
   </article><article class="sample" id="example-15" data-group="">
-   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="988,1080,1047,0,58,59" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/109fac9ed04331d962fd-496q80.webp 496w, /shopsart-preview/shared/lite/109fac9ed04331d962fd-794q83.webp 794w" src="/shopsart-preview/shared/homes/1b7db6d800216e43692f.jpg" alt="Прихожая в ЖК «Аалто»"></span><span class="sample-caption"><strong>Прихожая в ЖК «Аалто»</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/109fac9ed04331d962fd-496q80.webp 496w, /shopsart-preview/shared/homes/1b7db6d800216e43692f.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="988,1080,1047,0,58,59" loading="lazy" decoding="async" src="/shopsart-preview/shared/homes/1b7db6d800216e43692f.jpg" alt="Прихожая в ЖК «Аалто»"></span><span class="sample-caption"><strong>Прихожая в ЖК «Аалто»</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button>
   </article></div></div></section><section class="wrap collection"><div class="sec-head"><h2>Мебель для дома</h2></div><div class="samples "><article class="sample" data-group="">
-   <a href="/shopsart-preview/homesart/mebel-dlya-kuxni/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.500000"><img data-grade="988,987,1034,1,50,63" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/d2f097bce409127ae787-496q80.webp 496w, /shopsart-preview/shared/lite/d2f097bce409127ae787-800q83.webp 800w" src="/shopsart-preview/shared/homes/9ce6d26a3c93ed3b78be.webp" alt="Светлая угловая кухня с островом, тремя стульями и мойкой у окна"></span><span class="sample-caption"><strong>Кухня</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/homesart/mebel-dlya-kuxni/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.500000"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/d2f097bce409127ae787-496q80.webp 496w, /shopsart-preview/shared/lite/d2f097bce409127ae787-800q83.webp 800w, /shopsart-preview/shared/homes/9ce6d26a3c93ed3b78be.webp 1920w" data-fidelity="photo" width="1920" height="1280" data-grade="988,987,1034,1,50,63" loading="lazy" decoding="async" src="/shopsart-preview/shared/homes/9ce6d26a3c93ed3b78be.webp" alt="Светлая угловая кухня с островом, тремя стульями и мойкой у окна"></span><span class="sample-caption"><strong>Кухня</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/homesart/mebel-dlya-gostinoj/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.500000"><img data-grade="1015,1080,995,1,47,48" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/89f3ab7d83a126973ecb-496q80.webp 496w, /shopsart-preview/shared/lite/89f3ab7d83a126973ecb-800q83.webp 800w" src="/shopsart-preview/shared/homes/da8dc37c4a71b9e0b0e5.webp" alt="Гостиная с бежевым угловым диваном и круглым стеклянным столиком"></span><span class="sample-caption"><strong>Гостиная</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/homesart/mebel-dlya-gostinoj/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.500000"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/89f3ab7d83a126973ecb-496q80.webp 496w, /shopsart-preview/shared/lite/89f3ab7d83a126973ecb-800q83.webp 800w, /shopsart-preview/shared/homes/da8dc37c4a71b9e0b0e5.webp 1920w" data-fidelity="photo" width="1920" height="1280" data-grade="1015,1080,995,1,47,48" loading="lazy" decoding="async" src="/shopsart-preview/shared/homes/da8dc37c4a71b9e0b0e5.webp" alt="Гостиная с бежевым угловым диваном и круглым стеклянным столиком"></span><span class="sample-caption"><strong>Гостиная</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/homesart/mebel-dlya-spalni/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.496493"><img data-grade="963,1080,1035,0,52,65" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/1f8a9b441a875fdce6dd-496q80.webp 496w, /shopsart-preview/shared/lite/1f8a9b441a875fdce6dd-800q83.webp 800w" src="/shopsart-preview/shared/homes/11b99f42f9fb638051e0.webp" alt="Спальня с мягкой кроватью, деревянной тумбой и двумя картинами над изголовьем"></span><span class="sample-caption"><strong>Спальня</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/homesart/mebel-dlya-spalni/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.496493"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/1f8a9b441a875fdce6dd-496q80.webp 496w, /shopsart-preview/shared/lite/1f8a9b441a875fdce6dd-800q83.webp 800w, /shopsart-preview/shared/homes/11b99f42f9fb638051e0.webp 1920w" data-fidelity="photo" width="1920" height="1283" data-grade="963,1080,1035,0,52,65" loading="lazy" decoding="async" src="/shopsart-preview/shared/homes/11b99f42f9fb638051e0.webp" alt="Спальня с мягкой кроватью, деревянной тумбой и двумя картинами над изголовьем"></span><span class="sample-caption"><strong>Спальня</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article></div></section><section class="split-shell"><div class="wrap split-intro">
         <div class="leadtext"><div class="eyebrow"><i></i>О компании</div><h2>Производим мебель с 1998 года</h2><p>Начинаем с плана квартиры или загородного дома. Примеряем отделку к стенам и полу, подбираем шпон и фурнитуру для всех комнат. Изготавливаем мебель, привозим и устанавливаем на месте.</p></div>
-        <span class="sketch opening" style="--mobile-frame:0.727891"><img data-grade="1062,1080,951,0,36,57" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, 50vw" srcset="/shopsart-preview/shared/lite/09840a8b9e38bc3e9a83-780q83.webp 780w, /shopsart-preview/shared/homes/c8e12554f6d6b97041b7.webp 1070w" src="/shopsart-preview/shared/homes/c8e12554f6d6b97041b7.webp" alt="Ручная обработка кромки деревянной детали"></span></div></section><section class="wrap collection"><div class="sec-head"><h2>Наши партнёры</h2></div><div class="ha-logos"><img src="/shopsart-preview/shared/homes/a675c4d52de66140f121.jpg" alt="ARMANI" width="160" height="90" loading="lazy"><img src="/shopsart-preview/shared/homes/9347d85aed25e71f706c.jpg" alt="Dolce &amp; Gabbana" width="160" height="90" loading="lazy"><img src="/shopsart-preview/shared/homes/3a8f71bb6c644925b638.jpg" alt="АДАМАС" width="160" height="90" loading="lazy"><img src="/shopsart-preview/shared/homes/39b82da74ecbd00d115b.jpg" alt="DESSANGE Paris" width="160" height="90" loading="lazy"><img src="/shopsart-preview/shared/homes/b8ac32b1055207680857.jpg" alt="PINKO" width="160" height="90" loading="lazy"><img src="/shopsart-preview/shared/homes/3d08bcb1cb2d837a5115.jpg" alt="LA PERLA OCCHIALI" width="160" height="90" loading="lazy"><img src="/shopsart-preview/shared/homes/f2874775d7dddb561633.jpg" alt="ИЗУМИТ" width="160" height="90" loading="lazy"><img src="/shopsart-preview/shared/homes/b9bd471421fb5dba9af3.jpg" alt="Винни" width="160" height="90" loading="lazy"><img src="/shopsart-preview/shared/homes/1f0276a1c232e4cf78d3.jpg" alt="DESSANGE International" width="160" height="90" loading="lazy"><img src="/shopsart-preview/shared/homes/f5ecea5e3bed55a816db.jpg" alt="Кремлёв ювелирная компания" width="160" height="90" loading="lazy"><img src="/shopsart-preview/shared/homes/6adcd39a4a9f2c125b83.jpg" alt="Весело шагать" width="160" height="90" loading="lazy"><img src="/shopsart-preview/shared/homes/522c2798668b1e57ea49.jpg" alt="PTR" width="160" height="90" loading="lazy"></div></section><div class="wrap ha-outreach"><article class="writing"><div class="eyebrow"><i></i>Для частных проектов</div><h3>Есть идея или фото?</h3>
+        <span class="sketch opening" style="--mobile-frame:0.727891"><img sizes="(max-width:760px) 94vw, 50vw" srcset="/shopsart-preview/shared/lite/09840a8b9e38bc3e9a83-780q83.webp 780w, /shopsart-preview/shared/homes/c8e12554f6d6b97041b7.webp 1070w" data-fidelity="soft" width="1070" height="1470" data-grade="1062,1080,951,0,36,57" loading="lazy" decoding="async" src="/shopsart-preview/shared/homes/c8e12554f6d6b97041b7.webp" alt="Ручная обработка кромки деревянной детали"></span></div></section><section class="wrap collection"><div class="sec-head"><h2>Наши партнёры</h2></div><div class="ha-logos"><img data-fidelity="line" src="/shopsart-preview/shared/homes/a675c4d52de66140f121.jpg" alt="ARMANI" width="160" height="90" loading="lazy"><img data-fidelity="line" src="/shopsart-preview/shared/homes/9347d85aed25e71f706c.jpg" alt="Dolce &amp; Gabbana" width="160" height="90" loading="lazy"><img data-fidelity="line" src="/shopsart-preview/shared/homes/3a8f71bb6c644925b638.jpg" alt="АДАМАС" width="160" height="90" loading="lazy"><img data-fidelity="line" src="/shopsart-preview/shared/homes/39b82da74ecbd00d115b.jpg" alt="DESSANGE Paris" width="160" height="90" loading="lazy"><img data-fidelity="line" src="/shopsart-preview/shared/homes/b8ac32b1055207680857.jpg" alt="PINKO" width="160" height="90" loading="lazy"><img data-fidelity="line" src="/shopsart-preview/shared/homes/3d08bcb1cb2d837a5115.jpg" alt="LA PERLA OCCHIALI" width="160" height="90" loading="lazy"><img data-fidelity="line" src="/shopsart-preview/shared/homes/f2874775d7dddb561633.jpg" alt="ИЗУМИТ" width="160" height="90" loading="lazy"><img data-fidelity="line" src="/shopsart-preview/shared/homes/b9bd471421fb5dba9af3.jpg" alt="Винни" width="160" height="90" loading="lazy"><img data-fidelity="line" src="/shopsart-preview/shared/homes/1f0276a1c232e4cf78d3.jpg" alt="DESSANGE International" width="160" height="90" loading="lazy"><img data-fidelity="line" src="/shopsart-preview/shared/homes/f5ecea5e3bed55a816db.jpg" alt="Кремлёв ювелирная компания" width="160" height="90" loading="lazy"><img data-fidelity="line" src="/shopsart-preview/shared/homes/6adcd39a4a9f2c125b83.jpg" alt="Весело шагать" width="160" height="90" loading="lazy"><img data-fidelity="line" src="/shopsart-preview/shared/homes/522c2798668b1e57ea49.jpg" alt="PTR" width="160" height="90" loading="lazy"></div></section><div class="wrap ha-outreach"><article class="writing"><div class="eyebrow"><i></i>Для частных проектов</div><h3>Есть идея или фото?</h3>
       <p>Покажите комнату или пример отделки. Добавьте размеры, если они уже есть.</p></article><article class="writing"><div class="eyebrow"><i></i>Дизайнерам и архитекторам</div><h3>Работа по чертежам</h3>
       <p>Отправная точка для расчёта по вашему проекту — планы, развёртки и список материалов.</p></article></div><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog></main>
 <footer id="contacts"><div class="wrap">

@@ -6,248 +6,7 @@
 <title>Натурель · Каталог — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -301,59 +60,59 @@ document.addEventListener('error',function(e){
   </filter>
  </defs>
 </svg>
-<section class="split-shell"><div class="wrap split-intro detail-intro"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki/">Магазины косметики</a></div><div class="eyebrow"><i></i>Коллекция</div><h1>Натурель</h1><p>Торговое оборудование для магазинов косметики коллекции НАТУРЕЛЬ</p><a href="#models" class="model-jump"><span>Модели и характеристики (9)</span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></a><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.333333"><img data-grade="963,1080,1037,3,45,44" fetchpriority="high" sizes="(max-width:760px) 94vw, 50vw" srcset="/shopsart-preview/shared/lite/1d5ea84a971031b62ee0-780q83.webp 780w, /shopsart-preview/media/extras/7b1ec931e0b13cf814.jpg 1024w" src="/shopsart-preview/media/extras/7b1ec931e0b13cf814.jpg" alt="Натурель" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img data-grade="963,1080,1037,3,45,44" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/1d5ea84a971031b62ee0-192q78.webp 1x" src="/shopsart-preview/media/extras/7b1ec931e0b13cf814.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="2. Стеллажи пристенные с полками для косметики и парфюмерии размером 2150х3450х500мм." aria-pressed="false" data-select="1" data-photo-caption="Стеллажи пристенные с полками для косметики и парфюмерии размером 2150х3450х500мм. В нижней части стеллажей устанавливается накопитель с выдвижными ящиками. Стойки на опорах перфорированные 40х40х2400мм., не требуют крепления к стене, задние панели ЛДСП, подиумы 900; 600х500х400мм ЛДСП. Полки – стекло на полкодержателях (хром). Стеллаж пристенный может комплектоваться полками из (ЛДСП, МДФ, стекло) различной глубины, перфорированными стойками любой модификации."><span class="sketch "><img data-grade="963,1080,1041,2,48,43" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/b1cb1d81535ecf0a7b8a-192q78.webp 1x" src="/shopsart-photos/media/archive/0a9aaa21cc95fdc4a0.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="3. Витрины стеклянные на подиумах, открытые, размер 2200х350х900мм." aria-pressed="false" data-select="2" data-photo-caption="Витрины стеклянные на подиумах, открытые, размер 2200х350х900мм. Витрина для косметики или парфюмерии, открытая, для свободного доступа."><span class="sketch "><img data-grade="963,1080,1042,2,48,53" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/6308f490f522a6bd85fe-192q78.webp 1x" src="/shopsart-photos/media/archive/a36100fa00b5f77da8.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="4. Стеллажи пристенные с полками 2150х4000х500мм." aria-pressed="false" data-select="3" data-photo-caption="Стеллажи пристенные с полками 2150х4000х500мм. Стойки перфорированные 40х40х2400, задние панели ЛДСП, подиумы 900; 600х500х400мм ЛДСП. Полки стекло на полкодержателях (хром). Стеллаж пристенный используется для выкладки и навески одежды, обуви и других товаров. Стеллаж пристенный может комплектоваться полками из (ЛДСП, МДФ, стекло) различной глубины, перфорированными стойками любой модификации. Стойки могут оснащаться любыми кронштейнами (ширина: 600мм., 900мм., 1200мм) и аксессуарами для навески и выкладки. Цоколь подиумов или накопителей можно изготовить из металлизированного пластика."><span class="sketch "><img data-grade="963,1080,1042,2,48,43" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/e829ddb74ee7c6c16d7e-192q78.webp 1x" src="/shopsart-photos/media/archive/afe48ef8edf6d4d9d8.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="5. Витрина стеклянная с диваном 2100х480х350мм." aria-pressed="false" data-select="4" data-photo-caption="Витрина стеклянная с диваном 2100х480х350мм. На подиуме. Витрина с распашными дверками на замке. Стеклянная витрина используется для выкладки товара."><span class="sketch "><img data-grade="963,1080,1041,2,48,54" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/d4321cebde00fd69902a-192q78.webp 1x" src="/shopsart-photos/media/archive/75ad0fb9eecfc04145.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="6. Витрина стеклянная 2100х480х350мм." aria-pressed="false" data-select="5" data-photo-caption="Витрина стеклянная 2100х480х350мм. Витрина на подиуме. Витрина с распашными дверками на замке. Стеклянная витрина используется для выкладки товара."><span class="sketch "><img data-grade="963,1080,1044,2,48,53" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/2a0a41fb2d84424933a9-192q78.webp 1x" src="/shopsart-photos/media/archive/7338da1219f1f78d28.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="7. Тумба островная на колесиках для каталогов краски для волос." aria-pressed="false" data-select="6" data-photo-caption="Тумба островная на колесиках для каталогов краски для волос. Размер: 850х400х400мм. Материал: ЛДСП. Островной столик имеет выдвижной ящик, полки."><span class="sketch "><img data-grade="963,1080,1036,3,49,47" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/f4ef2e35a1ab0ee2bf13-192q78.webp 1x" src="/shopsart-photos/media/archive/8fa5dcecc696131df6.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="8. Стойка островная для парфюмерии. 1700х600х400мм." aria-pressed="false" data-select="7" data-photo-caption="Стойка островная для парфюмерии. 1700х600х400мм. Островной стеллаж – стойка, предназначен для демонстрации парфюмерии и косметики. Стойка устанавливается в центре зала, может комплектоваться полками из (ЛДСП, МДФ, стекло) различной глубины."><span class="sketch "><img data-grade="963,1080,1044,2,50,54" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/c2917a56abe411a2db85-192q78.webp 1x" src="/shopsart-photos/media/archive/0d37b585f2333f9e0c.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="9. Кассовый прилавок 1700х1080х600мм." aria-pressed="false" data-select="8" data-photo-caption="Кассовый прилавок 1700х1080х600мм. Прилавок изготовлен из ЛДСП, может иметь любое внутреннее наполнение (полки, дверки и шкафчики с фурнитурой полного выдвижения). Кассовый стол состоит из двух зон: зона под кассовый узел и торговая зона для выкладки товара."><span class="sketch "><img data-grade="963,1080,1033,3,49,49" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/570bcf33b091144c3409-192q78.webp 1x" src="/shopsart-photos/media/archive/212c543ad507af601c.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="10. Витрина стеклянная, размер 2200х350х900мм." aria-pressed="false" data-select="9" data-photo-caption="Витрина стеклянная, размер 2200х350х900мм. Витрина для косметики или парфюмерии, дверки распашные на замке."><span class="sketch "><img data-grade="963,1080,1043,2,49,52" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/0a0fb53769c086e87e16-192q78.webp 1x" src="/shopsart-photos/media/archive/11ee2f14987ab98dbd.jpg" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 10</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (10)</button></div><a href="#models" class="model-jump"><span>Модели и характеристики (9)</span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></a></div></div></section><dialog class="model-album" id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap models" id="models" aria-labelledby="models-heading">
+<section class="split-shell"><div class="wrap split-intro detail-intro"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki/">Магазины косметики</a></div><div class="eyebrow"><i></i>Коллекция</div><h1>Натурель</h1><p>Торговое оборудование для магазинов косметики коллекции НАТУРЕЛЬ</p><a href="#models" class="model-jump"><span>Модели и характеристики (9)</span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></a><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.333333"><img data-fidelity="photo" width="1024" height="768" data-grade="963,1080,1037,3,45,44" fetchpriority="high" src="/shopsart-preview/media/extras/7b1ec931e0b13cf814.jpg" alt="Натурель" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/1d5ea84a971031b62ee0-192q78.webp 192w, /shopsart-preview/media/extras/7b1ec931e0b13cf814.jpg 1024w" data-fidelity="photo" width="1024" height="768" data-grade="963,1080,1037,3,45,44" loading="lazy" decoding="async" src="/shopsart-preview/media/extras/7b1ec931e0b13cf814.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="2. Стеллажи пристенные с полками для косметики и парфюмерии размером 2150х3450х500мм." aria-pressed="false" data-select="1" data-photo-caption="Стеллажи пристенные с полками для косметики и парфюмерии размером 2150х3450х500мм. В нижней части стеллажей устанавливается накопитель с выдвижными ящиками. Стойки на опорах перфорированные 40х40х2400мм., не требуют крепления к стене, задние панели ЛДСП, подиумы 900; 600х500х400мм ЛДСП. Полки – стекло на полкодержателях (хром). Стеллаж пристенный может комплектоваться полками из (ЛДСП, МДФ, стекло) различной глубины, перфорированными стойками любой модификации."><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/b1cb1d81535ecf0a7b8a-192q78.webp 192w, /shopsart-photos/media/archive/0a9aaa21cc95fdc4a0.jpg 794w" data-fidelity="photo" width="794" height="567" data-grade="963,1080,1041,2,48,43" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/0a9aaa21cc95fdc4a0.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="3. Витрины стеклянные на подиумах, открытые, размер 2200х350х900мм." aria-pressed="false" data-select="2" data-photo-caption="Витрины стеклянные на подиумах, открытые, размер 2200х350х900мм. Витрина для косметики или парфюмерии, открытая, для свободного доступа."><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/6308f490f522a6bd85fe-192q78.webp 192w, /shopsart-photos/media/archive/a36100fa00b5f77da8.jpg 794w" data-fidelity="soft" width="794" height="567" data-grade="963,1080,1042,2,48,53" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/a36100fa00b5f77da8.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="4. Стеллажи пристенные с полками 2150х4000х500мм." aria-pressed="false" data-select="3" data-photo-caption="Стеллажи пристенные с полками 2150х4000х500мм. Стойки перфорированные 40х40х2400, задние панели ЛДСП, подиумы 900; 600х500х400мм ЛДСП. Полки стекло на полкодержателях (хром). Стеллаж пристенный используется для выкладки и навески одежды, обуви и других товаров. Стеллаж пристенный может комплектоваться полками из (ЛДСП, МДФ, стекло) различной глубины, перфорированными стойками любой модификации. Стойки могут оснащаться любыми кронштейнами (ширина: 600мм., 900мм., 1200мм) и аксессуарами для навески и выкладки. Цоколь подиумов или накопителей можно изготовить из металлизированного пластика."><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/e829ddb74ee7c6c16d7e-192q78.webp 192w, /shopsart-photos/media/archive/afe48ef8edf6d4d9d8.jpg 794w" data-fidelity="photo" width="794" height="567" data-grade="963,1080,1042,2,48,43" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/afe48ef8edf6d4d9d8.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="5. Витрина стеклянная с диваном 2100х480х350мм." aria-pressed="false" data-select="4" data-photo-caption="Витрина стеклянная с диваном 2100х480х350мм. На подиуме. Витрина с распашными дверками на замке. Стеклянная витрина используется для выкладки товара."><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/d4321cebde00fd69902a-192q78.webp 192w, /shopsart-photos/media/archive/75ad0fb9eecfc04145.jpg 794w" data-fidelity="soft" width="794" height="567" data-grade="963,1080,1041,2,48,54" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/75ad0fb9eecfc04145.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="6. Витрина стеклянная 2100х480х350мм." aria-pressed="false" data-select="5" data-photo-caption="Витрина стеклянная 2100х480х350мм. Витрина на подиуме. Витрина с распашными дверками на замке. Стеклянная витрина используется для выкладки товара."><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/2a0a41fb2d84424933a9-192q78.webp 192w, /shopsart-photos/media/archive/7338da1219f1f78d28.jpg 794w" data-fidelity="soft" width="794" height="567" data-grade="963,1080,1044,2,48,53" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/7338da1219f1f78d28.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="7. Тумба островная на колесиках для каталогов краски для волос." aria-pressed="false" data-select="6" data-photo-caption="Тумба островная на колесиках для каталогов краски для волос. Размер: 850х400х400мм. Материал: ЛДСП. Островной столик имеет выдвижной ящик, полки."><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/f4ef2e35a1ab0ee2bf13-192q78.webp 192w, /shopsart-photos/media/archive/8fa5dcecc696131df6.jpg 794w" data-fidelity="soft" width="794" height="567" data-grade="963,1080,1036,3,49,47" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/8fa5dcecc696131df6.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="8. Стойка островная для парфюмерии. 1700х600х400мм." aria-pressed="false" data-select="7" data-photo-caption="Стойка островная для парфюмерии. 1700х600х400мм. Островной стеллаж – стойка, предназначен для демонстрации парфюмерии и косметики. Стойка устанавливается в центре зала, может комплектоваться полками из (ЛДСП, МДФ, стекло) различной глубины."><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/c2917a56abe411a2db85-192q78.webp 192w, /shopsart-photos/media/archive/0d37b585f2333f9e0c.jpg 794w" data-fidelity="soft" width="794" height="567" data-grade="963,1080,1044,2,50,54" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/0d37b585f2333f9e0c.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="9. Кассовый прилавок 1700х1080х600мм." aria-pressed="false" data-select="8" data-photo-caption="Кассовый прилавок 1700х1080х600мм. Прилавок изготовлен из ЛДСП, может иметь любое внутреннее наполнение (полки, дверки и шкафчики с фурнитурой полного выдвижения). Кассовый стол состоит из двух зон: зона под кассовый узел и торговая зона для выкладки товара."><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/570bcf33b091144c3409-192q78.webp 192w, /shopsart-photos/media/archive/212c543ad507af601c.jpg 794w" data-fidelity="soft" width="794" height="567" data-grade="963,1080,1033,3,49,49" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/212c543ad507af601c.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="10. Витрина стеклянная, размер 2200х350х900мм." aria-pressed="false" data-select="9" data-photo-caption="Витрина стеклянная, размер 2200х350х900мм. Витрина для косметики или парфюмерии, дверки распашные на замке."><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/0a0fb53769c086e87e16-192q78.webp 192w, /shopsart-photos/media/archive/11ee2f14987ab98dbd.jpg 794w" data-fidelity="soft" width="794" height="567" data-grade="963,1080,1043,2,49,52" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/11ee2f14987ab98dbd.jpg" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 10</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (10)</button></div><a href="#models" class="model-jump"><span>Модели и характеристики (9)</span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></a></div></div></section><dialog class="model-album" id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap models" id="models" aria-labelledby="models-heading">
 <div class="models-bar"><h2 id="models-heading">Модели и характеристики</h2><span class="model-total">9</span></div>
 <div class="model-grid"><article class="model-card" id="model-1" aria-labelledby="model-title-1">
 <button type="button" class="model-image" data-model data-sheet="1" aria-label="Увеличить — Стеллажи пристенные с полками для косметики и парфюмерии размером 2150х3450х500мм." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/0a9aaa21cc95fdc4a0.jpg" alt="Стеллажи пристенные с полками для косметики и парфюмерии размером 2150х3450х500мм."></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<span class="sketch"><img data-fidelity="photo" width="794" height="567" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/0a9aaa21cc95fdc4a0.jpg" alt="Стеллажи пристенные с полками для косметики и парфюмерии размером 2150х3450х500мм."></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <div class="model-copy"><div class="model-heading">
 <h3 id="model-title-1">Стеллажи пристенные с полками для косметики и парфюмерии размером 2150х3450х500мм.</h3>
 <div class="model-specs"></div></div>
 <p>В нижней части стеллажей устанавливается накопитель с выдвижными ящиками. Стойки на опорах перфорированные 40х40х2400мм., не требуют крепления к стене, задние панели ЛДСП, подиумы 900; 600х500х400мм ЛДСП. Полки – стекло на полкодержателях (хром). Стеллаж пристенный может комплектоваться полками из (ЛДСП, МДФ, стекло) различной глубины, перфорированными стойками любой модификации.</p></div></article><article class="model-card" id="model-2" aria-labelledby="model-title-2">
 <button type="button" class="model-image" data-model data-sheet="2" aria-label="Увеличить — Витрины стеклянные на подиумах, открытые, размер 2200х350х900мм." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/a36100fa00b5f77da8.jpg" alt="Витрины стеклянные на подиумах, открытые, размер 2200х350х900мм."></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<span class="sketch"><img data-fidelity="soft" width="794" height="567" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/a36100fa00b5f77da8.jpg" alt="Витрины стеклянные на подиумах, открытые, размер 2200х350х900мм."></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <div class="model-copy"><div class="model-heading">
 <h3 id="model-title-2">Витрины стеклянные на подиумах, открытые, размер 2200х350х900мм.</h3>
 <div class="model-specs"></div></div>
 <p>Витрина для косметики или парфюмерии, открытая, для свободного доступа.</p></div></article><article class="model-card" id="model-3" aria-labelledby="model-title-3">
 <button type="button" class="model-image" data-model data-sheet="3" aria-label="Увеличить — Стеллажи пристенные с полками 2150х4000х500мм." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/afe48ef8edf6d4d9d8.jpg" alt="Стеллажи пристенные с полками 2150х4000х500мм."></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<span class="sketch"><img data-fidelity="photo" width="794" height="567" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/afe48ef8edf6d4d9d8.jpg" alt="Стеллажи пристенные с полками 2150х4000х500мм."></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <div class="model-copy"><div class="model-heading">
 <h3 id="model-title-3">Стеллажи пристенные с полками 2150х4000х500мм.</h3>
 <div class="model-specs"></div></div>
 <p>Стойки перфорированные 40х40х2400, задние панели ЛДСП, подиумы 900; 600х500х400мм ЛДСП. Полки стекло на полкодержателях (хром). Стеллаж пристенный используется для выкладки и навески одежды, обуви и других товаров. Стеллаж пристенный может комплектоваться полками из (ЛДСП, МДФ, стекло) различной глубины, перфорированными стойками любой модификации. Стойки могут оснащаться любыми кронштейнами (ширина: 600мм., 900мм., 1200мм) и аксессуарами для навески и выкладки. Цоколь подиумов или накопителей можно изготовить из металлизированного пластика.</p></div></article><article class="model-card" id="model-4" aria-labelledby="model-title-4">
 <button type="button" class="model-image" data-model data-sheet="4" aria-label="Увеличить — Витрина стеклянная с диваном 2100х480х350мм." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/75ad0fb9eecfc04145.jpg" alt="Витрина стеклянная с диваном 2100х480х350мм."></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<span class="sketch"><img data-fidelity="soft" width="794" height="567" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/75ad0fb9eecfc04145.jpg" alt="Витрина стеклянная с диваном 2100х480х350мм."></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <div class="model-copy"><div class="model-heading">
 <h3 id="model-title-4">Витрина стеклянная с диваном 2100х480х350мм.</h3>
 <div class="model-specs"></div></div>
 <p>На подиуме. Витрина с распашными дверками на замке. Стеклянная витрина используется для выкладки товара.</p></div></article><article class="model-card" id="model-5" aria-labelledby="model-title-5">
 <button type="button" class="model-image" data-model data-sheet="5" aria-label="Увеличить — Витрина стеклянная 2100х480х350мм." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/7338da1219f1f78d28.jpg" alt="Витрина стеклянная 2100х480х350мм."></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<span class="sketch"><img data-fidelity="soft" width="794" height="567" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/7338da1219f1f78d28.jpg" alt="Витрина стеклянная 2100х480х350мм."></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <div class="model-copy"><div class="model-heading">
 <h3 id="model-title-5">Витрина стеклянная 2100х480х350мм.</h3>
 <div class="model-specs"></div></div>
 <p>Витрина на подиуме. Витрина с распашными дверками на замке. Стеклянная витрина используется для выкладки товара.</p></div></article><article class="model-card" id="model-6" aria-labelledby="model-title-6">
 <button type="button" class="model-image" data-model data-sheet="6" aria-label="Увеличить — Тумба островная на колесиках для каталогов краски для волос." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/8fa5dcecc696131df6.jpg" alt="Тумба островная на колесиках для каталогов краски для волос."></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<span class="sketch"><img data-fidelity="soft" width="794" height="567" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/8fa5dcecc696131df6.jpg" alt="Тумба островная на колесиках для каталогов краски для волос."></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <div class="model-copy"><div class="model-heading">
 <h3 id="model-title-6">Тумба островная на колесиках для каталогов краски для волос.</h3>
 <div class="model-specs"><div class="model-field"><b>Размер:</b> 850х400х400мм.</div><div class="model-field"><b>Материал:</b> ЛДСП. Островной столик имеет выдвижной ящик, полки.</div></div></div>
 </div></article><article class="model-card" id="model-7" aria-labelledby="model-title-7">
 <button type="button" class="model-image" data-model data-sheet="7" aria-label="Увеличить — Стойка островная для парфюмерии. 1700х600х400мм." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/0d37b585f2333f9e0c.jpg" alt="Стойка островная для парфюмерии. 1700х600х400мм."></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<span class="sketch"><img data-fidelity="soft" width="794" height="567" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/0d37b585f2333f9e0c.jpg" alt="Стойка островная для парфюмерии. 1700х600х400мм."></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <div class="model-copy"><div class="model-heading">
 <h3 id="model-title-7">Стойка островная для парфюмерии. 1700х600х400мм.</h3>
 <div class="model-specs"></div></div>
 <p>Островной стеллаж – стойка, предназначен для демонстрации парфюмерии и косметики. Стойка устанавливается в центре зала, может комплектоваться полками из (ЛДСП, МДФ, стекло) различной глубины.</p></div></article><article class="model-card" id="model-8" aria-labelledby="model-title-8">
 <button type="button" class="model-image" data-model data-sheet="8" aria-label="Увеличить — Кассовый прилавок 1700х1080х600мм." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/212c543ad507af601c.jpg" alt="Кассовый прилавок 1700х1080х600мм."></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<span class="sketch"><img data-fidelity="soft" width="794" height="567" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/212c543ad507af601c.jpg" alt="Кассовый прилавок 1700х1080х600мм."></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <div class="model-copy"><div class="model-heading">
 <h3 id="model-title-8">Кассовый прилавок 1700х1080х600мм.</h3>
 <div class="model-specs"></div></div>
 <p>Прилавок изготовлен из ЛДСП, может иметь любое внутреннее наполнение (полки, дверки и шкафчики с фурнитурой полного выдвижения). Кассовый стол состоит из двух зон: зона под кассовый узел и торговая зона для выкладки товара.</p></div></article><article class="model-card" id="model-9" aria-labelledby="model-title-9">
 <button type="button" class="model-image" data-model data-sheet="9" aria-label="Увеличить — Витрина стеклянная, размер 2200х350х900мм." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/11ee2f14987ab98dbd.jpg" alt="Витрина стеклянная, размер 2200х350х900мм."></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<span class="sketch"><img data-fidelity="soft" width="794" height="567" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/11ee2f14987ab98dbd.jpg" alt="Витрина стеклянная, размер 2200х350х900мм."></span><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <div class="model-copy"><div class="model-heading">
 <h3 id="model-title-9">Витрина стеклянная, размер 2200х350х900мм.</h3>
 <div class="model-specs"></div></div>
@@ -362,9 +121,9 @@ document.addEventListener('error',function(e){
 <button type="button" aria-controls="related-row-1" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-1" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="2" id="related-row-1"><a class="related-item" href="/shopsart-preview/dizajn-interera-magazina-kosmetiki-kollekciya-torgovogo-oborudovaniya-naturel/" title="Дизайн интерьера магазина косметики на основе коллекции торгового оборудования “НАТУРЕЛЬ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/69136d61258c601957a2.jpg"></span><span class="related-label">Дизайн интерьера магазина косметики на основе коллекции торгового оборудования “НАТУРЕЛЬ”</span></a><a class="related-item" href="/shopsart-preview/kosmetika-3/" title="Визуализация магазина косметики на основе коллекции “НАТУРЕЛЬ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/cc5fac73ba2c651c7f13.jpg"></span><span class="related-label">Визуализация магазина косметики на основе коллекции “НАТУРЕЛЬ”</span></a></div></section><section class="related-group" aria-labelledby="related-title-2">
+<div class="related-row" data-count="2" id="related-row-1"><a class="related-item" href="/shopsart-preview/dizajn-interera-magazina-kosmetiki-kollekciya-torgovogo-oborudovaniya-naturel/" title="Дизайн интерьера магазина косметики на основе коллекции торгового оборудования “НАТУРЕЛЬ”"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/69136d61258c601957a2.jpg"></span><span class="related-label">Дизайн интерьера магазина косметики на основе коллекции торгового оборудования “НАТУРЕЛЬ”</span></a><a class="related-item" href="/shopsart-preview/kosmetika-3/" title="Визуализация магазина косметики на основе коллекции “НАТУРЕЛЬ”"><span class="related-photo"><img data-fidelity="fine" width="240" height="145" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/cc5fac73ba2c651c7f13.jpg"></span><span class="related-label">Визуализация магазина косметики на основе коллекции “НАТУРЕЛЬ”</span></a></div></section><section class="related-group" aria-labelledby="related-title-2">
 <div class="related-head"><h2 id="related-title-2" title="Фотографии торгового оборудования в открытом магазине косметики на основе коллекции НАТУРЕЛЬ">Магазины с коллекцией НАТУРЕЛЬ</h2></div>
-<div class="related-row" data-count="1" id="related-row-2"><a class="related-item" href="/shopsart-preview/magazin-kosmetiki1/" title="Фотографии открытого магазина косметики “Бьютипроff” на основе коллекции “НАТУРЕЛЬ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/0d35f5f71ca722c5e6c2.jpg"></span><span class="related-label">Бьютипроff<small>Фотографии открытого магазина косметики “Бьютипроff” на основе коллекции “НАТУРЕЛЬ”</small></span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>Торговые стеллажи могут быть, как пристенными, так и островными. За счет установки перфорированных стоек, полки могут переставляться на любую высоту. Накопители в нижней части стеллажей позволяют хранить небольшое количество товара для быстрого доступа к нему. В качестве альтернативы могут выступить металлические стеллажи, оснащённые ценникодержателями и различными отделениями.</p><p>Торговое оборудование в натуральной цветовой гамме с элементами нежного фисташкового цвета, создает атмосферу уюта, чистоты и природной среды, которая психологически подскажет покупателю, что продукция экологически чистая и производится из натуральных компонентов.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki/">На страницу торгового оборудования для магазинов косметики <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-kosmetiki/">На страницу дизайна интерьера магазинов косметики <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-kosmetiki/">На страницу фотографий торгового оборудования в магазинах косметики <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<div class="related-row" data-count="1" id="related-row-2"><a class="related-item" href="/shopsart-preview/magazin-kosmetiki1/" title="Фотографии открытого магазина косметики “Бьютипроff” на основе коллекции “НАТУРЕЛЬ”"><span class="related-photo"><img data-fidelity="fine" width="240" height="145" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/0d35f5f71ca722c5e6c2.jpg"></span><span class="related-label">Бьютипроff<small>Фотографии открытого магазина косметики “Бьютипроff” на основе коллекции “НАТУРЕЛЬ”</small></span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>Торговые стеллажи могут быть, как пристенными, так и островными. За счет установки перфорированных стоек, полки могут переставляться на любую высоту. Накопители в нижней части стеллажей позволяют хранить небольшое количество товара для быстрого доступа к нему. В качестве альтернативы могут выступить металлические стеллажи, оснащённые ценникодержателями и различными отделениями.</p><p>Торговое оборудование в натуральной цветовой гамме с элементами нежного фисташкового цвета, создает атмосферу уюта, чистоты и природной среды, которая психологически подскажет покупателю, что продукция экологически чистая и производится из натуральных компонентов.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki/">На страницу торгового оборудования для магазинов косметики <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-kosmetiki/">На страницу дизайна интерьера магазинов косметики <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-kosmetiki/">На страницу фотографий торгового оборудования в магазинах косметики <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
 <div class="bottom">

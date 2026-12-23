@@ -6,248 +6,7 @@
 <title>Мебель для рабочего места школьников — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -301,35 +60,35 @@ document.addEventListener('error',function(e){
   </filter>
  </defs>
 </svg>
-<section class="split-shell"><div class="wrap split-intro detail-intro article-top"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/mebel-dlya-ofisov/">Офисы</a><b>/</b><a href="/shopsart-preview/domashnij-ofis/">Домашний офис</a></div><h1>Мебель для рабочего места школьников</h1><p>На этой странице Вы можете ознакомиться с дизайном рабочего места школьника. Мебель для рабочего места школьника разработала компания “Искусство интерьеров”.</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/domashnij-ofis/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.415330"><img data-grade="1014,1080,1021,1,59,51" fetchpriority="high" sizes="(max-width:760px) 94vw, 50vw" srcset="/shopsart-preview/shared/lite/f6b6f76cf131f086b06e-780q83.webp 780w, /shopsart-photos/media/archive/3087db03142b85ab72.jpg 794w" src="/shopsart-photos/media/archive/3087db03142b85ab72.jpg" alt="Мебель для рабочего места школьников" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img data-grade="1014,1080,1021,1,59,51" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/f6b6f76cf131f086b06e-192q78.webp 1x" src="/shopsart-photos/media/archive/3087db03142b85ab72.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption=""><span class="sketch "><img data-grade="983,1080,1029,1,62,53" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/c4a35c027b308004a25d-192q78.webp 1x" src="/shopsart-photos/media/archive/b7c5eb9e793703e841.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption=""><span class="sketch "><img data-grade="979,1080,1033,1,49,50" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/8980dd21a5b350a237e1-192q78.webp 1x" src="/shopsart-photos/media/archive/276dcd69e31d974e74.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption=""><span class="sketch "><img data-grade="986,1080,1037,0,44,48" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/dc38a5b1c19c95158701-192q78.webp 1x" src="/shopsart-photos/media/archive/71e574ac59219f4447.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption=""><span class="sketch "><img data-grade="1008,1080,1025,1,58,47" data-aligned="66,36,68,31,52" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/9460f7d8844fdb1449ef-192q78.webp 1x" src="/shopsart-photos/media/archive/925beb73735a01861e.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption=""><span class="sketch "><img data-grade="980,1080,1023,0,55,52" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/bd153d3a5fb5a3738966-192q78.webp 1x" src="/shopsart-photos/media/archive/3fed0d6db19dcc50fc.jpg" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 6</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></div></div></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap album-equipment" id="equipment" aria-labelledby="equipment-title">
+<section class="split-shell"><div class="wrap split-intro detail-intro article-top"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/mebel-dlya-ofisov/">Офисы</a><b>/</b><a href="/shopsart-preview/domashnij-ofis/">Домашний офис</a></div><h1>Мебель для рабочего места школьников</h1><p>На этой странице Вы можете ознакомиться с дизайном рабочего места школьника. Мебель для рабочего места школьника разработала компания “Искусство интерьеров”.</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/domashnij-ofis/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.415330"><img data-fidelity="soft" width="794" height="561" data-grade="1014,1080,1021,1,59,51" fetchpriority="high" src="/shopsart-photos/media/archive/3087db03142b85ab72.jpg" alt="Мебель для рабочего места школьников" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/f6b6f76cf131f086b06e-192q78.webp 192w, /shopsart-photos/media/archive/3087db03142b85ab72.jpg 794w" data-fidelity="soft" width="794" height="561" data-grade="1014,1080,1021,1,59,51" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/3087db03142b85ab72.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/c4a35c027b308004a25d-192q78.webp 192w, /shopsart-photos/media/archive/b7c5eb9e793703e841.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="983,1080,1029,1,62,53" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/b7c5eb9e793703e841.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/8980dd21a5b350a237e1-192q78.webp 192w, /shopsart-photos/media/archive/276dcd69e31d974e74.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="979,1080,1033,1,49,50" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/276dcd69e31d974e74.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/dc38a5b1c19c95158701-192q78.webp 192w, /shopsart-photos/media/archive/71e574ac59219f4447.jpg 794w" data-fidelity="soft" width="794" height="561" data-grade="986,1080,1037,0,44,48" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/71e574ac59219f4447.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/9460f7d8844fdb1449ef-192q78.webp 192w, /shopsart-photos/media/archive/925beb73735a01861e.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="1008,1080,1025,1,58,47" data-aligned="66,36,68,31,52" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/925beb73735a01861e.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/bd153d3a5fb5a3738966-192q78.webp 192w, /shopsart-photos/media/archive/3fed0d6db19dcc50fc.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="980,1080,1023,0,55,52" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/3fed0d6db19dcc50fc.jpg" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 6</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></div></div></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap album-equipment" id="equipment" aria-labelledby="equipment-title">
 <div class="album-heading"><h2 id="equipment-title">Ресепшны для офисов</h2><a href="/shopsart-preview/resepshny-dlya-ofisa/" class="txt">Вся коллекция <span aria-hidden="true">→</span></a></div>
 <div class="album-products"><article class="album-product" id="equipment-1">
 <button type="button" data-equipment data-enlarge data-photo-caption="03 РО. Стойка ресепшн “Сканди”." aria-label="Увеличить — 03 РО. Стойка ресепшн “Сканди”." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/25dd5bf079a7709207.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/25dd5bf079a7709207.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>03 РО. Стойка ресепшн “Сканди”.</strong></button></article><article class="album-product" id="equipment-2">
 <button type="button" data-equipment data-enlarge data-photo-caption="21 РО. Ресепшн из массива “Президент”." aria-label="Увеличить — 21 РО. Ресепшн из массива “Президент”." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/cd123d62e7f35305.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-preview/media/posts/cd123d62e7f35305.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>21 РО. Ресепшн из массива “Президент”.</strong></button></article><article class="album-product" id="equipment-3">
 <button type="button" data-equipment data-enlarge data-photo-caption="11 РО. Ресепшен “Квадро”." aria-label="Увеличить — 11 РО. Ресепшен “Квадро”." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/b2e6028f82ea720429.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/b2e6028f82ea720429.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>11 РО. Ресепшен “Квадро”.</strong></button></article></div></section><div class="wrap related-preview related-compact" id="related-examples"><section class="related-group" aria-labelledby="related-title-1">
 <div class="related-head"><h2 id="related-title-1" title="Дизайн проекты офисов">Дизайн проекты офисов</h2></div>
-<div class="related-row" data-count="1" id="related-row-1"><a class="related-item" href="/shopsart-preview/dizajn-proekt-ofisa-datskoj-kompanii-widex/" title="Дизайн-проект офиса датской компании “Widex”, разработчика и производителя цифровых слуховых аппаратов, г. Москва, ул. Аргуновская, д. 3, корп. 1."><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/8a382e56c3719e33.jpg"></span><span class="related-label">Widex<small>Дизайн-проект офиса датской компании “Widex”, разработчика и производителя цифровых слуховых аппаратов, г. Москва, ул. Аргуновская, д. 3, корп. 1.</small></span></a></div></section><section class="related-group" aria-labelledby="related-title-2">
+<div class="related-row" data-count="1" id="related-row-1"><a class="related-item" href="/shopsart-preview/dizajn-proekt-ofisa-datskoj-kompanii-widex/" title="Дизайн-проект офиса датской компании “Widex”, разработчика и производителя цифровых слуховых аппаратов, г. Москва, ул. Аргуновская, д. 3, корп. 1."><span class="related-photo"><img data-fidelity="line" width="763" height="558" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/8a382e56c3719e33.jpg"></span><span class="related-label">Widex<small>Дизайн-проект офиса датской компании “Widex”, разработчика и производителя цифровых слуховых аппаратов, г. Москва, ул. Аргуновская, д. 3, корп. 1.</small></span></a></div></section><section class="related-group" aria-labelledby="related-title-2">
 <div class="related-head"><h2 id="related-title-2" title="Дизайн офисов">Дизайн офисов</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-2" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-2" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="4" id="related-row-2"><a class="related-item" href="/shopsart-preview/dizajn-ofisa-v-stile-loft/" title="Дизайн офиса в стиле “ЛОФТ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/posts/c5f721fb99acbee9.jpg"></span><span class="related-label">Лофт</span></a><a class="related-item" href="/shopsart-preview/mebel-dlya-peregovornyx-i-konferenc-zalov/" title="Мебель для переговорных, конференц-залов, обучающих классов"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/c6a332f6f3c7d7fb.jpg"></span><span class="related-label">Мебель для переговорных и конференц залов</span></a><a class="related-item" href="/shopsart-preview/mebel-dlya-resepshn-i-xollov/" title="Мебель для ресепшн и холлов"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/29e521555a29c6d7.jpg"></span><span class="related-label">Мебель для ресепшн и холлов</span></a><a class="related-item" href="/shopsart-preview/mebel-dlya-kabineta-direktora/" title="Мебель для кабинета директора"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/400f9773d621b0ca.jpg"></span><span class="related-label">Мебель для кабинета директора</span></a></div></section><section class="related-group" aria-labelledby="related-title-3">
+<div class="related-row" data-count="4" id="related-row-2"><a class="related-item" href="/shopsart-preview/dizajn-ofisa-v-stile-loft/" title="Дизайн офиса в стиле “ЛОФТ”"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/posts/c5f721fb99acbee9.jpg"></span><span class="related-label">Лофт</span></a><a class="related-item" href="/shopsart-preview/mebel-dlya-peregovornyx-i-konferenc-zalov/" title="Мебель для переговорных, конференц-залов, обучающих классов"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/c6a332f6f3c7d7fb.jpg"></span><span class="related-label">Мебель для переговорных и конференц залов</span></a><a class="related-item" href="/shopsart-preview/mebel-dlya-resepshn-i-xollov/" title="Мебель для ресепшн и холлов"><span class="related-photo"><img data-fidelity="soft" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/29e521555a29c6d7.jpg"></span><span class="related-label">Мебель для ресепшн и холлов</span></a><a class="related-item" data-sa-link href="/shopsart-preview/mebel-dlya-kabineta-direktora/" title="Мебель для кабинета директора"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/400f9773d621b0ca.jpg"></span><span class="related-label">Мебель для кабинета директора</span></a></div></section><section class="related-group" aria-labelledby="related-title-3">
 <div class="related-head"><h2 id="related-title-3" title="Интерьер офисов">Интерьер офисов</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-3" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-3" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-3"><a class="related-item" href="/shopsart-preview/mebel-dlya-ofisov-1/" title="Мебель для офисов 1"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/717ca559a37190cc.jpg"></span><span class="related-label">Мебель для офисов 1</span></a><a class="related-item" href="/shopsart-preview/mebel-dlya-ofisov-2/" title="Мебель для офисов 2"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/fa4276b2042a8704.jpg"></span><span class="related-label">Мебель для офисов 2</span></a><a class="related-item" href="/shopsart-preview/mebel-dlya-ofisa-v-bc-argunovskij/" title="Мебель для офиса в БЦ “Аргуновский”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/1d8a26de03e6222d.jpg"></span><span class="related-label">Мебель для офиса в БЦ Аргуновский</span></a></div></section><section class="related-group" aria-labelledby="related-title-4">
+<div class="related-row" data-count="3" id="related-row-3"><a class="related-item" href="/shopsart-preview/mebel-dlya-ofisov-1/" title="Мебель для офисов 1"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/717ca559a37190cc.jpg"></span><span class="related-label">Мебель для офисов 1</span></a><a class="related-item" href="/shopsart-preview/mebel-dlya-ofisov-2/" title="Мебель для офисов 2"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/fa4276b2042a8704.jpg"></span><span class="related-label">Мебель для офисов 2</span></a><a class="related-item" href="/shopsart-preview/mebel-dlya-ofisa-v-bc-argunovskij/" title="Мебель для офиса в БЦ “Аргуновский”"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/1d8a26de03e6222d.jpg"></span><span class="related-label">Мебель для офиса в БЦ Аргуновский</span></a></div></section><section class="related-group" aria-labelledby="related-title-4">
 <div class="related-head"><h2 id="related-title-4" title="Фотографии офисов">Фотографии офисов</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-4" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-4" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-4"><a class="related-item" href="/shopsart-preview/fotografii-mebeli-v-ofise-datskoj-kompanii-widex/" title="Фотографии мебели в офисе датской компании “Widex”, разработчика и производителя цифровых слуховых аппаратов, г. Москва, ул. Аргуновская"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/25ef5328f6ce1ac4.jpg"></span><span class="related-label">Widex</span></a><a class="related-item" href="/shopsart-preview/fotografii-mebeli-v-ofise-neftyanoj-kompanii/" title="Фотографии мебели и отделки зоны ресепшн в офисе нефтяной компании"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/5ef7e8219fe8c6df.jpg"></span><span class="related-label">Фотографии мебели в офисе нефтяной компании</span></a><a class="related-item" href="/shopsart-preview/fotografii-mebeli-v-banke-trast/" title="Фотографии витрин для наград в Национальном банке “ТРАСТ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/32c7e6d4b3c39782.jpg"></span><span class="related-label">Фотографии мебели в банке ТРАСТ</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>Мы можем грамотно спроектировать рабочее место школьника, произвести мебель по индивидуальному проекту, в необходимом размере, цвете, в вашем или нашем дизайне, учитывая все ваши пожелания, для девочек и мальчиков.</p><p>Узнать больше о наших коллекциях мебели для офисов и домашних рабочих мест Вы можете на странице производства мебели для офисов на заказ.</p><p>На производстве мы можем изготовить мебель на заказ, конкретно для вашего офиса, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><h3>Рабочее место школьника</h3><p>Как утверждают специалисты, эффективность усвоения учебного материала, задаваемого школьнику в качестве домашнего задания, напрямую зависит от того, насколько удобно его рабочее место. К тому же правильно оборудованная зона для занятий поможет сохранить ребенку зрение и здоровье позвоночника. В данной статье – рекомендации относительно того, как грамотно организовать рабочее место школьника. Они будут полезны как семьям, в которых дети только начали учиться, так и тем, кто воспитывает подростков.</p><h3>Как расставить мебель для рабочего места школьника</h3><p>Первый вопрос, который необходимо решить родителям, касается выбора места в доме или квартире, которое будет отведено для размещения письменного стола. Ни в коем случае не обустраивайте домашнее рабочее место школьника вблизи игровой зоны, поскольку в этом случае не стоит ждать от ребенка сосредоточенности при выполнении заданий. Еще один важный аспект – освещение. Его должно быть достаточно. Лучше, если рабочее место школьника дома будет располагаться у окна. Если ваш ребенок пишет правой рукой, то рекомендуется разместить письменный стол левым торцом к окну. Если он левша, желательно расположение стола правым торцом к окну.</p><p>А если в одной комнате необходимо обустроить два рабочих места? В таких случаях можно использовать следующие варианты расстановки мебели:</p><ul><li>1. Оба письменных стола размещают в один ряд.</li><li>2. Рабочие столы размещают параллельно друг другу. В этих случаях школьники выполняют домашние задания сидя спиной или лицом друг к другу.</li><li>3. Третий вариант предполагает размещение столов по г-образной схеме.</li></ul><h3>Как выбрать стол для рабочего места школьника</h3><p>Покупая письменный стол для учащегося в школе ребенка, обязательно учитывайте размеры конструкции. Важно, чтобы эта мебель была не чересчур высокой и не излишне низкой. В идеале столешница должна располагаться ниже уровня груди ребенка примерно на 2-3 см. Так учащийся сможет опираться локтями об нее и не сутулиться при этом. При росте ребенка менее 120 см следует выбирать стол высотой, не превышающей 52 см. При показателях роста от 120 до 150 см рекомендуется использовать стол высотой в 52-61 см. Стандартные модели высотой 75 см подойдут для оснащения рабочего места школьника тогда, когда его рост достигнет 150 см.</p><p>Отличным решением станет покупка стола-трансформера, высоту которого можно регулировать. Так вам не придется периодически обновлять мебель для рабочего места школьника потому, что стол стал слишком низок. Модели-трансформеры имеют явное преимущество в виде продолжительного срока эксплуатации. Родителям достаточно менять высоту стола по мере роста ребенка.</p><p>При выборе письменного стола следует также обращать внимание на глубину и длину столешницы. Оптимальным вариантом является показатель глубины в 50 или 60 см. Рабочий стол, предназначенный для одного ребенка младшего школьного возраста, должен иметь длину как минимум 60 см. Для стола, за которым будет выполнять домашние задания учащийся старших классов, этот показатель должен равняться хотя бы 80 см.</p><p>Подросткам требуется подобрать модель попросторнее, чем младшим школьникам, не только из-за их более крупного телосложения. Дело в том, что старшеклассникам могут понадобиться для учебы не только книги и тетради, но также компьютер или ноутбук. Очень удобны в использовании письменные столы Г-образной формы. Короткую часть конструкций данного типа можно применять для размещения ноутбука или принтера. А на основной части стола можно выполнять письменные задания в тетрадях. Если организация рабочего места школьника предполагает размещение портативного компьютера, желательно приобрести стол, оснащенный выдвижной панелью для клавиатуры.</p><p>Немаловажно и то, из какого материала изготовлена мебель, ведь ею будет пользоваться ребенок. Специалисты советуют выбирать стол из шпонированного МДФ или ЛДСП. Не рекомендуется применять для обустройства рабочего места школьника стеклянную мебель. У нее холодная и скользкая поверхность. Потому такой стол нельзя назвать удобным для ребенка.</p><p>Как организовать рабочее место дома, если детская комната совсем маленькая? В таких случаях можно прибегнуть к следующим интерьерным хитростям и приемам:</p><ul><li>1. Переделать в рабочую зону подоконник. Для этого достаточно установить вместо стандартной столешницы более глубокую. Обязательно следует просверлить в ней отверстия. Они нужны для того, чтобы теплый воздух проходил от радиатора отопления к окну. Иначе окно перед рабочим местом будет запотевать и даже может стать причиной появления плесени. Вряд ли стоит говорить, насколько последнее вредно для здоровья ребенка.</li><li>2. Письменный стол углового типа также может стать решением проблемы при недостаточной площади детской комнаты. Нередко такие модели укомплектовываются дополнительными модулями (например, ящиками, шкафчиками и полками), что придает им функциональность. Такое рабочее место школьника интерьер комнаты не загромоздит, а впишется в него органично.</li><li>3. Стол откидного типа. Это конструкция, которая фиксируется к стене. Когда в ней нет надобности, ее просто складывают. Очень удобный вариант.</li></ul><p>Если вы хотите обустроить такое рабочее место школьника, дизайн которого выглядел бы стильно, обращайтесь в компанию «Искусство интерьеров»! У нас налажено производство мебели для офисов и домашних кабинетов. Также в компании можно заказать торговое оборудование для магазинов.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ОФИСНОЙ МЕБЕЛИ И СТОЕК РЕСЕПШЕН</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка мебели массивом дерева, стекло 8 мм, сварная квадратная труба 25×25 мм (возможны другие размеры трубы).</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры мебели, цвет окраски МДФ и тонировки дерева подбираются по плану и дизайну вашего офиса и зоны ресепшен.</p><h3>ПРОДАЖА ОФИСНОЙ МЕБЕЛИ И СТОЕК РЕСЕПШЕН</h3><p>СРОКИ ПОСТАВКИ: Срок изготовления мебели для офиса — от 2,5 недель.</p><p>МОНТАЖ: Произведём разгрузку и монтаж мебели в вашем офисе. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем офисную мебель и стойки ресепшен транспортными компаниями. При необходимости возможна отправка в разобранном и упакованном виде (кроме сварных и неразборных конструкций); стекло — в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/mebel-dlya-ofisov/">Производства мебели для офисов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/domashnij-ofis/">На страницу мебели для домашнего офиса <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/resepshny-dlya-ofisa/">Посмотреть коллекцию ресепшнов полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-ofisov/">На страницу дизайн-проектов офисов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<div class="related-row" data-count="3" id="related-row-4"><a class="related-item" href="/shopsart-preview/fotografii-mebeli-v-ofise-datskoj-kompanii-widex/" title="Фотографии мебели в офисе датской компании “Widex”, разработчика и производителя цифровых слуховых аппаратов, г. Москва, ул. Аргуновская"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/25ef5328f6ce1ac4.jpg"></span><span class="related-label">Widex</span></a><a class="related-item" href="/shopsart-preview/fotografii-mebeli-v-ofise-neftyanoj-kompanii/" title="Фотографии мебели и отделки зоны ресепшн в офисе нефтяной компании"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/5ef7e8219fe8c6df.jpg"></span><span class="related-label">Фотографии мебели в офисе нефтяной компании</span></a><a class="related-item" href="/shopsart-preview/fotografii-mebeli-v-banke-trast/" title="Фотографии витрин для наград в Национальном банке “ТРАСТ”"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/32c7e6d4b3c39782.jpg"></span><span class="related-label">Фотографии мебели в банке ТРАСТ</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>Мы можем грамотно спроектировать рабочее место школьника, произвести мебель по индивидуальному проекту, в необходимом размере, цвете, в вашем или нашем дизайне, учитывая все ваши пожелания, для девочек и мальчиков.</p><p>Узнать больше о наших коллекциях мебели для офисов и домашних рабочих мест Вы можете на странице производства мебели для офисов на заказ.</p><p>На производстве мы можем изготовить мебель на заказ, конкретно для вашего офиса, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><h3>Рабочее место школьника</h3><p>Как утверждают специалисты, эффективность усвоения учебного материала, задаваемого школьнику в качестве домашнего задания, напрямую зависит от того, насколько удобно его рабочее место. К тому же правильно оборудованная зона для занятий поможет сохранить ребенку зрение и здоровье позвоночника. В данной статье – рекомендации относительно того, как грамотно организовать рабочее место школьника. Они будут полезны как семьям, в которых дети только начали учиться, так и тем, кто воспитывает подростков.</p><h3>Как расставить мебель для рабочего места школьника</h3><p>Первый вопрос, который необходимо решить родителям, касается выбора места в доме или квартире, которое будет отведено для размещения письменного стола. Ни в коем случае не обустраивайте домашнее рабочее место школьника вблизи игровой зоны, поскольку в этом случае не стоит ждать от ребенка сосредоточенности при выполнении заданий. Еще один важный аспект – освещение. Его должно быть достаточно. Лучше, если рабочее место школьника дома будет располагаться у окна. Если ваш ребенок пишет правой рукой, то рекомендуется разместить письменный стол левым торцом к окну. Если он левша, желательно расположение стола правым торцом к окну.</p><p>А если в одной комнате необходимо обустроить два рабочих места? В таких случаях можно использовать следующие варианты расстановки мебели:</p><ul><li>1. Оба письменных стола размещают в один ряд.</li><li>2. Рабочие столы размещают параллельно друг другу. В этих случаях школьники выполняют домашние задания сидя спиной или лицом друг к другу.</li><li>3. Третий вариант предполагает размещение столов по г-образной схеме.</li></ul><h3>Как выбрать стол для рабочего места школьника</h3><p>Покупая письменный стол для учащегося в школе ребенка, обязательно учитывайте размеры конструкции. Важно, чтобы эта мебель была не чересчур высокой и не излишне низкой. В идеале столешница должна располагаться ниже уровня груди ребенка примерно на 2-3 см. Так учащийся сможет опираться локтями об нее и не сутулиться при этом. При росте ребенка менее 120 см следует выбирать стол высотой, не превышающей 52 см. При показателях роста от 120 до 150 см рекомендуется использовать стол высотой в 52-61 см. Стандартные модели высотой 75 см подойдут для оснащения рабочего места школьника тогда, когда его рост достигнет 150 см.</p><p>Отличным решением станет покупка стола-трансформера, высоту которого можно регулировать. Так вам не придется периодически обновлять мебель для рабочего места школьника потому, что стол стал слишком низок. Модели-трансформеры имеют явное преимущество в виде продолжительного срока эксплуатации. Родителям достаточно менять высоту стола по мере роста ребенка.</p><p>При выборе письменного стола следует также обращать внимание на глубину и длину столешницы. Оптимальным вариантом является показатель глубины в 50 или 60 см. Рабочий стол, предназначенный для одного ребенка младшего школьного возраста, должен иметь длину как минимум 60 см. Для стола, за которым будет выполнять домашние задания учащийся старших классов, этот показатель должен равняться хотя бы 80 см.</p><p>Подросткам требуется подобрать модель попросторнее, чем младшим школьникам, не только из-за их более крупного телосложения. Дело в том, что старшеклассникам могут понадобиться для учебы не только книги и тетради, но также компьютер или ноутбук. Очень удобны в использовании письменные столы Г-образной формы. Короткую часть конструкций данного типа можно применять для размещения ноутбука или принтера. А на основной части стола можно выполнять письменные задания в тетрадях. Если организация рабочего места школьника предполагает размещение портативного компьютера, желательно приобрести стол, оснащенный выдвижной панелью для клавиатуры.</p><p>Немаловажно и то, из какого материала изготовлена мебель, ведь ею будет пользоваться ребенок. Специалисты советуют выбирать стол из шпонированного МДФ или ЛДСП. Не рекомендуется применять для обустройства рабочего места школьника стеклянную мебель. У нее холодная и скользкая поверхность. Потому такой стол нельзя назвать удобным для ребенка.</p><p>Как организовать рабочее место дома, если детская комната совсем маленькая? В таких случаях можно прибегнуть к следующим интерьерным хитростям и приемам:</p><ul><li>1. Переделать в рабочую зону подоконник. Для этого достаточно установить вместо стандартной столешницы более глубокую. Обязательно следует просверлить в ней отверстия. Они нужны для того, чтобы теплый воздух проходил от радиатора отопления к окну. Иначе окно перед рабочим местом будет запотевать и даже может стать причиной появления плесени. Вряд ли стоит говорить, насколько последнее вредно для здоровья ребенка.</li><li>2. Письменный стол углового типа также может стать решением проблемы при недостаточной площади детской комнаты. Нередко такие модели укомплектовываются дополнительными модулями (например, ящиками, шкафчиками и полками), что придает им функциональность. Такое рабочее место школьника интерьер комнаты не загромоздит, а впишется в него органично.</li><li>3. Стол откидного типа. Это конструкция, которая фиксируется к стене. Когда в ней нет надобности, ее просто складывают. Очень удобный вариант.</li></ul><p>Если вы хотите обустроить такое рабочее место школьника, дизайн которого выглядел бы стильно, обращайтесь в компанию «Искусство интерьеров»! У нас налажено производство мебели для офисов и домашних кабинетов. Также в компании можно заказать торговое оборудование для магазинов.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ОФИСНОЙ МЕБЕЛИ И СТОЕК РЕСЕПШЕН</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка мебели массивом дерева, стекло 8 мм, сварная квадратная труба 25×25 мм (возможны другие размеры трубы).</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры мебели, цвет окраски МДФ и тонировки дерева подбираются по плану и дизайну вашего офиса и зоны ресепшен.</p><h3>ПРОДАЖА ОФИСНОЙ МЕБЕЛИ И СТОЕК РЕСЕПШЕН</h3><p>СРОКИ ПОСТАВКИ: Срок изготовления мебели для офиса — от 2,5 недель.</p><p>МОНТАЖ: Произведём разгрузку и монтаж мебели в вашем офисе. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем офисную мебель и стойки ресепшен транспортными компаниями. При необходимости возможна отправка в разобранном и упакованном виде (кроме сварных и неразборных конструкций); стекло — в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/mebel-dlya-ofisov/">Производства мебели для офисов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/domashnij-ofis/">На страницу мебели для домашнего офиса <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/resepshny-dlya-ofisa/">Посмотреть коллекцию ресепшнов полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-ofisov/">На страницу дизайн-проектов офисов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
 <div class="bottom">

@@ -2,7 +2,7 @@
 (()=>{
  const root=document.querySelector('.atlas');
  const get=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)];
- const {cities,bounds,remaining:unplaced,groups=[],hints={}}=JSON.parse(document.getElementById('atlas-data').textContent);
+ const {cities,bounds,remaining:unplaced,groups=[],hints={},lenses={}}=JSON.parse(document.getElementById('atlas-data').textContent);
  // Keep source album numbers stable for saved links. Group only confirmed
  // byte-identical sets, never photographs from different places.
  const relatives=new Map();
@@ -210,12 +210,15 @@
   link.href=url;
   alternatives(get('.atlas-selection .atlas-alternatives'),url);
   image.dataset.traceSrc=lines;
+  const assign=()=>{
+   image.dataset.fidelity=lenses[photo]||'photo';
+   image.src=photo;image.dataset.grade=profile||'';
+   window.saStudio?.grade(image);
+  };
   if(!initial&&window.saStudio){
    const direction=previous===c?Math.sign(n-oldSlot):1;
-   window.saStudio.swap(image,()=>{image.src=photo;image.dataset.grade=profile||'';window.saStudio.grade(image)},direction);
-  }else{
-   image.src=photo;image.dataset.grade=profile||'';
-  }
+   window.saStudio.swap(image,assign,direction);
+  }else assign();
   image.alt=name;
   if(!initial){
    const next=new URL(location.href);

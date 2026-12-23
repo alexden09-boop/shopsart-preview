@@ -6,248 +6,7 @@
 <title>Дизайн интерьера магазинов вина — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -305,30 +64,30 @@ document.addEventListener('error',function(e){
    <div class="eyebrow"><i></i>Дизайн интерьера</div><h1>Дизайн интерьера магазинов вина</h1><div class="type-links" role="navigation" aria-label="По этому направлению"><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-vina-kollekcii-bordo/">Оборудование</a><span aria-current="page">Дизайн<small>4</small></span><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-vina/">Наши работы<small>3</small></a></div>
    <div class="shelf-line"><div class="shelf-count"><span data-tally aria-live="polite">4 проекта</span></div><a class="txt" href="/shopsart-preview/dizajn-interera-magazinov/">Все направления <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
    <div class="samples duo"><article class="sample" data-group="">
-   <a href="/shopsart-preview/dizajn-interera-magazina-vina-kollekciya-torgovogo-oborudovaniya-bordo/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415560"><img data-grade="1062,1010,951,0,55,44" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/92f66238c8cdb22f2355-496q80.webp 496w, /shopsart-preview/shared/lite/92f66238c8cdb22f2355-800q83.webp 800w" src="/shopsart-preview/media/cat/ef2e6cf46a29f08b.webp" alt="Дизайн интерьера магазина вина торговое оборудование БОРДО"></span><span class="sample-caption"><strong>Дизайн интерьера магазина вина на основе коллекции торгового оборудования «БОРДО»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-magazina-vina-kollekciya-torgovogo-oborudovaniya-bordo/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415560"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/92f66238c8cdb22f2355-496q80.webp 496w, /shopsart-preview/shared/lite/92f66238c8cdb22f2355-800q83.webp 800w, /shopsart-preview/media/cat/ef2e6cf46a29f08b.webp 1492w" data-fidelity="fine" width="1492" height="1054" data-grade="1062,1010,951,0,55,44" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/ef2e6cf46a29f08b.webp" alt="Дизайн интерьера магазина вина торговое оборудование БОРДО"></span><span class="sample-caption"><strong>Дизайн интерьера магазина вина на основе коллекции торгового оборудования «БОРДО»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/dizajn-interera-4-magazina-vina-kollekciya-torgovogo-oborudovaniya-bordo/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415560"><img data-grade="1049,987,951,0,49,53" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/a61a56d5880fee399ce5-496q80.webp 496w, /shopsart-preview/shared/lite/a61a56d5880fee399ce5-800q83.webp 800w" src="/shopsart-preview/media/cat/5650b716e9db8518.webp" alt="Дизайн интерьера магазина вина 4 торговое оборудование БОРДО"></span><span class="sample-caption"><strong>Дизайн интерьера 4 магазина вина на основе коллекции торгового оборудования «БОРДО»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-4-magazina-vina-kollekciya-torgovogo-oborudovaniya-bordo/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415560"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/a61a56d5880fee399ce5-496q80.webp 496w, /shopsart-preview/shared/lite/a61a56d5880fee399ce5-800q83.webp 800w, /shopsart-preview/media/cat/5650b716e9db8518.webp 1492w" data-fidelity="fine" width="1492" height="1054" data-grade="1049,987,951,0,49,53" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/5650b716e9db8518.webp" alt="Дизайн интерьера магазина вина 4 торговое оборудование БОРДО"></span><span class="sample-caption"><strong>Дизайн интерьера 4 магазина вина на основе коллекции торгового оборудования «БОРДО»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/dizajn-interera-2-magazina-vina-kollekciya-torgovogo-oborudovaniya-bordo/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415560"><img data-grade="970,987,970,3,52,42" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/72008b0e309bb5dccf38-496q80.webp 496w, /shopsart-preview/shared/lite/72008b0e309bb5dccf38-800q83.webp 800w" src="/shopsart-preview/media/cat/8603a90dcb6336b2.webp" alt="Дизайн интерьера магазина вина 2 торговое оборудование БОРДО"></span><span class="sample-caption"><strong>Дизайн интерьера 2 магазина вина на основе коллекции торгового оборудования «БОРДО»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-2-magazina-vina-kollekciya-torgovogo-oborudovaniya-bordo/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415560"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/72008b0e309bb5dccf38-496q80.webp 496w, /shopsart-preview/shared/lite/72008b0e309bb5dccf38-800q83.webp 800w, /shopsart-preview/media/cat/8603a90dcb6336b2.webp 1492w" data-fidelity="fine" width="1492" height="1054" data-grade="970,987,970,3,52,42" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/8603a90dcb6336b2.webp" alt="Дизайн интерьера магазина вина 2 торговое оборудование БОРДО"></span><span class="sample-caption"><strong>Дизайн интерьера 2 магазина вина на основе коллекции торгового оборудования «БОРДО»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/dizajn-interera-3-magazina-vina-kollekciya-torgovogo-oborudovaniya-bordo/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="979,1080,983,0,45,55" data-trace-src="/shopsart-preview/shared/contour/8c5eabf854473a1745f6.jpg.json" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/cacff6f7273aa2062938-496q80.webp 496w, /shopsart-preview/shared/lite/cacff6f7273aa2062938-794q83.webp 794w" src="/shopsart-preview/shared/lists/8c5eabf854473a1745f6.jpg" alt="Дизайн интерьера магазина вина 3 торговое оборудование БОРДО"></span><span class="sample-caption"><strong>Дизайн интерьера 3 магазина вина на основе коллекции торгового оборудования «БОРДО»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-3-magazina-vina-kollekciya-torgovogo-oborudovaniya-bordo/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/cacff6f7273aa2062938-496q80.webp 496w, /shopsart-preview/shared/lists/8c5eabf854473a1745f6.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="979,1080,983,0,45,55" data-trace-src="/shopsart-preview/shared/contour/8c5eabf854473a1745f6.jpg.json" loading="lazy" decoding="async" src="/shopsart-preview/shared/lists/8c5eabf854473a1745f6.jpg" alt="Дизайн интерьера магазина вина 3 торговое оборудование БОРДО"></span><span class="sample-caption"><strong>Дизайн интерьера 3 магазина вина на основе коллекции торгового оборудования «БОРДО»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article></div><div hidden class="no-projects"><p>По вашему запросу ничего не найдено.</p><button class="under" data-reset>Сбросить фильтры</button></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap album-equipment" id="equipment" aria-labelledby="equipment-title">
 <div class="album-heading"><h2 id="equipment-title">Торговое оборудование для магазинов вина на основе коллекции БОРДО</h2><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-vina-kollekcii-bordo/" class="txt">Вся коллекция <span aria-hidden="true">→</span></a></div>
 <div class="album-products"><article class="album-product" id="equipment-1">
 <button type="button" data-equipment data-enlarge data-photo-caption="15 «БОРДО». Стеллаж для бутылок." aria-label="Увеличить — 15 «БОРДО». Стеллаж для бутылок." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/b05247752d5036fb.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-preview/media/posts/b05247752d5036fb.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>15 «БОРДО». Стеллаж для бутылок.</strong></button></article><article class="album-product" id="equipment-2">
 <button type="button" data-equipment data-enlarge data-photo-caption="01 «БОРДО». Навесная полка для бара из металла." aria-label="Увеличить — 01 «БОРДО». Навесная полка для бара из металла." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/2ea6d9337bf75225.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-preview/media/posts/2ea6d9337bf75225.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>01 «БОРДО». Навесная полка для бара из металла.</strong></button></article><article class="album-product" id="equipment-3">
 <button type="button" data-equipment data-enlarge data-photo-caption="21 «БОРДО». Стеллаж винный “Премиум”." aria-label="Увеличить — 21 «БОРДО». Стеллаж винный “Премиум”." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/e3c767f27b9962d4da.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="line" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/e3c767f27b9962d4da.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>21 «БОРДО». Стеллаж винный “Премиум”.</strong></button></article></div></section><div class="wrap related-preview" id="related-examples"><section class="related-group" aria-labelledby="related-title-1">
 <div class="related-head"><h2 id="related-title-1" title="Фотографии торгового оборудования в открытых магазинах вина на основе коллекции БОРДО">Магазины с коллекцией БОРДО</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-1" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-1" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-1"><a class="related-item" href="/shopsart-preview/fotografii-vinnogo-butika-more-vin-kollekciya-torgovogo-oborudovaniya-bordo/" title="Фотографии винного бутика «Море Вин» коллекция торгового оборудования «БОРДО»"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/6188a0a15cc41a3c.webp"></span><span class="related-label">Море Вин</span></a><a class="related-item" href="/shopsart-preview/fotografii-mebeli-gastrobutika/" title="Фотографии мебели гастробутика: витрины и кафе-зона"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/5568b8ae3b035a07.webp"></span><span class="related-label">Фотографии мебели гастробутика</span></a><a class="related-item" href="/shopsart-preview/fotografii-vinnogo-butika-vinnyj-blyuz-kollekciya-torgovogo-oborudovaniya-bordo/" title="Фотографии винного бутика «Винный блюз» коллекция торгового оборудования «БОРДО»"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/1ad9ffd506ccd8bd.webp"></span><span class="related-label">Винный блюз</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с дизайном интерьера для магазинов вина, находящихся в Москве и других городах России.</p><p>Дизайн интерьера магазинов и дизайн торгового оборудования создан компанией «Искусство интерьеров», на основе коллекций торговой мебели собственной разработки. Узнать больше о наших коллекциях мебели для магазинов Вы можете на странице торгового оборудования для магазинов и бизнеса.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>Интерьер магазина вина — это не просто оформление торгового пространства. Это создание уникальной атмосферы, которая погружает покупателя в мир ароматов, вкусов и культуры вина. От того, как выглядит магазин, зависит не только восприятие бренда, но и успешность бизнеса в целом. В этой статье мы расскажем, как правильно организовать пространство в магазине вина и какие особенности стоит учитывать при создании его дизайна.</p><h3>Концепция и стиль дизайна</h3><p>Прежде чем начать проектирование интерьера, необходимо четко определить концепцию магазина. Дизайн должен соответствовать целевой аудитории и стилю вина, которое вы продаете. Например, если ваш магазин ориентирован на премиум-сегмент, интерьер должен быть элегантным и стильным, с элементами роскоши. Если же вы специализируетесь на органических или местных винах, можно использовать природные материалы, например, дерево и камень, чтобы подчеркнуть натуральность продукции.</p><p>Популярные стили для винных магазинов:</p><ul><li>Классический стиль: роскошные материалы, теплые оттенки, элегантные витрины и отделка.</li><li>Модерн: чистые линии, минимализм, акцент на функциональность.</li><li>Рустик: использование натуральных материалов, старинные элементы, создание уюта и домашнего тепла.</li></ul><h3>Важность освещения</h3><p>Освещение играет ключевую роль в дизайне магазина вина. Оно не только помогает создать нужную атмосферу, но и выделяет продукцию, создавая эффект акцента на лучших винах. Существует несколько подходов к освещению:</p><ul><li>Общее освещение: должно быть мягким и равномерным, чтобы создать комфортную атмосферу для покупок.</li><li>Акцентное освещение: с помощью точечных светильников можно выделить определенные полки или витрины, где находятся эксклюзивные напитки или новинки.</li><li>Декоративное освещение: добавляет магии и уюта в пространство, например, подвесные светильники или лампы с винтажным дизайном.</li></ul><p>Особое внимание стоит уделить освещению самого вина — оно должно быть достаточно ярким, чтобы покупатель мог разглядеть этикетки, но не слишком ярким, чтобы не повредить вкус и качество вина.</p><h3>Правильное зонирование пространства</h3><p>Каждое пространство магазина должно быть продумано до мелочей. Важно организовать зонирование таким образом, чтобы покупатель легко ориентировался в магазине и мог найти именно то, что ему нужно. Основные зоны, которые должны присутствовать в магазине вина:</p><ul><li>Основная зона: полки с наиболее популярными сортами вина, расположенные так, чтобы покупатели могли легко выбрать бутылку.</li><li>Зона дегустации: если магазин предоставляет возможность дегустации, эта зона должна быть удобной и располагающей к длительному нахождению. Столы, стулья, винные стойки и бокалы — все должно быть подобрано с учетом комфорта.</li><li>Зона рекомендаций: на этой полке можно разместить вина, которые рекомендуются экспертами, а также новинки или лучшие предложения.</li></ul><p>Важно, чтобы каждая зона была логично и понятно расположена, а проходы между ними достаточно широкими для комфортного передвижения.</p><h3>Материалы и отделка</h3><p>Материалы, используемые для отделки интерьера магазина, должны подчеркивать стиль и концепцию магазина, а также создавать ощущение уюта и эксклюзивности. В зависимости от выбранного стиля можно использовать различные материалы:</p><ul><li>Дерево: классическое решение для винных магазинов, особенно если вы хотите создать атмосферу тепла и уюта.</li><li>Металл и стекло: для более современного и стильного вида.</li><li>Камень и кирпич: подчеркивают натуральность и аутентичность, идеально подходят для магазинов с вином местных производителей.</li><li>Ткань: мягкие текстуры на шторах, подушках и креслах могут создать атмосферу уюта в зоне дегустации.</li></ul><p>Кроме того, важно правильно выбрать отделочные материалы для пола и стен, которые будут не только эстетичными, но и удобными в уходе.</p><h3>Мебель и витрины</h3><p>Мебель в магазине вина должна быть функциональной и гармонично вписываться в общий стиль. Полки, витрины и стеллажи должны быть удобными для размещения винных бутылок. Для этого часто используются специальные стойки, которые предотвращают повреждения бутылок и обеспечивают их хорошую видимость. Также стоит обратить внимание на наличие витрин для премиум-сегмента вина, где бутылки будут выставлены в идеальном порядке, под акцентным освещением.</p><p>Мебель для зоны дегустации должна быть комфортной, с удобными креслами и столами, а также дополнительными элементами, такими как винные стойки, для демонстрации вин и аксессуаров.</p><h3>Аксессуары и декор</h3><p>Декор — это те элементы, которые могут значительно усилить атмосферу винного магазина. Картины, фотографии, винные бокалы и аксессуары, связанные с винной темой, сделают интерьер более индивидуальным и привлекательным для покупателей. Оригинальные витрины, винные бокалы на полках и декоративные элементы, такие как старинные винные ящики, создадут атмосферу винного музея или галереи.</p><h3>Цветовая палитра</h3><p>Цветовая гамма интерьера винного магазина должна быть спокойной, уютной и благородной. Чаще всего для таких магазинов выбирают теплые оттенки: бордовый, терракотовый, бежевый, темно-зеленый и золотой. Эти цвета ассоциируются с вином, его богатым вкусом и роскошью.</p><p>Также можно использовать нейтральные оттенки, чтобы выделить сам товар. Например, белые и светло-серые стены будут прекрасно контрастировать с темными бутылками и при этом не привлекать к себе лишнего внимания.</p><h3>Интерактивные элементы</h3><p>Для современных покупателей важен не только процесс покупки, но и взаимодействие с брендом. Интерактивные элементы, такие как электронные экраны с информацией о вине, можно использовать для образовательных целей. Это может быть видеоконтент о винодельнях, истории создания того или иного вина, а также сочетания вина с различными блюдами.</p><p>Для таких технологий также подойдет стильный и современный дизайн, который не будет выбиваться из общей концепции интерьера.</p><h3>Создание уникальной атмосферы</h3><p>Каждый магазин вина должен обладать своей уникальной атмосферой, которая привлечет внимание и оставит у клиентов незабываемые впечатления. Это достигается за счет сочетания правильного стиля интерьера, качественного освещения и эргономичного зонирования пространства. Кроме того, важно учитывать звук — например, спокойная музыка создаст нужное настроение и поможет покупателям расслабиться и насладиться процессом выбора.</p><h3>Советы по оформлению вывески и фасада магазина</h3><p>Первое, что видят потенциальные покупатели, — это фасад вашего магазина. Для винного магазина это особенно важно, так как фасад должен отражать атмосферу, которую вы хотите создать внутри. Применяйте стильные, лаконичные вывески, используйте винные мотивы в оформлении — это могут быть изображения винных бутылок, виноградных лоз или даже традиционные винные бочки.</p><h3>Заключение</h3><p>Дизайн интерьера магазина вина — это не только внешний вид помещения, но и создание уникальной атмосферы, которая привлечет покупателей и позволит им почувствовать атмосферу мира вина. Обращая внимание на стиль, освещение, материалы и функциональность, можно создать пространство, которое будет радовать как любителей вина, так и профессионалов.</p><p>Каждый элемент в интерьере винного магазина должен быть продуман и гармонично сочетаться с остальными, чтобы создать цельный образ. Важно помнить, что дизайн — это не просто украшение, а средство коммуникации с покупателем, способное создать нужное впечатление и вызвать желание вернуться снова.</p><p>Наши варианты оснащения торговых пространств можно сравнить, изучив коллекции и направления проектирования на сайте производителя.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/dizajn-interera-magazinov/">На страницу дизайна интерьера всех магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-vina-kollekcii-bordo/">Посмотреть коллекцию «БОРДО» полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-vina/">На страницу фотографий торгового оборудования в открытых магазинах вина <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-vina-kollekciya-torgovogo-oborudovaniya-bordo/">Дизайн интерьера магазина вина на основе коллекции торгового оборудования «БОРДО» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-4-magazina-vina-kollekciya-torgovogo-oborudovaniya-bordo/">Дизайн интерьера 4 магазина вина на основе коллекции торгового оборудования «БОРДО» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-2-magazina-vina-kollekciya-torgovogo-oborudovaniya-bordo/">Дизайн интерьера 2 магазина вина на основе коллекции торгового оборудования «БОРДО» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-3-magazina-vina-kollekciya-torgovogo-oborudovaniya-bordo/">Дизайн интерьера 3 магазина вина на основе коллекции торгового оборудования «БОРДО» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<div class="related-row" data-count="3" id="related-row-1"><a class="related-item" href="/shopsart-preview/fotografii-vinnogo-butika-more-vin-kollekciya-torgovogo-oborudovaniya-bordo/" title="Фотографии винного бутика «Море Вин» коллекция торгового оборудования «БОРДО»"><span class="related-photo"><img data-fidelity="photo" width="1492" height="1054" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/6188a0a15cc41a3c.webp"></span><span class="related-label">Море Вин</span></a><a class="related-item" href="/shopsart-preview/fotografii-mebeli-gastrobutika/" title="Фотографии мебели гастробутика: витрины и кафе-зона"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/5568b8ae3b035a07.webp"></span><span class="related-label">Фотографии мебели гастробутика</span></a><a class="related-item" data-sa-link href="/shopsart-preview/fotografii-vinnogo-butika-vinnyj-blyuz-kollekciya-torgovogo-oborudovaniya-bordo/" title="Фотографии винного бутика «Винный блюз» коллекция торгового оборудования «БОРДО»"><span class="related-photo"><img data-fidelity="fine" width="1491" height="1055" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/1ad9ffd506ccd8bd.webp"></span><span class="related-label">Винный блюз</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с дизайном интерьера для магазинов вина, находящихся в Москве и других городах России.</p><p>Дизайн интерьера магазинов и дизайн торгового оборудования создан компанией «Искусство интерьеров», на основе коллекций торговой мебели собственной разработки. Узнать больше о наших коллекциях мебели для магазинов Вы можете на странице торгового оборудования для магазинов и бизнеса.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>Интерьер магазина вина — это не просто оформление торгового пространства. Это создание уникальной атмосферы, которая погружает покупателя в мир ароматов, вкусов и культуры вина. От того, как выглядит магазин, зависит не только восприятие бренда, но и успешность бизнеса в целом. В этой статье мы расскажем, как правильно организовать пространство в магазине вина и какие особенности стоит учитывать при создании его дизайна.</p><h3>Концепция и стиль дизайна</h3><p>Прежде чем начать проектирование интерьера, необходимо четко определить концепцию магазина. Дизайн должен соответствовать целевой аудитории и стилю вина, которое вы продаете. Например, если ваш магазин ориентирован на премиум-сегмент, интерьер должен быть элегантным и стильным, с элементами роскоши. Если же вы специализируетесь на органических или местных винах, можно использовать природные материалы, например, дерево и камень, чтобы подчеркнуть натуральность продукции.</p><p>Популярные стили для винных магазинов:</p><ul><li>Классический стиль: роскошные материалы, теплые оттенки, элегантные витрины и отделка.</li><li>Модерн: чистые линии, минимализм, акцент на функциональность.</li><li>Рустик: использование натуральных материалов, старинные элементы, создание уюта и домашнего тепла.</li></ul><h3>Важность освещения</h3><p>Освещение играет ключевую роль в дизайне магазина вина. Оно не только помогает создать нужную атмосферу, но и выделяет продукцию, создавая эффект акцента на лучших винах. Существует несколько подходов к освещению:</p><ul><li>Общее освещение: должно быть мягким и равномерным, чтобы создать комфортную атмосферу для покупок.</li><li>Акцентное освещение: с помощью точечных светильников можно выделить определенные полки или витрины, где находятся эксклюзивные напитки или новинки.</li><li>Декоративное освещение: добавляет магии и уюта в пространство, например, подвесные светильники или лампы с винтажным дизайном.</li></ul><p>Особое внимание стоит уделить освещению самого вина — оно должно быть достаточно ярким, чтобы покупатель мог разглядеть этикетки, но не слишком ярким, чтобы не повредить вкус и качество вина.</p><h3>Правильное зонирование пространства</h3><p>Каждое пространство магазина должно быть продумано до мелочей. Важно организовать зонирование таким образом, чтобы покупатель легко ориентировался в магазине и мог найти именно то, что ему нужно. Основные зоны, которые должны присутствовать в магазине вина:</p><ul><li>Основная зона: полки с наиболее популярными сортами вина, расположенные так, чтобы покупатели могли легко выбрать бутылку.</li><li>Зона дегустации: если магазин предоставляет возможность дегустации, эта зона должна быть удобной и располагающей к длительному нахождению. Столы, стулья, винные стойки и бокалы — все должно быть подобрано с учетом комфорта.</li><li>Зона рекомендаций: на этой полке можно разместить вина, которые рекомендуются экспертами, а также новинки или лучшие предложения.</li></ul><p>Важно, чтобы каждая зона была логично и понятно расположена, а проходы между ними достаточно широкими для комфортного передвижения.</p><h3>Материалы и отделка</h3><p>Материалы, используемые для отделки интерьера магазина, должны подчеркивать стиль и концепцию магазина, а также создавать ощущение уюта и эксклюзивности. В зависимости от выбранного стиля можно использовать различные материалы:</p><ul><li>Дерево: классическое решение для винных магазинов, особенно если вы хотите создать атмосферу тепла и уюта.</li><li>Металл и стекло: для более современного и стильного вида.</li><li>Камень и кирпич: подчеркивают натуральность и аутентичность, идеально подходят для магазинов с вином местных производителей.</li><li>Ткань: мягкие текстуры на шторах, подушках и креслах могут создать атмосферу уюта в зоне дегустации.</li></ul><p>Кроме того, важно правильно выбрать отделочные материалы для пола и стен, которые будут не только эстетичными, но и удобными в уходе.</p><h3>Мебель и витрины</h3><p>Мебель в магазине вина должна быть функциональной и гармонично вписываться в общий стиль. Полки, витрины и стеллажи должны быть удобными для размещения винных бутылок. Для этого часто используются специальные стойки, которые предотвращают повреждения бутылок и обеспечивают их хорошую видимость. Также стоит обратить внимание на наличие витрин для премиум-сегмента вина, где бутылки будут выставлены в идеальном порядке, под акцентным освещением.</p><p>Мебель для зоны дегустации должна быть комфортной, с удобными креслами и столами, а также дополнительными элементами, такими как винные стойки, для демонстрации вин и аксессуаров.</p><h3>Аксессуары и декор</h3><p>Декор — это те элементы, которые могут значительно усилить атмосферу винного магазина. Картины, фотографии, винные бокалы и аксессуары, связанные с винной темой, сделают интерьер более индивидуальным и привлекательным для покупателей. Оригинальные витрины, винные бокалы на полках и декоративные элементы, такие как старинные винные ящики, создадут атмосферу винного музея или галереи.</p><h3>Цветовая палитра</h3><p>Цветовая гамма интерьера винного магазина должна быть спокойной, уютной и благородной. Чаще всего для таких магазинов выбирают теплые оттенки: бордовый, терракотовый, бежевый, темно-зеленый и золотой. Эти цвета ассоциируются с вином, его богатым вкусом и роскошью.</p><p>Также можно использовать нейтральные оттенки, чтобы выделить сам товар. Например, белые и светло-серые стены будут прекрасно контрастировать с темными бутылками и при этом не привлекать к себе лишнего внимания.</p><h3>Интерактивные элементы</h3><p>Для современных покупателей важен не только процесс покупки, но и взаимодействие с брендом. Интерактивные элементы, такие как электронные экраны с информацией о вине, можно использовать для образовательных целей. Это может быть видеоконтент о винодельнях, истории создания того или иного вина, а также сочетания вина с различными блюдами.</p><p>Для таких технологий также подойдет стильный и современный дизайн, который не будет выбиваться из общей концепции интерьера.</p><h3>Создание уникальной атмосферы</h3><p>Каждый магазин вина должен обладать своей уникальной атмосферой, которая привлечет внимание и оставит у клиентов незабываемые впечатления. Это достигается за счет сочетания правильного стиля интерьера, качественного освещения и эргономичного зонирования пространства. Кроме того, важно учитывать звук — например, спокойная музыка создаст нужное настроение и поможет покупателям расслабиться и насладиться процессом выбора.</p><h3>Советы по оформлению вывески и фасада магазина</h3><p>Первое, что видят потенциальные покупатели, — это фасад вашего магазина. Для винного магазина это особенно важно, так как фасад должен отражать атмосферу, которую вы хотите создать внутри. Применяйте стильные, лаконичные вывески, используйте винные мотивы в оформлении — это могут быть изображения винных бутылок, виноградных лоз или даже традиционные винные бочки.</p><h3>Заключение</h3><p>Дизайн интерьера магазина вина — это не только внешний вид помещения, но и создание уникальной атмосферы, которая привлечет покупателей и позволит им почувствовать атмосферу мира вина. Обращая внимание на стиль, освещение, материалы и функциональность, можно создать пространство, которое будет радовать как любителей вина, так и профессионалов.</p><p>Каждый элемент в интерьере винного магазина должен быть продуман и гармонично сочетаться с остальными, чтобы создать цельный образ. Важно помнить, что дизайн — это не просто украшение, а средство коммуникации с покупателем, способное создать нужное впечатление и вызвать желание вернуться снова.</p><p>Наши варианты оснащения торговых пространств можно сравнить, изучив коллекции и направления проектирования на сайте производителя.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/dizajn-interera-magazinov/">На страницу дизайна интерьера всех магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-vina-kollekcii-bordo/">Посмотреть коллекцию «БОРДО» полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-vina/">На страницу фотографий торгового оборудования в открытых магазинах вина <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-vina-kollekciya-torgovogo-oborudovaniya-bordo/">Дизайн интерьера магазина вина на основе коллекции торгового оборудования «БОРДО» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-4-magazina-vina-kollekciya-torgovogo-oborudovaniya-bordo/">Дизайн интерьера 4 магазина вина на основе коллекции торгового оборудования «БОРДО» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-2-magazina-vina-kollekciya-torgovogo-oborudovaniya-bordo/">Дизайн интерьера 2 магазина вина на основе коллекции торгового оборудования «БОРДО» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-3-magazina-vina-kollekciya-torgovogo-oborudovaniya-bordo/">Дизайн интерьера 3 магазина вина на основе коллекции торгового оборудования «БОРДО» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
 <div class="bottom">

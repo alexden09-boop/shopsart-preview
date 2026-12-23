@@ -6,248 +6,7 @@
 <title>Дизайн интерьера кафе, баров и ресторанов — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -305,34 +64,34 @@ document.addEventListener('error',function(e){
    <div class="eyebrow"><i></i>Дизайн интерьера</div><h1>Дизайн интерьера кафе, баров и ресторанов</h1><div class="type-links" role="navigation" aria-label="По этому направлению"><a href="/shopsart-preview/mebel-dlya-kafe-barov-restoranov-kollekcii-loft/">Оборудование</a><span aria-current="page">Дизайн<small>5</small></span><a href="/shopsart-preview/fotografii-mebeli-dlya-kafe-barov-i-restoranov/">Наши работы<small>4</small></a><a href="/shopsart-preview/dizajn-proekty-dlya-kafe-barov-restoranov/">Проектирование<small>1</small></a></div>
    <div class="shelf-line"><div class="shelf-count"><span data-tally aria-live="polite">5 проектов</span></div><a class="txt" href="/shopsart-preview/dizajn-interera-magazinov/">Все направления <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
    <div class="samples "><article class="sample" data-group="">
-   <a href="/shopsart-preview/dizajn-interera-bara-za-pivom-i-za-dymom-moskva-kollekciya-mebeli-loft/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1061,1080,990,1,52,45" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/350157d54683c93b090c-496q80.webp 496w, /shopsart-preview/shared/lite/350157d54683c93b090c-794q83.webp 794w" src="/shopsart-preview/media/cat/d0f04a1fb6d75f47.webp" alt="Дизайн интерьера бара За пивом и за дымом коллекция мебели ЛОФТ" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера бара «За пивом и за дымом», г. Москва, Измайловский пр., д. 5/1, корп. 4, на основе коллекции мебели «ЛОФТ»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-bara-za-pivom-i-za-dymom-moskva-kollekciya-mebeli-loft/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/350157d54683c93b090c-496q80.webp 496w, /shopsart-preview/media/cat/d0f04a1fb6d75f47.webp 794w" data-fidelity="fine" width="794" height="561" data-grade="1061,1080,990,1,52,45" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/d0f04a1fb6d75f47.webp" alt="Дизайн интерьера бара За пивом и за дымом коллекция мебели ЛОФТ" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера бара «За пивом и за дымом», г. Москва, Измайловский пр., д. 5/1, корп. 4, на основе коллекции мебели «ЛОФТ»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/dizajn-interera-dlya-detskogo-kafe/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1012,1010,951,0,47,52" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/81370b59853069c9815c-496q80.webp 496w, /shopsart-preview/media/posts/114e21fd883d010c.jpg 794w" src="/shopsart-preview/media/posts/114e21fd883d010c.jpg" alt="Дизайн интерьера для детского кафе" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера для детского кафе</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-dlya-detskogo-kafe/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/81370b59853069c9815c-496q80.webp 496w, /shopsart-preview/media/posts/114e21fd883d010c.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="1012,1010,951,0,47,52" loading="lazy" decoding="async" src="/shopsart-preview/media/posts/114e21fd883d010c.jpg" alt="Дизайн интерьера для детского кафе" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера для детского кафе</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/dizajn-interera-dlya-kafe-barov-restoranov-kollekciya-mebeli-loft/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.473098"><img data-grade="1062,1080,1004,0,50,48" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/0b92920268be53076d09-496q80.webp 496w, /shopsart-preview/shared/lite/0b92920268be53076d09-794q83.webp 794w" src="/shopsart-preview/media/cat/5179d81a32b2fd35.jpg" alt="Дизайн интерьера для кафе баров ресторанов мебель ЛОФТ" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера для кафе, баров, ресторанов на основе коллекции мебели «ЛОФТ»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-dlya-kafe-barov-restoranov-kollekciya-mebeli-loft/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.473098"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/0b92920268be53076d09-496q80.webp 496w, /shopsart-preview/media/cat/5179d81a32b2fd35.jpg 794w" data-fidelity="fine" width="794" height="539" data-grade="1062,1080,1004,0,50,48" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/5179d81a32b2fd35.jpg" alt="Дизайн интерьера для кафе баров ресторанов мебель ЛОФТ" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера для кафе, баров, ресторанов на основе коллекции мебели «ЛОФТ»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/dizajn-interera-kafe-dlya-vinoteki/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.449735"><img data-grade="984,1010,989,2,42,52" data-trace-src="/shopsart-preview/shared/contour/0a72b36f0f84cabf25da.jpg.json" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/4dba2ee490034b7360e5-496q80.webp 496w, /shopsart-preview/shared/lite/4dba2ee490034b7360e5-800q83.webp 800w" src="/shopsart-preview/shared/lists/0a72b36f0f84cabf25da.jpg" alt="Дизайн интерьера кафе в винотеки"></span><span class="sample-caption"><strong>Дизайн интерьера кафе для винотеки</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-kafe-dlya-vinoteki/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.449735"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/4dba2ee490034b7360e5-496q80.webp 496w, /shopsart-preview/shared/lists/0a72b36f0f84cabf25da.jpg 822w" data-fidelity="photo" width="822" height="567" data-grade="984,1010,989,2,42,52" data-trace-src="/shopsart-preview/shared/contour/0a72b36f0f84cabf25da.jpg.json" loading="lazy" decoding="async" src="/shopsart-preview/shared/lists/0a72b36f0f84cabf25da.jpg" alt="Дизайн интерьера кафе в винотеки"></span><span class="sample-caption"><strong>Дизайн интерьера кафе для винотеки</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/dizajn-interera-bara-dlya-vinoteki/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.449735"><img data-grade="988,1080,952,3,57,56" data-trace-src="/shopsart-preview/shared/contour/11e98a3565a790dde694.jpg.json" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/27a94b69b3f4ca18d9c9-496q80.webp 496w, /shopsart-preview/shared/lite/27a94b69b3f4ca18d9c9-800q83.webp 800w" src="/shopsart-preview/shared/lists/11e98a3565a790dde694.jpg" alt="Дизайн интерьера бара в винотеки"></span><span class="sample-caption"><strong>Дизайн интерьера бара для винотеки</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-bara-dlya-vinoteki/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.449735"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/27a94b69b3f4ca18d9c9-496q80.webp 496w, /shopsart-preview/shared/lists/11e98a3565a790dde694.jpg 822w" data-fidelity="photo" width="822" height="567" data-grade="988,1080,952,3,57,56" data-trace-src="/shopsart-preview/shared/contour/11e98a3565a790dde694.jpg.json" loading="lazy" decoding="async" src="/shopsart-preview/shared/lists/11e98a3565a790dde694.jpg" alt="Дизайн интерьера бара в винотеки"></span><span class="sample-caption"><strong>Дизайн интерьера бара для винотеки</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article></div><div hidden class="no-projects"><p>По вашему запросу ничего не найдено.</p><button class="under" data-reset>Сбросить фильтры</button></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap album-equipment" id="equipment" aria-labelledby="equipment-title">
 <div class="album-heading"><h2 id="equipment-title">Мебель для кафе баров ресторанов коллекции ЛОФТ</h2><a href="/shopsart-preview/mebel-dlya-kafe-barov-restoranov-kollekcii-loft/" class="txt">Вся коллекция <span aria-hidden="true">→</span></a></div>
 <div class="album-products"><article class="album-product" id="equipment-1">
 <button type="button" data-equipment data-enlarge data-photo-caption="18 «ЛОФТ» кафе. Комплект: длинный стол со стульями." aria-label="Увеличить — 18 «ЛОФТ» кафе. Комплект: длинный стол со стульями." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/album-groups/98fe21220c4bb39fbeaa.webp" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-preview/shared/album-groups/98fe21220c4bb39fbeaa.webp" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>18 «ЛОФТ» кафе. Комплект: длинный стол со стульями.</strong></button></article><article class="album-product" id="equipment-2">
 <button type="button" data-equipment data-enlarge data-photo-caption="34 «ЛОФТ» кафе. Барная стойка с кассовой зоной." aria-label="Увеличить — 34 «ЛОФТ» кафе. Барная стойка с кассовой зоной." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/album-groups/1e1a448211517e96128f.webp" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-preview/shared/album-groups/1e1a448211517e96128f.webp" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>34 «ЛОФТ» кафе. Барная стойка с кассовой зоной.</strong></button></article><article class="album-product" id="equipment-3">
 <button type="button" data-equipment data-enlarge data-photo-caption="37 «ЛОФТ» кафе. Комплект: барная стойка с высокими стульями." aria-label="Увеличить — 37 «ЛОФТ» кафе. Комплект: барная стойка с высокими стульями." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/album-groups/39cf0b7e650c336deb06.webp" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-preview/shared/album-groups/39cf0b7e650c336deb06.webp" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>37 «ЛОФТ» кафе. Комплект: барная стойка с высокими стульями.</strong></button></article></div></section><div class="wrap related-preview" id="related-examples"><section class="related-group" aria-labelledby="related-title-1">
 <div class="related-head"><h2 id="related-title-1" title="Дизайн проекты для кафе баров ресторанов">Дизайн проекты для кафе баров ресторанов</h2></div>
-<div class="related-row" data-count="1" id="related-row-1"><a class="related-item" href="/shopsart-preview/dizajn-proekt-bara-za-pivom-i-za-dymom-moskva-kollekciya-mebeli-loft/" title="Дизайн-проект бара «За пивом и за дымом», г. Москва, Измайловский проезд, д. 5/1, корп. 4, на основе коллекции мебели «ЛОФТ»"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/0572d71b3cf2ade3.jpg"></span><span class="related-label">За пивом и за дымом<small>Дизайн-проект бара «За пивом и за дымом», г. Москва, Измайловский проезд, д. 5/1, корп. 4, на основе коллекции мебели «ЛОФТ»</small></span></a></div></section><section class="related-group" aria-labelledby="related-title-2">
+<div class="related-row" data-count="1" id="related-row-1"><a class="related-item" href="/shopsart-preview/dizajn-proekt-bara-za-pivom-i-za-dymom-moskva-kollekciya-mebeli-loft/" title="Дизайн-проект бара «За пивом и за дымом», г. Москва, Измайловский проезд, д. 5/1, корп. 4, на основе коллекции мебели «ЛОФТ»"><span class="related-photo"><img data-fidelity="line" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/0572d71b3cf2ade3.jpg"></span><span class="related-label">За пивом и за дымом<small>Дизайн-проект бара «За пивом и за дымом», г. Москва, Измайловский проезд, д. 5/1, корп. 4, на основе коллекции мебели «ЛОФТ»</small></span></a></div></section><section class="related-group" aria-labelledby="related-title-2">
 <div class="related-head"><h2 id="related-title-2" title="Фотографии мебели для кафе баров и ресторанов">Фотографии мебели для кафе баров и ресторанов</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-2" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-2" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-2"><a class="related-item" href="/shopsart-preview/fotografii-mebeli-gastrobutika/" title="Фотографии мебели гастробутика: витрины и кафе-зона"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/5568b8ae3b035a07.webp"></span><span class="related-label">Фотографии мебели гастробутика</span></a><a class="related-item" href="/shopsart-preview/fotografii-mebeli-kafe-gruziny-zdes-tc-columbus/" title="Фотографии кафе «Грузины здесь» в ТЦ «Columbus» на Варшавском шоссе"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/63dea586583bc900.webp"></span><span class="related-label">Грузины здесь</span></a><a class="related-item" href="/shopsart-preview/fotografii-mebeli-pekarni-bon-appetit/" title="Фотографии пекарни «Бон аппетит»: витрина и зал"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/bd031732b162ec94.webp"></span><span class="related-label">Бон аппетит</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с дизайном интерьера для кафе, баров, пабов, ресторанов, кофеен, закусочных. Разработала дизайн помещения и дизайн мебели компания «Искусство интерьеров».</p><p>Разработаем для Вас дизайн кафе, дизайн ресторана, дизайн бара, дизайн кофейни и других точек питания. Узнать о наших коллекциях мебели для магазинов Вы можете на странице оборудования для магазинов и бизнеса.</p><p>На производстве мы можем изготовить мебель на заказ конкретно для вашего помещения по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя Вашим пожеланиям.</p><p>Известное изречение о том, что театр начинается с вешалки, как нельзя лучше подходит к заведениям питания. Посетителей, прежде всего, привлекает интерьер ресторанов, кафе и баров. О мастерстве шеф-повара и качестве обслуживания они узнают потом. Первое впечатление создает обстановка в заведении — оформление интерьера ресторана или кафе, создающее именно ту, едва уловимая грань, за которой возникают ощущения комфорта и уюта.</p><h3>Компания «Искусство интерьеров» предлагает разработку дизайна и производство мебели</h3><p>Компания «Искусство интерьеров» находится в Москве, но занимается разработкой эксклюзивных проектов дизайна интерьера для кафе, ресторанов и баров по всей России. Наша компания предлагает полный комплекс услуг:</p><ul><li>разработка дизайн-проекта;</li><li>изготовление мебели, созвучной по стилю с дизайном интерьера;</li><li>подбор и изготовление индивидуального торгового оборудования;</li><li>разработка проектов с 3D визуализацией;</li><li>весь перечень работ для осуществления дизайн проекта «под ключ».</li></ul><p>Цена услуг зависит как от объема работ, так и от наполнения интерьера фурнитурой, рассчитывается в соответствии с персональными пожеланиями заказчика и выбранных им материалов.</p><h3>Разработка дизайн проекта для кафе, баров и ресторанов</h3><p>Дизайн интерьера ресторана зависит от стиля, соответствующего запросам заказчика. Мы можем превратить ваш ресторан в универсальное место для отдыха и общения посетителей всех категорий. Грамотный дизайн под ключ позволит сохранить все идеи, наполнив пространство помещения мебелью, специально изготовленной под этот проект. Это поможет достичь визуальной гармоничности в интерьере и расставить смысловые акценты в доминирующих зонах зала, таких как места за столиками, танцпол, барная стойка.</p><p>Дизайн проект кафе, так же, как и оформление интерьера в баре напрямую зависит от задуманного позиционирования. С помощью наших дизайнерских проектов вы легко превратите кафе или бар в модное место или молодежный андеграунд. Мы предлагаем специальные системы освещения, которые в сочетании с ярким дизайном и необычными деталями полностью соответствуют концепции таких помещений. Барные стойки, привлекут внимание удобством и красотой. Нестандартное оформление помещений не исключает главного условия для работы заведения — удобства для посетителей и персонала.</p><p>В разработке дизайн-проектов участвуют талантливые специалисты нашей компании «Искусство интерьеров», умеющие работать в модных направлениях дизайна ресторанов, кафе и баров.</p><h3>Этапы работ в разработке дизайн-проекта</h3><h3>Выполнение обмерных работ</h3><p>Первым этапом становится выполнение обмерных работ. На этом этапе мы получаем техническое задание от заказчика с его предпочтениями о стиле и цвете помещения. Работа над дизайн-проектом начинается в специальной компьютерной программе, куда вносятся все необходимые данные — план помещения с указанием размеров, выполненный в любом графическом редакторе, взятый из плана БТИ, или нарисованный вручную.</p><p>Если помещение имеет сложную геометрическую конфигурацию, включающую ниши, колонны, закругленные углы на стыках стен и другие особенности, целесообразен выезд специалиста на место. Мы с точностью до сантиметра обмеряем периметр и внутренние размеры помещения, учтем все нюансы нестандартной планировки. В это же время происходит первое ознакомление с пожеланиями заказчика, анализируется возможность их точного исполнения в данном помещении.</p><p>Все замеры производятся с учетом расположения существующих коммуникаций — мест ввода в помещение водопроводных и газовых труб и вывода канализационных стоков.</p><h3>Составление технического задания</h3><p>Важный этап для достижения успеха в проектировании — составление технического задания, где полностью оговариваются требования заказчика к дизайн-проекту и учитываются все его пожелания:</p><ul><li>предпочитаемые цветовые решения;</li><li>стиль интерьера, которому должно соответствовать помещение;</li><li>точный расчет зоны обслуживания клиентов, зоны работы поваров и зала для посетителей.</li></ul><p>Существенным дополнением к этапу составления технического задания служит разработка собственного логотипа, соответствующего направлению работы заведения и его названию.</p><p>Выбор основного и дополнительных цветов для оформления помещения ресторана, кафе или бара основывается на пожеланиях заказчика. В то же время мы можем предложить собственный вариант цветовой палитры с учетом возможных изменений оттенков цвета при естественном и искусственном освещении в помещении.</p><h3>Создание планировочных решений</h3><p>Этап, на котором проводится разработка окончательного варианта зонирования пространства и выделение зоны расстановки мебели. Здесь оговаривается предполагаемый бюджет создаваемого дизайн-проекта с включением стоимости мебели для кафе или ресторана. Расчет точной бюджетной стоимости помогает заказчику определиться с объемом работ и ценой применяемых материалов, что позволит избежать перерасхода денежных средств. Во время этого этапа заказчик может выбрать подходящий проект.</p><h3>3D визуализация интерьера</h3><p>Один из самых интересных этапов, позволяющих заказчику сразу получить представление об интерьере. Для визуализации используется специальная лицензионная программа, позволяющая менять цвета и места расстановки мебели в нескольких ракурсах — виде сверху и с уровня взгляда человека.</p><p>Мы предлагаем услугу экспресс-дизайна вашего ресторана, кафе или бара. Это может быть уместно, если нет необходимости детальной разработки. Объемное 3D изображение создается в режиме реального времени и позволяет мгновенно изменять интерьер. Услуга предоставляется в офисе или дистанционно и требует предоставления плана помещения.</p><h3>Разработка рабочих чертежей</h3><p>Создание рабочих чертежей производится с учетом установки оборудования, размещения мебели, подсветки нужных зон и общего освещения зала. Для этого на план магазина наносятся отметки вывода в помещение электрических проводов и размещения розеток.</p><h3>Создание сметы</h3><p>По окончании создания проекта производится расчет смет:</p><ul><li>на оформление рекламы;</li><li>на изготовление и установку необходимого оборудования и мебели;</li><li>на приборы освещения;</li></ul><p>При превышении предполагаемого бюджета заказчика вносятся изменения в проект и предлагаются альтернативные решения по замене материалов и определенных позиций в проекте.</p><h3>Комплектация мебелью</h3><p>Во время проведения ремонтно-строительных работ компания изготавливает мебель, предусмотренную проектом в строгом соответствии со сроками, указанными в договоре. Это позволяет не терять время и установить оборудование и мебель сразу после окончания чистовых работ.</p><h3>Сдача объекта</h3><p>Каждый этап работ, включенных в смету проекта, заканчивается сдачей заказчику. Прием выполненных работ производится в присутствии обеих сторон, что гарантирует высокое качество исполнения в оговоренные сроки. На все работы по производству и монтажу мебели устанавливается гарантийный период — 1 год. Возможно послегарантийное обслуживание.</p><h3>Цены на дизайн проект ресторанов, кафе и баров</h3><p>Стоимость разработки стандартного дизайн проекта для помещения площадью от 20 до 40 кв.м составляет от 40000 рублей.</p><p>Цена разработки расширенного дизайн-проекта — от 2500 рублей за 1 кв.м.</p><p>Мы указали минимальную стоимость разработки дизайна-проекта для Вашего ресторана, бара или кафе. Уточнить цену можно у менеджеров компании.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО МЕБЕЛИ ДЛЯ БАРОВ, РЕСТОРАНОВ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы).</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры мебели, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего бара, ресторана, паба или кафе.</p><h3>ПРОДАЖА МЕБЕЛИ ДЛЯ БАРОВ, РЕСТОРАНОВ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления мебели для бара, ресторана от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж мебели в Вашем баре, ресторане. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем мебель для баров, ресторанов транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/mebel-dlya-kafe-barov-restoranov-kollekcii-loft/">Посмотреть коллекцию мебели «ЛОФТ» ДЛЯ КАФЕ полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-dlya-kafe-barov-restoranov/">На страницу дизайн-проектов кафе, баров, ресторанов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-mebeli-dlya-kafe-barov-i-restoranov/">На страницу фотографий мебели для кафе баров и ресторанов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-bara-za-pivom-i-za-dymom-moskva-kollekciya-mebeli-loft/">Дизайн интерьера бара «За пивом и за дымом», г. Москва, Измайловский пр., д. 5/1, корп. 4, на основе коллекции мебели «ЛОФТ» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-dlya-detskogo-kafe/">Дизайн интерьера для детского кафе <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-dlya-kafe-barov-restoranov-kollekciya-mebeli-loft/">Дизайн интерьера для кафе, баров, ресторанов на основе коллекции мебели «ЛОФТ» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-kafe-dlya-vinoteki/">Дизайн интерьера кафе для винотеки <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-bara-dlya-vinoteki/">Дизайн интерьера бара для винотеки <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<div class="related-row" data-count="3" id="related-row-2"><a class="related-item" href="/shopsart-preview/fotografii-mebeli-gastrobutika/" title="Фотографии мебели гастробутика: витрины и кафе-зона"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/5568b8ae3b035a07.webp"></span><span class="related-label">Фотографии мебели гастробутика</span></a><a class="related-item" data-sa-link href="/shopsart-preview/fotografii-mebeli-kafe-gruziny-zdes-tc-columbus/" title="Фотографии кафе «Грузины здесь» в ТЦ «Columbus» на Варшавском шоссе"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/63dea586583bc900.webp"></span><span class="related-label">Грузины здесь</span></a><a class="related-item" href="/shopsart-preview/fotografii-mebeli-pekarni-bon-appetit/" title="Фотографии пекарни «Бон аппетит»: витрина и зал"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/bd031732b162ec94.webp"></span><span class="related-label">Бон аппетит</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с дизайном интерьера для кафе, баров, пабов, ресторанов, кофеен, закусочных. Разработала дизайн помещения и дизайн мебели компания «Искусство интерьеров».</p><p>Разработаем для Вас дизайн кафе, дизайн ресторана, дизайн бара, дизайн кофейни и других точек питания. Узнать о наших коллекциях мебели для магазинов Вы можете на странице оборудования для магазинов и бизнеса.</p><p>На производстве мы можем изготовить мебель на заказ конкретно для вашего помещения по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя Вашим пожеланиям.</p><p>Известное изречение о том, что театр начинается с вешалки, как нельзя лучше подходит к заведениям питания. Посетителей, прежде всего, привлекает интерьер ресторанов, кафе и баров. О мастерстве шеф-повара и качестве обслуживания они узнают потом. Первое впечатление создает обстановка в заведении — оформление интерьера ресторана или кафе, создающее именно ту, едва уловимая грань, за которой возникают ощущения комфорта и уюта.</p><h3>Компания «Искусство интерьеров» предлагает разработку дизайна и производство мебели</h3><p>Компания «Искусство интерьеров» находится в Москве, но занимается разработкой эксклюзивных проектов дизайна интерьера для кафе, ресторанов и баров по всей России. Наша компания предлагает полный комплекс услуг:</p><ul><li>разработка дизайн-проекта;</li><li>изготовление мебели, созвучной по стилю с дизайном интерьера;</li><li>подбор и изготовление индивидуального торгового оборудования;</li><li>разработка проектов с 3D визуализацией;</li><li>весь перечень работ для осуществления дизайн проекта «под ключ».</li></ul><p>Цена услуг зависит как от объема работ, так и от наполнения интерьера фурнитурой, рассчитывается в соответствии с персональными пожеланиями заказчика и выбранных им материалов.</p><h3>Разработка дизайн проекта для кафе, баров и ресторанов</h3><p>Дизайн интерьера ресторана зависит от стиля, соответствующего запросам заказчика. Мы можем превратить ваш ресторан в универсальное место для отдыха и общения посетителей всех категорий. Грамотный дизайн под ключ позволит сохранить все идеи, наполнив пространство помещения мебелью, специально изготовленной под этот проект. Это поможет достичь визуальной гармоничности в интерьере и расставить смысловые акценты в доминирующих зонах зала, таких как места за столиками, танцпол, барная стойка.</p><p>Дизайн проект кафе, так же, как и оформление интерьера в баре напрямую зависит от задуманного позиционирования. С помощью наших дизайнерских проектов вы легко превратите кафе или бар в модное место или молодежный андеграунд. Мы предлагаем специальные системы освещения, которые в сочетании с ярким дизайном и необычными деталями полностью соответствуют концепции таких помещений. Барные стойки, привлекут внимание удобством и красотой. Нестандартное оформление помещений не исключает главного условия для работы заведения — удобства для посетителей и персонала.</p><p>В разработке дизайн-проектов участвуют талантливые специалисты нашей компании «Искусство интерьеров», умеющие работать в модных направлениях дизайна ресторанов, кафе и баров.</p><h3>Этапы работ в разработке дизайн-проекта</h3><h3>Выполнение обмерных работ</h3><p>Первым этапом становится выполнение обмерных работ. На этом этапе мы получаем техническое задание от заказчика с его предпочтениями о стиле и цвете помещения. Работа над дизайн-проектом начинается в специальной компьютерной программе, куда вносятся все необходимые данные — план помещения с указанием размеров, выполненный в любом графическом редакторе, взятый из плана БТИ, или нарисованный вручную.</p><p>Если помещение имеет сложную геометрическую конфигурацию, включающую ниши, колонны, закругленные углы на стыках стен и другие особенности, целесообразен выезд специалиста на место. Мы с точностью до сантиметра обмеряем периметр и внутренние размеры помещения, учтем все нюансы нестандартной планировки. В это же время происходит первое ознакомление с пожеланиями заказчика, анализируется возможность их точного исполнения в данном помещении.</p><p>Все замеры производятся с учетом расположения существующих коммуникаций — мест ввода в помещение водопроводных и газовых труб и вывода канализационных стоков.</p><h3>Составление технического задания</h3><p>Важный этап для достижения успеха в проектировании — составление технического задания, где полностью оговариваются требования заказчика к дизайн-проекту и учитываются все его пожелания:</p><ul><li>предпочитаемые цветовые решения;</li><li>стиль интерьера, которому должно соответствовать помещение;</li><li>точный расчет зоны обслуживания клиентов, зоны работы поваров и зала для посетителей.</li></ul><p>Существенным дополнением к этапу составления технического задания служит разработка собственного логотипа, соответствующего направлению работы заведения и его названию.</p><p>Выбор основного и дополнительных цветов для оформления помещения ресторана, кафе или бара основывается на пожеланиях заказчика. В то же время мы можем предложить собственный вариант цветовой палитры с учетом возможных изменений оттенков цвета при естественном и искусственном освещении в помещении.</p><h3>Создание планировочных решений</h3><p>Этап, на котором проводится разработка окончательного варианта зонирования пространства и выделение зоны расстановки мебели. Здесь оговаривается предполагаемый бюджет создаваемого дизайн-проекта с включением стоимости мебели для кафе или ресторана. Расчет точной бюджетной стоимости помогает заказчику определиться с объемом работ и ценой применяемых материалов, что позволит избежать перерасхода денежных средств. Во время этого этапа заказчик может выбрать подходящий проект.</p><h3>3D визуализация интерьера</h3><p>Один из самых интересных этапов, позволяющих заказчику сразу получить представление об интерьере. Для визуализации используется специальная лицензионная программа, позволяющая менять цвета и места расстановки мебели в нескольких ракурсах — виде сверху и с уровня взгляда человека.</p><p>Мы предлагаем услугу экспресс-дизайна вашего ресторана, кафе или бара. Это может быть уместно, если нет необходимости детальной разработки. Объемное 3D изображение создается в режиме реального времени и позволяет мгновенно изменять интерьер. Услуга предоставляется в офисе или дистанционно и требует предоставления плана помещения.</p><h3>Разработка рабочих чертежей</h3><p>Создание рабочих чертежей производится с учетом установки оборудования, размещения мебели, подсветки нужных зон и общего освещения зала. Для этого на план магазина наносятся отметки вывода в помещение электрических проводов и размещения розеток.</p><h3>Создание сметы</h3><p>По окончании создания проекта производится расчет смет:</p><ul><li>на оформление рекламы;</li><li>на изготовление и установку необходимого оборудования и мебели;</li><li>на приборы освещения;</li></ul><p>При превышении предполагаемого бюджета заказчика вносятся изменения в проект и предлагаются альтернативные решения по замене материалов и определенных позиций в проекте.</p><h3>Комплектация мебелью</h3><p>Во время проведения ремонтно-строительных работ компания изготавливает мебель, предусмотренную проектом в строгом соответствии со сроками, указанными в договоре. Это позволяет не терять время и установить оборудование и мебель сразу после окончания чистовых работ.</p><h3>Сдача объекта</h3><p>Каждый этап работ, включенных в смету проекта, заканчивается сдачей заказчику. Прием выполненных работ производится в присутствии обеих сторон, что гарантирует высокое качество исполнения в оговоренные сроки. На все работы по производству и монтажу мебели устанавливается гарантийный период — 1 год. Возможно послегарантийное обслуживание.</p><h3>Цены на дизайн проект ресторанов, кафе и баров</h3><p>Стоимость разработки стандартного дизайн проекта для помещения площадью от 20 до 40 кв.м составляет от 40000 рублей.</p><p>Цена разработки расширенного дизайн-проекта — от 2500 рублей за 1 кв.м.</p><p>Мы указали минимальную стоимость разработки дизайна-проекта для Вашего ресторана, бара или кафе. Уточнить цену можно у менеджеров компании.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО МЕБЕЛИ ДЛЯ БАРОВ, РЕСТОРАНОВ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы).</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры мебели, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего бара, ресторана, паба или кафе.</p><h3>ПРОДАЖА МЕБЕЛИ ДЛЯ БАРОВ, РЕСТОРАНОВ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления мебели для бара, ресторана от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж мебели в Вашем баре, ресторане. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем мебель для баров, ресторанов транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/mebel-dlya-kafe-barov-restoranov-kollekcii-loft/">Посмотреть коллекцию мебели «ЛОФТ» ДЛЯ КАФЕ полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-dlya-kafe-barov-restoranov/">На страницу дизайн-проектов кафе, баров, ресторанов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-mebeli-dlya-kafe-barov-i-restoranov/">На страницу фотографий мебели для кафе баров и ресторанов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-bara-za-pivom-i-za-dymom-moskva-kollekciya-mebeli-loft/">Дизайн интерьера бара «За пивом и за дымом», г. Москва, Измайловский пр., д. 5/1, корп. 4, на основе коллекции мебели «ЛОФТ» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-dlya-detskogo-kafe/">Дизайн интерьера для детского кафе <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-dlya-kafe-barov-restoranov-kollekciya-mebeli-loft/">Дизайн интерьера для кафе, баров, ресторанов на основе коллекции мебели «ЛОФТ» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-kafe-dlya-vinoteki/">Дизайн интерьера кафе для винотеки <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-bara-dlya-vinoteki/">Дизайн интерьера бара для винотеки <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
 <div class="bottom">

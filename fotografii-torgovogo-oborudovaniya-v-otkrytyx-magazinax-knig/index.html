@@ -6,248 +6,7 @@
 <title>Фотографии торгового оборудования в открытых магазинах книг — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -305,30 +64,30 @@ document.addEventListener('error',function(e){
    <div class="eyebrow"><i></i>Реализованные магазины</div><h1>Фотографии торгового оборудования в открытых магазинах книг</h1><div class="type-links" role="navigation" aria-label="По этому направлению"><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-knizhnyx-magazinov-kollekcii-knigolyub/">Оборудование</a><a href="/shopsart-preview/dizajn-interera-knizhnyx-magazinov/">Дизайн<small>3</small></a><span aria-current="page">Наши работы<small>4</small></span></div>
    <div class="shelf-line"><div class="shelf-count"><span data-tally aria-live="polite">4 проекта</span></div><a class="txt" href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Все направления <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
    <div class="samples duo"><article class="sample" data-group="">
-   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-knig-i-suvenirov-1-youpiter-aeroport-saratov-kollekciya-knigolyub/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1037,1080,956,1,53,46" data-trace-src="/shopsart-preview/shared/contour/76528acc64e26aca101b.jpg.json" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/f8fddbd23b8dbc413c96-496q80.webp 496w, /shopsart-preview/shared/lists/76528acc64e26aca101b.jpg 794w" src="/shopsart-preview/shared/lists/76528acc64e26aca101b.jpg" alt="Торговое оборудование для магазина книг и сувениров 1 YOUPITER аэропорт Саратов коллекция КНИГОЛЮБ Фото"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом магазине книг и сувениров 1 “YOUPITER”, г. Саратов, Международный аэропорт Гагарин, на основе коллекции “КНИГОЛЮБ”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-knig-i-suvenirov-1-youpiter-aeroport-saratov-kollekciya-knigolyub/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/f8fddbd23b8dbc413c96-496q80.webp 496w, /shopsart-preview/shared/lists/76528acc64e26aca101b.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="1037,1080,956,1,53,46" data-trace-src="/shopsart-preview/shared/contour/76528acc64e26aca101b.jpg.json" loading="lazy" decoding="async" src="/shopsart-preview/shared/lists/76528acc64e26aca101b.jpg" alt="Торговое оборудование для магазина книг и сувениров 1 YOUPITER аэропорт Саратов коллекция КНИГОЛЮБ Фото"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом магазине книг и сувениров 1 “YOUPITER”, г. Саратов, Международный аэропорт Гагарин, на основе коллекции “КНИГОЛЮБ”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-knig-i-suvenirov-2-youpiter-aeroport-saratov-kollekciya-knigolyub/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="991,1080,1004,-1,47,57" data-trace-src="/shopsart-preview/shared/contour/d80fd3a5d81542f5524c.jpg.json" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/ba876ee7b95e5c4ccd30-496q80.webp 496w, /shopsart-preview/shared/lite/ba876ee7b95e5c4ccd30-794q83.webp 794w" src="/shopsart-preview/shared/lists/d80fd3a5d81542f5524c.jpg" alt="Торговое оборудование для магазина книг и сувениров 2 YOUPITER аэропорт Саратов коллекция КНИГОЛЮБ Фото"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом магазине книг и сувениров 2 “YOUPITER”, г. Саратов, Международный аэропорт Гагарин, на основе коллекции “КНИГОЛЮБ”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-knig-i-suvenirov-2-youpiter-aeroport-saratov-kollekciya-knigolyub/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/ba876ee7b95e5c4ccd30-496q80.webp 496w, /shopsart-preview/shared/lists/d80fd3a5d81542f5524c.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="991,1080,1004,-1,47,57" data-trace-src="/shopsart-preview/shared/contour/d80fd3a5d81542f5524c.jpg.json" loading="lazy" decoding="async" src="/shopsart-preview/shared/lists/d80fd3a5d81542f5524c.jpg" alt="Торговое оборудование для магазина книг и сувениров 2 YOUPITER аэропорт Саратов коллекция КНИГОЛЮБ Фото"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом магазине книг и сувениров 2 “YOUPITER”, г. Саратов, Международный аэропорт Гагарин, на основе коллекции “КНИГОЛЮБ”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-knig-i-suvenirov-youpiter-aeroport-domodedovo-kollekciya-knigolyub/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="987,1055,951,2,48,57" data-trace-src="/shopsart-preview/shared/contour/f2eed00714bca7900c7d.jpg.json" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/3d1a6c7484323bff1438-496q80.webp 496w, /shopsart-preview/shared/lists/f2eed00714bca7900c7d.jpg 794w" src="/shopsart-preview/shared/lists/f2eed00714bca7900c7d.jpg" alt="Торговое оборудование для магазина книг и сувениров YOUPITER аэропорт Домодедово коллекция КНИГОЛЮБ Фото"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом магазине книг и сувениров “YOUPITER”, Московский аэропорт Домодедово имени М.В. Ломоносова, на основе коллекции “КНИГОЛЮБ”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-knig-i-suvenirov-youpiter-aeroport-domodedovo-kollekciya-knigolyub/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/3d1a6c7484323bff1438-496q80.webp 496w, /shopsart-preview/shared/lists/f2eed00714bca7900c7d.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="987,1055,951,2,48,57" data-trace-src="/shopsart-preview/shared/contour/f2eed00714bca7900c7d.jpg.json" loading="lazy" decoding="async" src="/shopsart-preview/shared/lists/f2eed00714bca7900c7d.jpg" alt="Торговое оборудование для магазина книг и сувениров YOUPITER аэропорт Домодедово коллекция КНИГОЛЮБ Фото"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом магазине книг и сувениров “YOUPITER”, Московский аэропорт Домодедово имени М.В. Ломоносова, на основе коллекции “КНИГОЛЮБ”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-ostrova-knig-kit-trc-mega-ximki/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="978,1080,951,2,52,44" data-trace-src="/shopsart-preview/shared/contour/bc3fd739e597b3512cc1.jpg.json" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/8d6c5fbeb752ffc476ff-496q80.webp 496w, /shopsart-preview/shared/lite/8d6c5fbeb752ffc476ff-794q83.webp 794w" src="/shopsart-preview/shared/lists/bc3fd739e597b3512cc1.jpg" alt="Торговое оборудование для острова книг КиТ ТРЦ МЕГА Химки Фото"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом острове книг “КиТ”, ТРЦ “МЕГА Химки” Московская область, г. Химки, Ленинградское ш., 23-й км, корп. 1</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-ostrova-knig-kit-trc-mega-ximki/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/8d6c5fbeb752ffc476ff-496q80.webp 496w, /shopsart-preview/shared/lists/bc3fd739e597b3512cc1.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="978,1080,951,2,52,44" data-trace-src="/shopsart-preview/shared/contour/bc3fd739e597b3512cc1.jpg.json" loading="lazy" decoding="async" src="/shopsart-preview/shared/lists/bc3fd739e597b3512cc1.jpg" alt="Торговое оборудование для острова книг КиТ ТРЦ МЕГА Химки Фото"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом острове книг “КиТ”, ТРЦ “МЕГА Химки” Московская область, г. Химки, Ленинградское ш., 23-й км, корп. 1</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article></div><div hidden class="no-projects"><p>По вашему запросу ничего не найдено.</p><button class="under" data-reset>Сбросить фильтры</button></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap album-equipment" id="equipment" aria-labelledby="equipment-title">
 <div class="album-heading"><h2 id="equipment-title">Торговое оборудование для книжных магазинов на основе коллекции КНИГОЛЮБ</h2><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-knizhnyx-magazinov-kollekcii-knigolyub/" class="txt">Вся коллекция <span aria-hidden="true">→</span></a></div>
 <div class="album-products"><article class="album-product" id="equipment-1">
 <button type="button" data-equipment data-enlarge data-photo-caption="17 КН. Кассовая зона." aria-label="Увеличить — 17 КН. Кассовая зона." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/4ec9f46230283198.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="soft" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/4ec9f46230283198.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>17 КН. Кассовая зона.</strong></button></article><article class="album-product" id="equipment-2">
 <button type="button" data-equipment data-enlarge data-photo-caption="06 КН. Шкаф для книжного магазина с наклонными полками." aria-label="Увеличить — 06 КН. Шкаф для книжного магазина с наклонными полками." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/fc7fcb07a25051d1.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="soft" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/fc7fcb07a25051d1.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>06 КН. Шкаф для книжного магазина с наклонными полками.</strong></button></article><article class="album-product" id="equipment-3">
 <button type="button" data-equipment data-enlarge data-photo-caption="12 КН. Остров для магазина книг с подиумами." aria-label="Увеличить — 12 КН. Остров для магазина книг с подиумами." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/949c0a5b99a3be24.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/949c0a5b99a3be24.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>12 КН. Остров для магазина книг с подиумами.</strong></button></article></div></section><div class="wrap related-preview" id="related-examples"><section class="related-group" aria-labelledby="related-title-1">
 <div class="related-head"><h2 id="related-title-1" title="Дизайн интерьера книжных магазинов">Дизайн интерьера книжных магазинов</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-1" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-1" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-1"><a class="related-item" href="/shopsart-preview/dizajn-interera-knizhnogo-magazina-kollekciya-torgovogo-oborudovaniya-knigolyub/" title="Дизайн интерьера книжного магазина на основе коллекции торгового оборудования “КНИГОЛЮБ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/5032964ebb71273572cf.jpg"></span><span class="related-label">КНИГОЛЮБ</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-1-knizhnogo-magazina-komiksov-kollekciya-torgovogo-oborudovaniya-knigolyub/" title="Дизайн интерьера 1 книжного магазина комиксов на основе коллекции торгового оборудования “КНИГОЛЮБ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/45381b42da1bbf250263.jpg"></span><span class="related-label">КНИГОЛЮБ · № 1</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-2-knizhnogo-magazina-komiksov-kollekciya-torgovogo-oborudovaniya-knigolyub/" title="Дизайн интерьера 2 книжного магазина комиксов на основе коллекции торгового оборудования “КНИГОЛЮБ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/39174961204f7435f639.jpg"></span><span class="related-label">КНИГОЛЮБ · № 2</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с фотографиями торгового оборудования в открытых магазинах книг, находящихся в Москве и других городах России.</p><p>Оборудование: острова для магазина книг, шкафы для книжного магазина, столы для магазина книг, стеллажи для книжного магазина и другое оборудование для книжного магазина, на основе коллекций торговой мебели, произвела и поставила компания “Искусство интерьеров”. Узнать больше о наших коллекциях мебели для магазинов Вы можете на странице торгового оборудования на заказ.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>Некоторые ценности вечны, и даже новейшим технологиям не под силу завоевать их сторонников. Книги всегда привлекали людей, стремящихся к знаниям и художественной литературе. И хотя сегодня практически любое произведение можно найти в электронном виде в интернете, все же книжные магазины не потеряли свою аудиторию. Их все также охотно посещают, покупая печатную продукцию. Поэтому бизнес на продаже книг нельзя назвать изжившим себя. Напротив, книжные магазины заполнены новинками, написанными современными авторами. Главное – уметь с помощью торгового оборудования эффектно презентовать ассортимент печатной продукции. Такой подход еще больше повысит интерес книголюбов.</p><p>В компании «Искусство интерьеров» можно заказать торговую мебель для книжной продукции. Мы готовы оборудовать коммерческий объект «под ключ». Наши специалисты поделятся полезными рекомендациями по подбору подходящих торговых конструкций и вариантами плана расстановки мебели в соответствии с размерами площади, отведенной под книжный магазин. Важно помнить, что функциональное оборудование способствует рациональному использованию пространства и открывает возможности для грамотной презентации товара.</p><h3>Критерии выбора торговой мебели для книжных магазинов</h3><p>Перечислим ключевые свойства, которым должно соответствовать оборудование для книг.</p><ul><li>1. Высокое качество сырья, использованного при изготовлении конструкций. Книги – тот товар, который не всегда раскупается в считанные дни. Некоторые экземпляры находятся в магазине в ожидании покупателя месяцами. Чтобы за время хранения печатная продукция не потеряла свой первоначальный вид, рекомендуется использовать для размещения такого товара торговое оборудование из ЛДСП или окрашенного МДФ. Но наилучшим вариантом является, несомненно, мебель для книжного магазина, изготовленная из шпона натурального дерева.</li><li>2. Прочность конструкций. Торговая мебель, которую используют для размещения книг, испытывает значительные весовые нагрузки. Если над разработкой оборудования трудились ответственные инженеры, то они учитывают этот важный нюанс. Лучше выбирать торговые конструкции, оснащенные ограничителями и бортиками. Такая мебель способствует равномерному распределению представленного в магазине ассортимента книжной продукции.</li><li>3. Размеры конструкций и их внутренняя комплектация. К примеру, торговые стеллажи должны иметь столько полок, сколько необходимо для того, чтобы покупателям было удобно выбирать книги из представленного на этом оборудовании ассортимента.</li></ul><h3>Виды мебели для книжного магазина</h3><p>Для функционального оснащения коммерческого объекта, реализующего книги и другую печатную продукцию, следует использовать стеллажи, прилавки и витрины. Можно установить в отдельной зоне шкаф для книжного магазина. Он понадобится для размещения и демонстрации дорогих эксклюзивных изданий. Как известно, такие книги покупают редко, поэтому рекомендуется отделять данную категорию книг от остального ассортимента.</p><p>Если следует оборудовать небольшое коммерческое помещение, то лучше заказать стеллаж для книжного магазина и любые другие торговые конструкции по индивидуальным размерам. Это поможет «подстроиться» под нехватку пространства. При этом получится создать в небольшом магазине комфортную и уютную обстановку. Это очень важный аспект, поскольку книги – тот товар, который покупают не спеша и вдумчиво. Известно, что книголюбы охотно, не торопясь, изучают ассортимент такой продукции. Если же площадь помещения достаточно большая, рекомендуется использовать не только пристенные торговые конструкции, но также хотя бы один остров для магазина книг. Он вместит в себя немало товара.</p><p>Удобны в применении книжные витрины. На современном рынке торгового оборудования эти конструкции представлены в разнообразии. Так, книжные витрины могут быть открытыми и закрытыми. Можно заказать это оборудование в различной форме: квадратной, круглой, прямоугольной и т.д. Отличаются современные книжные витрины и по месту размещения. Они могут быть угловыми, островными и даже настольными. Сегодня у владельцев книжных магазинов есть возможность заказать витрины с оригинальным дизайном по индивидуальным размерам, а также с подсветкой.</p><p>Торговые стеллажи для книг производятся, как правило, с расчетом на то количество экземпляров печатных изданий, которое планируется на них разместить. Когда книги на полках стеллажей находятся впритык друг к другу, это не только может привести к порче товара, но также усложняет поиск необходимой продукции покупателям. Да и продавцу будет трудно вытащить нужное клиенту издание из тесного ряда.</p><p>Чаще всего в книжных магазинах применяются пристенные стеллажи. Однако в том случае, когда площадь помещения позволяет, рекомендуется устанавливать и островные варианты этого оборудования. Не следует забывать про рациональное использование пространства. Вы сможете извлечь максимальную выгоду из коммерческого помещения, если наряду с пристенными и островными стеллажами будете применять угловые конструкции.</p><p>Если магазин небольшой, для его оснащения подойдет торговое оборудование без задних стенок. Стоит отметить, что такие стеллажи выглядят очень гармонично и не загромождают территорию коммерческого помещения.</p><p>Плюс современных торговых конструкций заключается в возможности укомплектовать их дополнительными элементами. К примеру, при необходимости можно добавить в нижний накопитель стеллажа ящики. Комплектация этого оборудования может включать горизонтальные полки. Чаще всего они нужны для размещения книжной продукции стопками. Еще на горизонтальных полках можно размещать книги под наклоном. Кстати, смотрится такая демонстрация печатных изданий вполне эффектно и привлекает внимание покупателей.</p><p>Как уже было сказано выше, при выборе любого вида торгового оборудования для книжного магазина следует ориентироваться на качество и прочностные свойства мебели. В плане дизайна даже у самых привередливых к оформлению интерьера предпринимателей не должно возникнуть проблем. Современные технологии позволяют дизайнерам придумывать совершенно необычные формы конструкций. При этом стильное оборудование не будет «забирать» много пространства, а гармонично впишется в торговый зал. Оригинальные формы конструкций в сочетании с удачными цветовыми решениями обеспечат привлекательную атмосферу в магазине.</p><p>Чаще всего покупатели задерживаются в таких заведениях. Конечно, если студенту порекомендовали книгу конкретного автора, он, недолго думая, спросит у продавца именно это издание, купит товар и уйдет. Но в подавляющем большинстве случаев книжные магазины посещают люди, для которых при виде огромного количества печатной продукции открывается особый мир. Каждый такой покупатель долго стоит у витрины или стеллажа, стараясь подробнее ознакомиться с ассортиментом размещенных на ней товаров. Соответственно, между торговыми конструкциями следует оставлять расстояние. Это поможет посмотреть товары на данной витрине другим людям, при этом не мешая подошедшему ранее покупателю.</p><p>При выборе стеллажей следует обращать внимание на высоту конструкций. Оборудование для презентации книг не должно быть слишком высоким или, напротив, низким. Рекомендуется применять конструкции высотой, не превышающей человеческий рост.</p><p>Среди моделей прилавков лучше отдавать предпочтение мебели, оснащенной выдвижными ящиками. Желательно, чтобы их было достаточно для размещения канцелярских принадлежностей. Там же можно хранить бумаги.</p><h3>Где купить оборудование для книжного магазина</h3><p>Заказывайте торговое оборудование у нас! Вы получите функциональное и вместительное оснащение. Мы производим мебель для магазинов в собственных цехах, что помогает поддерживать стабильные и доступные цены на изготавливаемые конструкции. Наше оборудование обеспечит оптимальную обзорность книжной продукции. Заказывая торговую мебель в нашей компании, вы сэкономите финансовые средства, сведя затраты к минимуму, поскольку приобретаете оснащение не у перекупщиков, а напрямую у производителя. Удобное в использовании, стильное оборудование из качественных материалов станет инструментом развития вашего бизнеса.</p><p>Мы производим:</p><ul><li>прилавки;</li><li>стеллажи для магазина книг;</li><li>шкафы для книг;</li><li>острова для магазина книг;</li><li>столы для магазина книг;</li><li>полки</li></ul><p>и другое функциональное оснащение.</p><p>Заказывать у нас выгодно, а пользоваться нашей продукцией удобно и легко. Вы можете быть уверены в качестве конструкций, поскольку для их производства применяются сертифицированные материалы, а процесс изготовления торгового оборудования проходит контроль на каждом этапе. Компания предлагает стильные коллекции, а также по желанию заказчика выполняет разработку эксклюзивной мебели для книжных магазинов.</p><p>Над оснащением вашего коммерческого объекта будет работать команда опытных специалистов, доказавших кропотливым трудом и интересными дизайнерскими идеями свой профессионализм и ответственный подход к делу. Они приложат свои усилия для того, чтобы разработанное ими оснащение способствовало повышению доходности вашего бизнеса.</p><p>На данной странице представлены фотографии торгового оборудования в открытых магазинах книг. Эти же конструкции мы можем изготовить в размерах, более подходящих для вашего заведения. Также предлагаем ознакомиться с другими коллекциями торговой мебели.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-knizhnyx-magazinov-kollekcii-knigolyub/">Посмотреть коллекцию КНИГОЛЮБ полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-knizhnyx-magazinov/">На страницу дизайна интерьера книжных магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-knig-i-suvenirov-1-youpiter-aeroport-saratov-kollekciya-knigolyub/">Фотографии торгового оборудования в открытом магазине книг и сувениров 1 “YOUPITER”, г. Саратов, Международный аэропорт Гагарин, на основе коллекции “КНИГОЛЮБ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-knig-i-suvenirov-2-youpiter-aeroport-saratov-kollekciya-knigolyub/">Фотографии торгового оборудования в открытом магазине книг и сувениров 2 “YOUPITER”, г. Саратов, Международный аэропорт Гагарин, на основе коллекции “КНИГОЛЮБ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-knig-i-suvenirov-youpiter-aeroport-domodedovo-kollekciya-knigolyub/">Фотографии торгового оборудования в открытом магазине книг и сувениров “YOUPITER”, Московский аэропорт Домодедово имени М.В. Ломоносова, на основе коллекции “КНИГОЛЮБ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-ostrova-knig-kit-trc-mega-ximki/">Фотографии торгового оборудования в открытом острове книг “КиТ”, ТРЦ “МЕГА Химки” Московская область, г. Химки, Ленинградское ш., 23-й км, корп. 1 <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<div class="related-row" data-count="3" id="related-row-1"><a class="related-item" data-sa-link href="/shopsart-preview/dizajn-interera-knizhnogo-magazina-kollekciya-torgovogo-oborudovaniya-knigolyub/" title="Дизайн интерьера книжного магазина на основе коллекции торгового оборудования “КНИГОЛЮБ”"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/5032964ebb71273572cf.jpg"></span><span class="related-label">КНИГОЛЮБ</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-1-knizhnogo-magazina-komiksov-kollekciya-torgovogo-oborudovaniya-knigolyub/" title="Дизайн интерьера 1 книжного магазина комиксов на основе коллекции торгового оборудования “КНИГОЛЮБ”"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/45381b42da1bbf250263.jpg"></span><span class="related-label">КНИГОЛЮБ · № 1</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-2-knizhnogo-magazina-komiksov-kollekciya-torgovogo-oborudovaniya-knigolyub/" title="Дизайн интерьера 2 книжного магазина комиксов на основе коллекции торгового оборудования “КНИГОЛЮБ”"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/39174961204f7435f639.jpg"></span><span class="related-label">КНИГОЛЮБ · № 2</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с фотографиями торгового оборудования в открытых магазинах книг, находящихся в Москве и других городах России.</p><p>Оборудование: острова для магазина книг, шкафы для книжного магазина, столы для магазина книг, стеллажи для книжного магазина и другое оборудование для книжного магазина, на основе коллекций торговой мебели, произвела и поставила компания “Искусство интерьеров”. Узнать больше о наших коллекциях мебели для магазинов Вы можете на странице торгового оборудования на заказ.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>Некоторые ценности вечны, и даже новейшим технологиям не под силу завоевать их сторонников. Книги всегда привлекали людей, стремящихся к знаниям и художественной литературе. И хотя сегодня практически любое произведение можно найти в электронном виде в интернете, все же книжные магазины не потеряли свою аудиторию. Их все также охотно посещают, покупая печатную продукцию. Поэтому бизнес на продаже книг нельзя назвать изжившим себя. Напротив, книжные магазины заполнены новинками, написанными современными авторами. Главное – уметь с помощью торгового оборудования эффектно презентовать ассортимент печатной продукции. Такой подход еще больше повысит интерес книголюбов.</p><p>В компании «Искусство интерьеров» можно заказать торговую мебель для книжной продукции. Мы готовы оборудовать коммерческий объект «под ключ». Наши специалисты поделятся полезными рекомендациями по подбору подходящих торговых конструкций и вариантами плана расстановки мебели в соответствии с размерами площади, отведенной под книжный магазин. Важно помнить, что функциональное оборудование способствует рациональному использованию пространства и открывает возможности для грамотной презентации товара.</p><h3>Критерии выбора торговой мебели для книжных магазинов</h3><p>Перечислим ключевые свойства, которым должно соответствовать оборудование для книг.</p><ul><li>1. Высокое качество сырья, использованного при изготовлении конструкций. Книги – тот товар, который не всегда раскупается в считанные дни. Некоторые экземпляры находятся в магазине в ожидании покупателя месяцами. Чтобы за время хранения печатная продукция не потеряла свой первоначальный вид, рекомендуется использовать для размещения такого товара торговое оборудование из ЛДСП или окрашенного МДФ. Но наилучшим вариантом является, несомненно, мебель для книжного магазина, изготовленная из шпона натурального дерева.</li><li>2. Прочность конструкций. Торговая мебель, которую используют для размещения книг, испытывает значительные весовые нагрузки. Если над разработкой оборудования трудились ответственные инженеры, то они учитывают этот важный нюанс. Лучше выбирать торговые конструкции, оснащенные ограничителями и бортиками. Такая мебель способствует равномерному распределению представленного в магазине ассортимента книжной продукции.</li><li>3. Размеры конструкций и их внутренняя комплектация. К примеру, торговые стеллажи должны иметь столько полок, сколько необходимо для того, чтобы покупателям было удобно выбирать книги из представленного на этом оборудовании ассортимента.</li></ul><h3>Виды мебели для книжного магазина</h3><p>Для функционального оснащения коммерческого объекта, реализующего книги и другую печатную продукцию, следует использовать стеллажи, прилавки и витрины. Можно установить в отдельной зоне шкаф для книжного магазина. Он понадобится для размещения и демонстрации дорогих эксклюзивных изданий. Как известно, такие книги покупают редко, поэтому рекомендуется отделять данную категорию книг от остального ассортимента.</p><p>Если следует оборудовать небольшое коммерческое помещение, то лучше заказать стеллаж для книжного магазина и любые другие торговые конструкции по индивидуальным размерам. Это поможет «подстроиться» под нехватку пространства. При этом получится создать в небольшом магазине комфортную и уютную обстановку. Это очень важный аспект, поскольку книги – тот товар, который покупают не спеша и вдумчиво. Известно, что книголюбы охотно, не торопясь, изучают ассортимент такой продукции. Если же площадь помещения достаточно большая, рекомендуется использовать не только пристенные торговые конструкции, но также хотя бы один остров для магазина книг. Он вместит в себя немало товара.</p><p>Удобны в применении книжные витрины. На современном рынке торгового оборудования эти конструкции представлены в разнообразии. Так, книжные витрины могут быть открытыми и закрытыми. Можно заказать это оборудование в различной форме: квадратной, круглой, прямоугольной и т.д. Отличаются современные книжные витрины и по месту размещения. Они могут быть угловыми, островными и даже настольными. Сегодня у владельцев книжных магазинов есть возможность заказать витрины с оригинальным дизайном по индивидуальным размерам, а также с подсветкой.</p><p>Торговые стеллажи для книг производятся, как правило, с расчетом на то количество экземпляров печатных изданий, которое планируется на них разместить. Когда книги на полках стеллажей находятся впритык друг к другу, это не только может привести к порче товара, но также усложняет поиск необходимой продукции покупателям. Да и продавцу будет трудно вытащить нужное клиенту издание из тесного ряда.</p><p>Чаще всего в книжных магазинах применяются пристенные стеллажи. Однако в том случае, когда площадь помещения позволяет, рекомендуется устанавливать и островные варианты этого оборудования. Не следует забывать про рациональное использование пространства. Вы сможете извлечь максимальную выгоду из коммерческого помещения, если наряду с пристенными и островными стеллажами будете применять угловые конструкции.</p><p>Если магазин небольшой, для его оснащения подойдет торговое оборудование без задних стенок. Стоит отметить, что такие стеллажи выглядят очень гармонично и не загромождают территорию коммерческого помещения.</p><p>Плюс современных торговых конструкций заключается в возможности укомплектовать их дополнительными элементами. К примеру, при необходимости можно добавить в нижний накопитель стеллажа ящики. Комплектация этого оборудования может включать горизонтальные полки. Чаще всего они нужны для размещения книжной продукции стопками. Еще на горизонтальных полках можно размещать книги под наклоном. Кстати, смотрится такая демонстрация печатных изданий вполне эффектно и привлекает внимание покупателей.</p><p>Как уже было сказано выше, при выборе любого вида торгового оборудования для книжного магазина следует ориентироваться на качество и прочностные свойства мебели. В плане дизайна даже у самых привередливых к оформлению интерьера предпринимателей не должно возникнуть проблем. Современные технологии позволяют дизайнерам придумывать совершенно необычные формы конструкций. При этом стильное оборудование не будет «забирать» много пространства, а гармонично впишется в торговый зал. Оригинальные формы конструкций в сочетании с удачными цветовыми решениями обеспечат привлекательную атмосферу в магазине.</p><p>Чаще всего покупатели задерживаются в таких заведениях. Конечно, если студенту порекомендовали книгу конкретного автора, он, недолго думая, спросит у продавца именно это издание, купит товар и уйдет. Но в подавляющем большинстве случаев книжные магазины посещают люди, для которых при виде огромного количества печатной продукции открывается особый мир. Каждый такой покупатель долго стоит у витрины или стеллажа, стараясь подробнее ознакомиться с ассортиментом размещенных на ней товаров. Соответственно, между торговыми конструкциями следует оставлять расстояние. Это поможет посмотреть товары на данной витрине другим людям, при этом не мешая подошедшему ранее покупателю.</p><p>При выборе стеллажей следует обращать внимание на высоту конструкций. Оборудование для презентации книг не должно быть слишком высоким или, напротив, низким. Рекомендуется применять конструкции высотой, не превышающей человеческий рост.</p><p>Среди моделей прилавков лучше отдавать предпочтение мебели, оснащенной выдвижными ящиками. Желательно, чтобы их было достаточно для размещения канцелярских принадлежностей. Там же можно хранить бумаги.</p><h3>Где купить оборудование для книжного магазина</h3><p>Заказывайте торговое оборудование у нас! Вы получите функциональное и вместительное оснащение. Мы производим мебель для магазинов в собственных цехах, что помогает поддерживать стабильные и доступные цены на изготавливаемые конструкции. Наше оборудование обеспечит оптимальную обзорность книжной продукции. Заказывая торговую мебель в нашей компании, вы сэкономите финансовые средства, сведя затраты к минимуму, поскольку приобретаете оснащение не у перекупщиков, а напрямую у производителя. Удобное в использовании, стильное оборудование из качественных материалов станет инструментом развития вашего бизнеса.</p><p>Мы производим:</p><ul><li>прилавки;</li><li>стеллажи для магазина книг;</li><li>шкафы для книг;</li><li>острова для магазина книг;</li><li>столы для магазина книг;</li><li>полки</li></ul><p>и другое функциональное оснащение.</p><p>Заказывать у нас выгодно, а пользоваться нашей продукцией удобно и легко. Вы можете быть уверены в качестве конструкций, поскольку для их производства применяются сертифицированные материалы, а процесс изготовления торгового оборудования проходит контроль на каждом этапе. Компания предлагает стильные коллекции, а также по желанию заказчика выполняет разработку эксклюзивной мебели для книжных магазинов.</p><p>Над оснащением вашего коммерческого объекта будет работать команда опытных специалистов, доказавших кропотливым трудом и интересными дизайнерскими идеями свой профессионализм и ответственный подход к делу. Они приложат свои усилия для того, чтобы разработанное ими оснащение способствовало повышению доходности вашего бизнеса.</p><p>На данной странице представлены фотографии торгового оборудования в открытых магазинах книг. Эти же конструкции мы можем изготовить в размерах, более подходящих для вашего заведения. Также предлагаем ознакомиться с другими коллекциями торговой мебели.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-knizhnyx-magazinov-kollekcii-knigolyub/">Посмотреть коллекцию КНИГОЛЮБ полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-knizhnyx-magazinov/">На страницу дизайна интерьера книжных магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-knig-i-suvenirov-1-youpiter-aeroport-saratov-kollekciya-knigolyub/">Фотографии торгового оборудования в открытом магазине книг и сувениров 1 “YOUPITER”, г. Саратов, Международный аэропорт Гагарин, на основе коллекции “КНИГОЛЮБ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-knig-i-suvenirov-2-youpiter-aeroport-saratov-kollekciya-knigolyub/">Фотографии торгового оборудования в открытом магазине книг и сувениров 2 “YOUPITER”, г. Саратов, Международный аэропорт Гагарин, на основе коллекции “КНИГОЛЮБ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-knig-i-suvenirov-youpiter-aeroport-domodedovo-kollekciya-knigolyub/">Фотографии торгового оборудования в открытом магазине книг и сувениров “YOUPITER”, Московский аэропорт Домодедово имени М.В. Ломоносова, на основе коллекции “КНИГОЛЮБ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-ostrova-knig-kit-trc-mega-ximki/">Фотографии торгового оборудования в открытом острове книг “КиТ”, ТРЦ “МЕГА Химки” Московская область, г. Химки, Ленинградское ш., 23-й км, корп. 1 <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
 <div class="bottom">

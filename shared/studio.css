@@ -967,3 +967,93 @@ body :is(a,button,input,select,summary,textarea):focus-visible{outline:2px solid
  .inner #album[open].art-active:not(:has(.art-info[open])) .dismiss {right:calc(var(--side) + 10px)}
  .inner #album[open].art-active .studio-zoom {right:calc(var(--side) + 62px)}
 }
+
+/* Text and photo use the same deceleration, with a shorter return.
+   No full-viewport veil or transforms on the document scroll container. */
+@media (prefers-reduced-motion:no-preference) {
+ html[data-sa-route] {
+  --arrive:cubic-bezier(.18,.76,.19,1);
+  --rise:14px;--drift:11px;--enter:440ms;--lag:48ms
+ }
+ /* History sets the scroll position while the first frame is being laid
+    out. Neither smooth scrolling nor scroll anchoring may move that target. */
+ html[data-sa-route=return] {--rise:-8px;--drift:-8px;--enter:325ms;--lag:28ms;scroll-behavior:auto;overflow-anchor:none}
+ html[data-sa-route][data-sa-history] {--rise:0px;--drift:0px;scroll-behavior:auto;overflow-anchor:none}
+ html[data-sa-route] .inner main :is(.leadtext,.shelf,.cover-copy,.atlas-header,.policy,.source-blog,.catalog-head)>:is(h1,.crumb,.eyebrow,p,.actions,.type-links,.model-jump,.shelf-line,.catalog-search){
+  animation:sa-type-in var(--enter) var(--arrive) backwards;
+  animation-delay:var(--step,0ms)
+ }
+ html[data-sa-route] .inner main :is(.leadtext,.shelf,.cover-copy,.atlas-header,.catalog-head)>h1{--step:var(--lag)}
+ html[data-sa-route] .inner main :is(.leadtext,.cover-copy)>:is(p,.model-jump),
+ html[data-sa-route] .inner main :is(.shelf,.catalog-head)>:is(.type-links,.catalog-search,.shelf-line){--step:calc(2 * var(--lag))}
+ html[data-sa-route] .inner main :is(.leadtext,.cover-copy)>.actions{--step:calc(3 * var(--lag))}
+ html[data-sa-route] .inner main :is(.split-intro>.opening,.wide-hero>.full-image,.shelf>.samples,.catalog-layout,.atlas-layout,.company-info){
+  animation:sa-planes calc(var(--enter) + 60ms) var(--arrive) backwards
+ }
+ html[data-sa-route=return][data-sa-history] .inner main :is(.split-intro>.opening,.wide-hero>.full-image,.shelf>.samples,.catalog-layout,.leadtext>*,.opening img){
+  animation:none
+ }
+ html[data-sa-route] .inner .detail-photos .photo-controls{
+  animation:sa-type-in var(--enter) calc(2 * var(--lag)) var(--arrive) backwards
+ }
+ html[data-sa-bar] .inner .site-mast {animation:sa-header-in 320ms var(--arrive) backwards}
+ html[data-sa-pending]:not([data-sa-travel]) .inner .detail-main{opacity:0}
+ html[data-sa-pending]:not([data-sa-travel]) .inner .detail-main+.i{opacity:0}
+ html[data-sa-route] .inner main :is(.split-intro>.opening,.wide-hero>.full-image) img{
+  animation:sa-lens calc(var(--enter) + 125ms) var(--arrive) backwards
+ }
+ html[data-sa-travel] .sa-photo-source,.portable-photo{overflow:hidden;isolation:isolate;border-radius:var(--r-frame)}
+ html[data-sa-travel]::view-transition-group(sa-selected-shot){pointer-events:none}
+ html[data-sa-travel]::view-transition-image-pair(sa-selected-shot){
+  animation:sa-paper-shadow .51s var(--ui-curve) both;animation-duration:inherit
+ }
+ html[data-sa-travel]::view-transition-old(sa-selected-shot),
+ html[data-sa-travel]::view-transition-new(sa-selected-shot){object-position:var(--travel-origin,50% 50%)}
+ html[data-sa-travel=open]::view-transition-group(sa-selected-shot){animation-timing-function:cubic-bezier(.27,.69,.14,1);animation-duration:560ms}
+ html[data-sa-travel=back]::view-transition-group(sa-selected-shot){animation-timing-function:cubic-bezier(.31,.1,.18,1);animation-duration:425ms}
+ html[data-sa-change]::view-transition-old(sa-selected-shot){
+  animation:sa-refocus .5s ease both;animation-duration:inherit
+ }
+ html[data-sa-travel]::view-transition-new(sa-selected-shot){animation-duration:inherit;animation-timing-function:linear}
+ a[data-sa-press] :is(.category-photo,.related-photo,.sketch){animation:sa-pickup .24s var(--ui-curve)}
+ @keyframes sa-type-in{from{opacity:.12;translate:0 var(--rise)}}
+ @keyframes sa-planes{from{opacity:.28;translate:var(--drift) 0}}
+ @keyframes sa-lens{from{scale:1.034}}
+ @keyframes sa-header-in{from{opacity:.36;translate:0 -8px}}
+ @keyframes sa-pickup{35%{scale:.988}}
+ @keyframes sa-photo-resolve{0%,28%{opacity:0}42%,100%{opacity:1}}
+ @keyframes sa-refocus{
+  0%,16%{filter:none;scale:1}
+  33%,100%{filter:blur(4px);scale:1.04}
+ }
+ @keyframes sa-paper-shadow{
+  0%,100%{box-shadow:0 0 0 transparent}
+  40%{box-shadow:0 14px 36px -17px rgba(34,28,21,.29)}
+ }
+}
+@media(max-width:760px) and (prefers-reduced-motion:no-preference){
+ html[data-sa-route]{--enter:345ms;--rise:10px;--drift:7px;--lag:32ms}
+ html[data-sa-route=return]{--enter:275ms;--rise:-6px;--drift:-6px;--lag:18ms}
+ html[data-sa-travel=open]::view-transition-group(sa-selected-shot){animation-duration:455ms}
+ html[data-sa-travel=back]::view-transition-group(sa-selected-shot){animation-duration:356ms}
+}
+
+/* No colour changes to swatches and technical drawings. */
+@media screen and (forced-colors:none){
+ img[data-fidelity="line"]{--clarity:url(#sa-lens-line)}
+ img[data-fidelity="photo"]{--clarity:url(#sa-lens-photo)}
+ img[data-fidelity="fine"]{--clarity:url(#sa-lens-fine)}
+ img[data-fidelity="soft"]{--clarity:url(#sa-lens-soft)}
+ html body:not([data-finish]) :where(main,#album,#lightbox,.ed-slides,.sa-photo-source) img[data-fidelity],
+ html .inner:not([data-finish]) :is(.detail-main,#album .enlarged) img[data-fidelity][data-photo-view=print],
+ html body .brand img[data-fidelity]{
+  filter:var(--proof,brightness(1)) var(--clarity)
+ }
+ html body.inner main :is(.paper,.document-list,.ha-logos,.swatches,.sample-chip) img[data-fidelity]{
+  filter:none
+ }
+ html body.inner main .thumbnails .small-photo img[data-fidelity],
+ html body.inner main .related-item img[data-fidelity]{
+  filter:var(--proof,none)
+ }
+}

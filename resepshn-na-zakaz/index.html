@@ -6,248 +6,7 @@
 <title>Ресепшн на заказ — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -301,53 +60,53 @@ document.addEventListener('error',function(e){
   </filter>
  </defs>
 </svg>
-<section class="split-shell"><div class="wrap split-intro detail-intro"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/stati/">Статьи от компании “Искусство интерьеров”</a></div><div class="eyebrow"><i></i>Статьи от компании “Искусство интерьеров” · 27.02.2023</div><h1>Ресепшн на заказ</h1><p>Ресепшн сегодня воспринимают не просто как вид офисной мебели, а как лицо компании.</p><div class="actions"><a class="primary" href="#reading">Читать <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><a class="txt" href="/shopsart-preview/stati/">Назад в раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.415330"><img fetchpriority="high" sizes="(max-width:760px) 94vw, 50vw" srcset="/shopsart-preview/shared/lite/2991740f884fb731dba1-780q83.webp 780w, /shopsart-preview/media/posts/cd123d62e7f35305.jpg 794w" src="/shopsart-preview/media/posts/cd123d62e7f35305.jpg" alt="Ресепшн на заказ" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/2991740f884fb731dba1-192q78.webp 1x" src="/shopsart-preview/media/posts/cd123d62e7f35305.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption="22 РО. Классический ресепшн “Авангард”. Размер: 1200(h)х3600х600/1200мм."><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/48a5845a1057a1d624a8-192q78.webp 1x" src="/shopsart-preview/media/posts/1952b1b6e643fd9d.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption="08 РО. Ресепшн радиусный “Эталон”. Размер: 1200(h)х2800х500/1500мм."><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/11e6d624de2e03096a07-192q78.webp 1x" src="/shopsart-preview/media/posts/60778b6cb0af100b.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption="14 РО. Стойка регистрации “Оптима”. Размер: 1200(h)х3500х800мм."><span class="sketch "><img data-aligned="31,16,31,16,100" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/cbde72edee17fa79e64a-192q78.webp 1x" src="/shopsart-preview/shared/gallery/ae20660c18215e20f77d.jpg" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption="23 РО. Стойка ресепшн угловая “Стаил”. Размер: 1200(h)х2500х500/1000мм"><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/66f24594c49127e33a0e-192q78.webp 1x" src="/shopsart-preview/shared/gallery/5fc242c7a3ec989660f0.jpg" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption="15 РО. Ресепшн с подсветкой “Рио-2”. Размер: 1200(h)х4000х600мм."><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/c7cf9f0cc7edc46002c6-192q78.webp 1x" src="/shopsart-preview/shared/gallery/9d3392c50a55897cb106.jpg" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 7" aria-pressed="false" data-select="6" data-photo-caption="05 РО. Ресепшн “Силуэт”. Размер: 1200(h)х4000х800мм."><span class="sketch "><img loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/a1777c73c3f7c1be88ce-192q78.webp 1x" src="/shopsart-preview/shared/gallery/6e2a0f189e7cbbf1aa1b.jpg" alt=""></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 7</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (7)</button></div></div></div></section><article id="reading" class="wrap story-text"><div class="reading"><p>Это неудивительно, ведь именно данная конструкция является тем предметом интерьера, который в первую очередь бросается в глаза каждому посетителю при входе в офис. От продуманности дизайна ресепшна зависит то, какое первоначальное мнение сложится у партнеров и клиентов о компании. В нашей статье мы расскажем о типах современных офисных стоек. А их, скажем сразу, немало.</p><h3>Функционал современных стоек для регистрации</h3><p>Ресепшн не только «встречает» посетителей. С помощью этой мебели возможно выполнить зонирование офисного помещения. К примеру, очень удобным является разделение площади входной зоны на рабочее место и зону для клиентов. При детальном рассмотрении функционал стойки ресепшен еще больше расширяется. Этот вид офисной мебели решает ряд важных задач, одной из которых является формирование делового имиджа компании. Стойка ресепшн – это своего рода визитная карточка любого офиса.</p><p>Хотя в деловой сфере ценится функциональный интерьер, однако презентабельный дизайн конструкции, представляющей собой рабочее место администратора, однозначно прибавит солидности организации в глазах клиентов. Разумеется, стойка регистрации должна быть изготовлена в том же стиле и цветовых решениях, которые присущи общему корпоративному имиджу офисной организации.</p><p>Итак, какие ресепшны сегодня в тренде? Скажем сразу: несмотря на то, что эта мебель способна своим дизайном продемонстрировать посетителям финансовое благополучие и статус компании, нельзя акцентировать внимание исключительно на внешнем исполнении данной конструкции. Всё-таки такой мебелью будет пользоваться администратор. А это значит, что она непременно должна быть удобной и функциональной.</p><h3>Уникальные ресепшены</h3><p>Идеальный вариант – разработка эксклюзивной мебели. Созданная опытными дизайнерами стойка администратора придаст индивидуальность интерьеру офиса. И вы можете быть уверены, что в другой организации не будет аналогичного ресепшена. Изготовленная по эксклюзивному дизайну стойка обслуживания может иметь необычную, даже причудливую форму. Такая конструкция точно впечатлит любого, кто посетит вашу компанию. К тому же, оригинально выполненная стойка ресепшн наверняка станет причиной того, что у клиентов и партнеров фирмы сложится впечатление о ней как об организации, использующей в работе современные технологии и креативный подход. Ну чем не реклама?!</p><h3>Минимализм в дизайне ресепшна</h3><p>Согласитесь, как же стильно и презентабельно смотрится стиль минимализм в офисном интерьере! Хотя оригинальные ресепшны впечатляют, однако у простых форм тоже есть свои преимущества. И многие офисные организации отлично понимают это. Неспроста на ресепшны в стиле минимализма сегодня наблюдается высокий спрос. Если разработкой такой мебели занимаются настоящие профессионалы в области интерьерного искусства, то даже простые формы будут выглядеть изысканно и со вкусом. Кстати, у таких конструкций также может быть своя изюминка. К примеру, ресепшен в стиле минимализма может оснащаться подсветкой. И это придаст особую эффектность простой конструкции.</p><h3>Геометрия в оформлении стойки администратора</h3><p>Сегодня популярность набирают конструкции геометрических форм. Им всё чаще отдают предпочтение желающие купить стойку ресепшн. Мебель геометрических форм смотрится абстрактно и нестандартно. Более того, её преимуществом является универсальность. Такая стойка ресепшен будет стильно смотреться в любом офисном интерьере, независимо от того, в каком стиле он выполнен.</p><h3>Классический дизайн офисной стойки</h3><p>Если вам нравится утонченность в интерьере, то выбирайте ресепшн администратора, выполненный в классическом стиле. Особую презентабельность офису придаст мебель из шпона массива дерева. Менее дорогие модели стоек классического стиля изготавливаются из ЛДСП. И те, и другие способны вызвать в посетителях офиса положительное впечатление о компании. Ресепш в классическом стиле воплощает надежность. Использование такого оборудования свидетельствует о профессиональном подходе компании ко всем вопросам.</p><p>Офисная стойка классического дизайна в приёмной – это выгодная инвестиция, которая способна повысить статус компании в глазах партнеров и позиционировать организацию с лучшей стороны.</p><h3>Советы по размещению ресепшена в офисе</h3><p>Стойку администратора следует установить вблизи или напротив входа в офис. Это нужно для того, чтобы ресепшн сразу бросался в глаза посетителям. Недопустимо, чтобы администратор сидел или стоял спиной к клиентам. По этой причине рекомендуется размещать прямой или угловой ресепшн фасадом к входу. Чаще всего офисная стойка располагается в углу либо у боковой стены неподалеку от входной двери.</p><h3>Советы по выбору цвета ресепшена</h3><p>В данном вопросе специалисты рекомендуют отталкиваться от цветовых решений, использованных при создании корпоративного стиля компании. Однако в том случае, если логотип фирмы довольно красочен, не обязательно заказывать ресепшн для офиса в столь же ярком варианте. Поэтому разбавляйте и сочетайте цвета и оттенки. При выборе цветовых решений для офисной стойки следует учитывать оформление стеновых поверхностей и мебели. Все составляющие интерьера должны гармонировать друг с другом.</p><p>Ещё один небольшой, но важный дизайнерский секрет: тот или иной оттенок воспринимается легче в том случае, если он нанесен по вертикале; более динамичными являются цвета, нанесенные по диагонали, а самыми устойчивыми в восприятии можно назвать горизонтально нанесенные тона.</p><h3>Сколько стоит изготовление офисной стойки на заказ</h3><p>Нередко владельцы фирм предпочитают готовым конструкциям ресепшен для офиса, выполненный по индивидуальному дизайн-проекту. С этой целью они начинают искать предприятия, занимающиеся производством мебели.</p><p>Качественное оборудование на заказ изготавливает компания «Искусство интерьеров». Мы изготавливаем как офисную мебель, так и торговое оснащение для магазинов. У нас можно заказать ресепшн Лофт стиля и не только. Дизайнеры компании готовы поделиться полезными рекомендациями в выборе оформления офисной стойки.</p><p>Во сколько обойдется изготовление ресепшна на заказ? Это один из ключевых вопросов, волнующих каждого нашего клиента. В первую очередь, нужно отметить прямую зависимость стоимости изделия от вида сырья, использованного для его производства. Более качественные и прочные конструкции будут стоит дороже, чем менее добротные аналоги.</p><p>Существующая на современном рынке ценовая политика предполагает классификацию офисной мебели (и стойки администратора в том числе) на следующие типы:</p><ul><li>1. Конструкции эконом-класса. Как можно догадаться из названия, это наиболее доступный по цене вариант оснащения офиса. Мебель эконом-класса производят с использованием ЛДСП.</li><li>2. Оборудование стандарт-класса. Для придания ресепшену презентабельного вида производители применяют детали из пластика, молдинги или хромированную сталь. При этом базовым материалом такой мебели будет ЛДСП.</li><li>3. Конструкции ВИП-класса. Для производства офисной мебели данной ценовой категории применяется уже более ценное сырье и дорогие комплектующие. Например, используется камень, стекло, нержавеющая сталь, высококачественный пластик. Основой для изготовления конструкций служит окрашенный МДФ либо ЛДСП.</li><li>4. Элитная офисная мебель. Если вы не желаете экономить и хотите, чтобы в вашем офисе был самый лучший и солидный ресепшен, то это предложение – для вас! Элитная офисная мебель изготавливается из шпона ценных пород дерева по эксклюзивному дизайн-проекту. Вы получите роскошный по качеству и внешнему оформлению ресепшн.</li></ul><h3>Из чего состоит дизайн-проект офисной стойки</h3><p>После того, как специалисты завершают сбор всей информации, необходимой для формирования технического задания, начинается одна из первых стадий разработки дизайн-проекта. Речь идет о подготовке эскизов. Стоит отметить, что на данной стадии ещё возможно вносить корректировки. Именно по этой причине специалисты повторно обсуждают с клиентом все нюансы заказа вплоть до мельчайших деталей. Данный этап предшествует 3d-визуализации дизайн-проекта.</p><p>Зона ресепшена, как правило, включает в себя офисную стойку, логотип фирмы над ней, рабочее место администратора и зону ожидания. Концептуально дизайн-проект базируется на функциональном предназначении ресепшена. Поскольку данная конструкция служит для встречи и приёма посетителей офиса, их информировании о профессиональной деятельности фирмы и оказываемых ею услугах, а также является местом ожидания деловых встреч, её оформление желательно выполнять с учетом особенностей восприятия «гостей» компании. Как правило, при входе в холл ресепшена они в первую очередь обращают внимание на освещенность помещения и его цветовое оформление.</p><p>Как уже было сказано выше, лучше придерживаться тех оттенков, которые использовались при создании корпоративного стиля офисной фирмы. Логотип над стойкой администратора желательно оснастить подсветкой. Удобно для этой цели использовать яркие светодиодные ленты.</p><h3>Заключение</h3><p>Сегодня рынок офисной мебели пестрит заманчивыми предложениями, поэтому купить или заказать стойку ресепшен не составит большого труда. Однако гораздо сложнее найти производителя, который отнесется к выполнению заказа максимально добросовестно. Да, вы можете сэкономить, купив самую дешевую стойку администратора. Однако помните, что именно она будет визитной карточкой вашей фирмы. Именно при взгляде на неё у каждого посетителя будет складываться впечатление о качестве оказываемых вашей компанией услуг и её солидности.</p><p>Поэтому мы рекомендуем всем руководителям фирм отнестись ответственно к выбору ресепшна, поскольку качественная конструкция с презентабельным дизайном выгодно представит вашу организацию клиентам и партнерам. А над оформлением стойки администратора поработают профессионалы компании «Искусство интерьеров».</p></div><div class="story-figures"><figure class="story-frame">
+<section class="split-shell"><div class="wrap split-intro detail-intro"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/stati/">Статьи от компании “Искусство интерьеров”</a></div><div class="eyebrow"><i></i>Статьи от компании “Искусство интерьеров” · 27.02.2023</div><h1>Ресепшн на заказ</h1><p>Ресепшн сегодня воспринимают не просто как вид офисной мебели, а как лицо компании.</p><div class="actions"><a class="primary" href="#reading">Читать <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><a class="txt" href="/shopsart-preview/stati/">Назад в раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.415330"><img data-fidelity="photo" width="794" height="561" fetchpriority="high" src="/shopsart-preview/media/posts/cd123d62e7f35305.jpg" alt="Ресепшн на заказ" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/2991740f884fb731dba1-192q78.webp 192w, /shopsart-preview/media/posts/cd123d62e7f35305.jpg 794w" data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-preview/media/posts/cd123d62e7f35305.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption="22 РО. Классический ресепшн “Авангард”. Размер: 1200(h)х3600х600/1200мм."><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/48a5845a1057a1d624a8-192q78.webp 192w, /shopsart-preview/media/posts/1952b1b6e643fd9d.jpg 794w" data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-preview/media/posts/1952b1b6e643fd9d.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption="08 РО. Ресепшн радиусный “Эталон”. Размер: 1200(h)х2800х500/1500мм."><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/11e6d624de2e03096a07-192q78.webp 192w, /shopsart-preview/media/posts/60778b6cb0af100b.jpg 794w" data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-preview/media/posts/60778b6cb0af100b.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption="14 РО. Стойка регистрации “Оптима”. Размер: 1200(h)х3500х800мм."><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/cbde72edee17fa79e64a-192q78.webp 192w, /shopsart-preview/shared/gallery/ae20660c18215e20f77d.jpg 794w" data-fidelity="photo" width="794" height="561" data-aligned="31,16,31,16,100" loading="lazy" decoding="async" src="/shopsart-preview/shared/gallery/ae20660c18215e20f77d.jpg" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption="23 РО. Стойка ресепшн угловая “Стаил”. Размер: 1200(h)х2500х500/1000мм"><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/66f24594c49127e33a0e-192q78.webp 192w, /shopsart-preview/shared/gallery/5fc242c7a3ec989660f0.jpg 794w" data-fidelity="soft" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-preview/shared/gallery/5fc242c7a3ec989660f0.jpg" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption="15 РО. Ресепшн с подсветкой “Рио-2”. Размер: 1200(h)х4000х600мм."><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/c7cf9f0cc7edc46002c6-192q78.webp 192w, /shopsart-preview/shared/gallery/9d3392c50a55897cb106.jpg 794w" data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-preview/shared/gallery/9d3392c50a55897cb106.jpg" alt=""></span></button><button type="button" class="small-photo" aria-label="Ракурс 7" aria-pressed="false" data-select="6" data-photo-caption="05 РО. Ресепшн “Силуэт”. Размер: 1200(h)х4000х800мм."><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/a1777c73c3f7c1be88ce-192q78.webp 192w, /shopsart-preview/shared/gallery/6e2a0f189e7cbbf1aa1b.jpg 794w" data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-preview/shared/gallery/6e2a0f189e7cbbf1aa1b.jpg" alt=""></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 7</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (7)</button></div></div></div></section><article id="reading" class="wrap story-text"><div class="reading"><p>Это неудивительно, ведь именно данная конструкция является тем предметом интерьера, который в первую очередь бросается в глаза каждому посетителю при входе в офис. От продуманности дизайна ресепшна зависит то, какое первоначальное мнение сложится у партнеров и клиентов о компании. В нашей статье мы расскажем о типах современных офисных стоек. А их, скажем сразу, немало.</p><h3>Функционал современных стоек для регистрации</h3><p>Ресепшн не только «встречает» посетителей. С помощью этой мебели возможно выполнить зонирование офисного помещения. К примеру, очень удобным является разделение площади входной зоны на рабочее место и зону для клиентов. При детальном рассмотрении функционал стойки ресепшен еще больше расширяется. Этот вид офисной мебели решает ряд важных задач, одной из которых является формирование делового имиджа компании. Стойка ресепшн – это своего рода визитная карточка любого офиса.</p><p>Хотя в деловой сфере ценится функциональный интерьер, однако презентабельный дизайн конструкции, представляющей собой рабочее место администратора, однозначно прибавит солидности организации в глазах клиентов. Разумеется, стойка регистрации должна быть изготовлена в том же стиле и цветовых решениях, которые присущи общему корпоративному имиджу офисной организации.</p><p>Итак, какие ресепшны сегодня в тренде? Скажем сразу: несмотря на то, что эта мебель способна своим дизайном продемонстрировать посетителям финансовое благополучие и статус компании, нельзя акцентировать внимание исключительно на внешнем исполнении данной конструкции. Всё-таки такой мебелью будет пользоваться администратор. А это значит, что она непременно должна быть удобной и функциональной.</p><h3>Уникальные ресепшены</h3><p>Идеальный вариант – разработка эксклюзивной мебели. Созданная опытными дизайнерами стойка администратора придаст индивидуальность интерьеру офиса. И вы можете быть уверены, что в другой организации не будет аналогичного ресепшена. Изготовленная по эксклюзивному дизайну стойка обслуживания может иметь необычную, даже причудливую форму. Такая конструкция точно впечатлит любого, кто посетит вашу компанию. К тому же, оригинально выполненная стойка ресепшн наверняка станет причиной того, что у клиентов и партнеров фирмы сложится впечатление о ней как об организации, использующей в работе современные технологии и креативный подход. Ну чем не реклама?!</p><h3>Минимализм в дизайне ресепшна</h3><p>Согласитесь, как же стильно и презентабельно смотрится стиль минимализм в офисном интерьере! Хотя оригинальные ресепшны впечатляют, однако у простых форм тоже есть свои преимущества. И многие офисные организации отлично понимают это. Неспроста на ресепшны в стиле минимализма сегодня наблюдается высокий спрос. Если разработкой такой мебели занимаются настоящие профессионалы в области интерьерного искусства, то даже простые формы будут выглядеть изысканно и со вкусом. Кстати, у таких конструкций также может быть своя изюминка. К примеру, ресепшен в стиле минимализма может оснащаться подсветкой. И это придаст особую эффектность простой конструкции.</p><h3>Геометрия в оформлении стойки администратора</h3><p>Сегодня популярность набирают конструкции геометрических форм. Им всё чаще отдают предпочтение желающие купить стойку ресепшн. Мебель геометрических форм смотрится абстрактно и нестандартно. Более того, её преимуществом является универсальность. Такая стойка ресепшен будет стильно смотреться в любом офисном интерьере, независимо от того, в каком стиле он выполнен.</p><h3>Классический дизайн офисной стойки</h3><p>Если вам нравится утонченность в интерьере, то выбирайте ресепшн администратора, выполненный в классическом стиле. Особую презентабельность офису придаст мебель из шпона массива дерева. Менее дорогие модели стоек классического стиля изготавливаются из ЛДСП. И те, и другие способны вызвать в посетителях офиса положительное впечатление о компании. Ресепш в классическом стиле воплощает надежность. Использование такого оборудования свидетельствует о профессиональном подходе компании ко всем вопросам.</p><p>Офисная стойка классического дизайна в приёмной – это выгодная инвестиция, которая способна повысить статус компании в глазах партнеров и позиционировать организацию с лучшей стороны.</p><h3>Советы по размещению ресепшена в офисе</h3><p>Стойку администратора следует установить вблизи или напротив входа в офис. Это нужно для того, чтобы ресепшн сразу бросался в глаза посетителям. Недопустимо, чтобы администратор сидел или стоял спиной к клиентам. По этой причине рекомендуется размещать прямой или угловой ресепшн фасадом к входу. Чаще всего офисная стойка располагается в углу либо у боковой стены неподалеку от входной двери.</p><h3>Советы по выбору цвета ресепшена</h3><p>В данном вопросе специалисты рекомендуют отталкиваться от цветовых решений, использованных при создании корпоративного стиля компании. Однако в том случае, если логотип фирмы довольно красочен, не обязательно заказывать ресепшн для офиса в столь же ярком варианте. Поэтому разбавляйте и сочетайте цвета и оттенки. При выборе цветовых решений для офисной стойки следует учитывать оформление стеновых поверхностей и мебели. Все составляющие интерьера должны гармонировать друг с другом.</p><p>Ещё один небольшой, но важный дизайнерский секрет: тот или иной оттенок воспринимается легче в том случае, если он нанесен по вертикале; более динамичными являются цвета, нанесенные по диагонали, а самыми устойчивыми в восприятии можно назвать горизонтально нанесенные тона.</p><h3>Сколько стоит изготовление офисной стойки на заказ</h3><p>Нередко владельцы фирм предпочитают готовым конструкциям ресепшен для офиса, выполненный по индивидуальному дизайн-проекту. С этой целью они начинают искать предприятия, занимающиеся производством мебели.</p><p>Качественное оборудование на заказ изготавливает компания «Искусство интерьеров». Мы изготавливаем как офисную мебель, так и торговое оснащение для магазинов. У нас можно заказать ресепшн Лофт стиля и не только. Дизайнеры компании готовы поделиться полезными рекомендациями в выборе оформления офисной стойки.</p><p>Во сколько обойдется изготовление ресепшна на заказ? Это один из ключевых вопросов, волнующих каждого нашего клиента. В первую очередь, нужно отметить прямую зависимость стоимости изделия от вида сырья, использованного для его производства. Более качественные и прочные конструкции будут стоит дороже, чем менее добротные аналоги.</p><p>Существующая на современном рынке ценовая политика предполагает классификацию офисной мебели (и стойки администратора в том числе) на следующие типы:</p><ul><li>1. Конструкции эконом-класса. Как можно догадаться из названия, это наиболее доступный по цене вариант оснащения офиса. Мебель эконом-класса производят с использованием ЛДСП.</li><li>2. Оборудование стандарт-класса. Для придания ресепшену презентабельного вида производители применяют детали из пластика, молдинги или хромированную сталь. При этом базовым материалом такой мебели будет ЛДСП.</li><li>3. Конструкции ВИП-класса. Для производства офисной мебели данной ценовой категории применяется уже более ценное сырье и дорогие комплектующие. Например, используется камень, стекло, нержавеющая сталь, высококачественный пластик. Основой для изготовления конструкций служит окрашенный МДФ либо ЛДСП.</li><li>4. Элитная офисная мебель. Если вы не желаете экономить и хотите, чтобы в вашем офисе был самый лучший и солидный ресепшен, то это предложение – для вас! Элитная офисная мебель изготавливается из шпона ценных пород дерева по эксклюзивному дизайн-проекту. Вы получите роскошный по качеству и внешнему оформлению ресепшн.</li></ul><h3>Из чего состоит дизайн-проект офисной стойки</h3><p>После того, как специалисты завершают сбор всей информации, необходимой для формирования технического задания, начинается одна из первых стадий разработки дизайн-проекта. Речь идет о подготовке эскизов. Стоит отметить, что на данной стадии ещё возможно вносить корректировки. Именно по этой причине специалисты повторно обсуждают с клиентом все нюансы заказа вплоть до мельчайших деталей. Данный этап предшествует 3d-визуализации дизайн-проекта.</p><p>Зона ресепшена, как правило, включает в себя офисную стойку, логотип фирмы над ней, рабочее место администратора и зону ожидания. Концептуально дизайн-проект базируется на функциональном предназначении ресепшена. Поскольку данная конструкция служит для встречи и приёма посетителей офиса, их информировании о профессиональной деятельности фирмы и оказываемых ею услугах, а также является местом ожидания деловых встреч, её оформление желательно выполнять с учетом особенностей восприятия «гостей» компании. Как правило, при входе в холл ресепшена они в первую очередь обращают внимание на освещенность помещения и его цветовое оформление.</p><p>Как уже было сказано выше, лучше придерживаться тех оттенков, которые использовались при создании корпоративного стиля офисной фирмы. Логотип над стойкой администратора желательно оснастить подсветкой. Удобно для этой цели использовать яркие светодиодные ленты.</p><h3>Заключение</h3><p>Сегодня рынок офисной мебели пестрит заманчивыми предложениями, поэтому купить или заказать стойку ресепшен не составит большого труда. Однако гораздо сложнее найти производителя, который отнесется к выполнению заказа максимально добросовестно. Да, вы можете сэкономить, купив самую дешевую стойку администратора. Однако помните, что именно она будет визитной карточкой вашей фирмы. Именно при взгляде на неё у каждого посетителя будет складываться впечатление о качестве оказываемых вашей компанией услуг и её солидности.</p><p>Поэтому мы рекомендуем всем руководителям фирм отнестись ответственно к выбору ресепшна, поскольку качественная конструкция с презентабельным дизайном выгодно представит вашу организацию клиентам и партнерам. А над оформлением стойки администратора поработают профессионалы компании «Искусство интерьеров».</p></div><div class="story-figures"><figure class="story-frame">
 <button type="button" class="sketch" data-sheet="1" data-model aria-haspopup="dialog"
  aria-controls="album" aria-label="Увеличить иллюстрацию 1" aria-describedby="story-note-1">
-<img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/1952b1b6e643fd9d.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-preview/media/posts/1952b1b6e643fd9d.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <figcaption id="story-note-1">22 РО. Классический ресепшн “Авангард”. Размер: 1200(h)х3600х600/1200мм.</figcaption></figure><figure class="story-frame">
 <button type="button" class="sketch" data-sheet="2" data-model aria-haspopup="dialog"
  aria-controls="album" aria-label="Увеличить иллюстрацию 2" aria-describedby="story-note-2">
-<img loading="lazy" decoding="async" src="/shopsart-preview/media/posts/60778b6cb0af100b.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-preview/media/posts/60778b6cb0af100b.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <figcaption id="story-note-2">08 РО. Ресепшн радиусный “Эталон”. Размер: 1200(h)х2800х500/1500мм.</figcaption></figure><figure class="story-frame">
 <button type="button" class="sketch" data-sheet="3" data-model aria-haspopup="dialog"
  aria-controls="album" aria-label="Увеличить иллюстрацию 3" aria-describedby="story-note-3">
-<img data-aligned="31,16,31,16,100" loading="lazy" decoding="async" src="/shopsart-preview/shared/gallery/ae20660c18215e20f77d.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<img data-fidelity="photo" width="794" height="561" data-aligned="31,16,31,16,100" loading="lazy" decoding="async" src="/shopsart-preview/shared/gallery/ae20660c18215e20f77d.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <figcaption id="story-note-3">14 РО. Стойка регистрации “Оптима”. Размер: 1200(h)х3500х800мм.</figcaption></figure><figure class="story-frame">
 <button type="button" class="sketch" data-sheet="4" data-model aria-haspopup="dialog"
  aria-controls="album" aria-label="Увеличить иллюстрацию 4" aria-describedby="story-note-4">
-<img loading="lazy" decoding="async" src="/shopsart-preview/shared/gallery/5fc242c7a3ec989660f0.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<img data-fidelity="soft" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-preview/shared/gallery/5fc242c7a3ec989660f0.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <figcaption id="story-note-4">23 РО. Стойка ресепшн угловая “Стаил”. Размер: 1200(h)х2500х500/1000мм</figcaption></figure><figure class="story-frame">
 <button type="button" class="sketch" data-sheet="5" data-model aria-haspopup="dialog"
  aria-controls="album" aria-label="Увеличить иллюстрацию 5" aria-describedby="story-note-5">
-<img loading="lazy" decoding="async" src="/shopsart-preview/shared/gallery/9d3392c50a55897cb106.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-preview/shared/gallery/9d3392c50a55897cb106.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <figcaption id="story-note-5">15 РО. Ресепшн с подсветкой “Рио-2”. Размер: 1200(h)х4000х600мм.</figcaption></figure><figure class="story-frame">
 <button type="button" class="sketch" data-sheet="6" data-model aria-haspopup="dialog"
  aria-controls="album" aria-label="Увеличить иллюстрацию 6" aria-describedby="story-note-6">
-<img loading="lazy" decoding="async" src="/shopsart-preview/shared/gallery/6e2a0f189e7cbbf1aa1b.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+<img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-preview/shared/gallery/6e2a0f189e7cbbf1aa1b.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
 <figcaption id="story-note-6">05 РО. Ресепшн “Силуэт”. Размер: 1200(h)х4000х800мм.</figcaption></figure></div></article><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><div class="wrap related-preview related-compact" id="related-examples"><section class="related-group" aria-labelledby="related-title-1">
 <div class="related-head"><h2 id="related-title-1" title="Мебель для офисов">Мебель для офисов</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-1" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-1" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-1"><a class="related-item" href="/shopsart-preview/domashnij-ofis/" title="Домашний офис"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/0df70639a6db5912.jpg"></span><span class="related-label">Домашний офис</span></a><a class="related-item" href="/shopsart-preview/mebel-dlya-ofisa/" title="Мебель для офиса"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/70636ced0030a5bb.jpg"></span><span class="related-label">Мебель для офиса</span></a><a class="related-item" href="/shopsart-preview/kuxni-dlya-ofisa/" title="Кухни для офиса"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/d2105e9c18a1db76.jpg"></span><span class="related-label">Кухни для офиса</span></a></div></section><section class="related-group" aria-labelledby="related-title-2">
+<div class="related-row" data-count="3" id="related-row-1"><a class="related-item" href="/shopsart-preview/domashnij-ofis/" title="Домашний офис"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/0df70639a6db5912.jpg"></span><span class="related-label">Домашний офис</span></a><a class="related-item" href="/shopsart-preview/mebel-dlya-ofisa/" title="Мебель для офиса"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/70636ced0030a5bb.jpg"></span><span class="related-label">Мебель для офиса</span></a><a class="related-item" href="/shopsart-preview/kuxni-dlya-ofisa/" title="Кухни для офиса"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/d2105e9c18a1db76.jpg"></span><span class="related-label">Кухни для офиса</span></a></div></section><section class="related-group" aria-labelledby="related-title-2">
 <div class="related-head"><h2 id="related-title-2" title="Дизайн проекты офисов">Дизайн проекты офисов</h2></div>
-<div class="related-row" data-count="1" id="related-row-2"><a class="related-item" href="/shopsart-preview/dizajn-proekt-ofisa-datskoj-kompanii-widex/" title="Дизайн-проект офиса датской компании “Widex”, разработчика и производителя цифровых слуховых аппаратов, г. Москва, ул. Аргуновская, д. 3, корп. 1."><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/8a382e56c3719e33.jpg"></span><span class="related-label">Widex<small>Дизайн-проект офиса датской компании “Widex”, разработчика и производителя цифровых слуховых аппаратов, г. Москва, ул. Аргуновская, д. 3, корп. 1.</small></span></a></div></section><section class="related-group" aria-labelledby="related-title-3">
+<div class="related-row" data-count="1" id="related-row-2"><a class="related-item" href="/shopsart-preview/dizajn-proekt-ofisa-datskoj-kompanii-widex/" title="Дизайн-проект офиса датской компании “Widex”, разработчика и производителя цифровых слуховых аппаратов, г. Москва, ул. Аргуновская, д. 3, корп. 1."><span class="related-photo"><img data-fidelity="line" width="763" height="558" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/8a382e56c3719e33.jpg"></span><span class="related-label">Widex<small>Дизайн-проект офиса датской компании “Widex”, разработчика и производителя цифровых слуховых аппаратов, г. Москва, ул. Аргуновская, д. 3, корп. 1.</small></span></a></div></section><section class="related-group" aria-labelledby="related-title-3">
 <div class="related-head"><h2 id="related-title-3" title="Дизайн офисов">Дизайн офисов</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-3" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-3" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-3"><a class="related-item" href="/shopsart-preview/mebel-dlya-peregovornyx-i-konferenc-zalov/" title="Мебель для переговорных, конференц-залов, обучающих классов"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/c6a332f6f3c7d7fb.jpg"></span><span class="related-label">Мебель для переговорных и конференц залов</span></a><a class="related-item" href="/shopsart-preview/mebel-dlya-resepshn-i-xollov/" title="Мебель для ресепшн и холлов"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/29e521555a29c6d7.jpg"></span><span class="related-label">Мебель для ресепшн и холлов</span></a><a class="related-item" href="/shopsart-preview/mebel-dlya-kabineta-direktora/" title="Мебель для кабинета директора"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/400f9773d621b0ca.jpg"></span><span class="related-label">Мебель для кабинета директора</span></a></div></section><section class="related-group" aria-labelledby="related-title-4">
+<div class="related-row" data-count="3" id="related-row-3"><a class="related-item" href="/shopsart-preview/mebel-dlya-peregovornyx-i-konferenc-zalov/" title="Мебель для переговорных, конференц-залов, обучающих классов"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/c6a332f6f3c7d7fb.jpg"></span><span class="related-label">Мебель для переговорных и конференц залов</span></a><a class="related-item" href="/shopsart-preview/mebel-dlya-resepshn-i-xollov/" title="Мебель для ресепшн и холлов"><span class="related-photo"><img data-fidelity="soft" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/29e521555a29c6d7.jpg"></span><span class="related-label">Мебель для ресепшн и холлов</span></a><a class="related-item" data-sa-link href="/shopsart-preview/mebel-dlya-kabineta-direktora/" title="Мебель для кабинета директора"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/400f9773d621b0ca.jpg"></span><span class="related-label">Мебель для кабинета директора</span></a></div></section><section class="related-group" aria-labelledby="related-title-4">
 <div class="related-head"><h2 id="related-title-4" title="Интерьер офисов">Интерьер офисов</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-4" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-4" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-4"><a class="related-item" href="/shopsart-preview/mebel-dlya-ofisov-1/" title="Мебель для офисов 1"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/717ca559a37190cc.jpg"></span><span class="related-label">Мебель для офисов 1</span></a><a class="related-item" href="/shopsart-preview/mebel-dlya-ofisov-2/" title="Мебель для офисов 2"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/fa4276b2042a8704.jpg"></span><span class="related-label">Мебель для офисов 2</span></a><a class="related-item" href="/shopsart-preview/mebel-dlya-ofisa-v-bc-argunovskij/" title="Мебель для офиса в БЦ “Аргуновский”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/1d8a26de03e6222d.jpg"></span><span class="related-label">Мебель для офиса в БЦ Аргуновский</span></a></div></section><section class="related-group" aria-labelledby="related-title-5">
+<div class="related-row" data-count="3" id="related-row-4"><a class="related-item" href="/shopsart-preview/mebel-dlya-ofisov-1/" title="Мебель для офисов 1"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/717ca559a37190cc.jpg"></span><span class="related-label">Мебель для офисов 1</span></a><a class="related-item" href="/shopsart-preview/mebel-dlya-ofisov-2/" title="Мебель для офисов 2"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/fa4276b2042a8704.jpg"></span><span class="related-label">Мебель для офисов 2</span></a><a class="related-item" href="/shopsart-preview/mebel-dlya-ofisa-v-bc-argunovskij/" title="Мебель для офиса в БЦ “Аргуновский”"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/1d8a26de03e6222d.jpg"></span><span class="related-label">Мебель для офиса в БЦ Аргуновский</span></a></div></section><section class="related-group" aria-labelledby="related-title-5">
 <div class="related-head"><h2 id="related-title-5" title="Фотографии офисов">Фотографии офисов</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-5" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-5" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-5"><a class="related-item" href="/shopsart-preview/fotografii-mebeli-v-ofise-datskoj-kompanii-widex/" title="Фотографии мебели в офисе датской компании “Widex”, разработчика и производителя цифровых слуховых аппаратов, г. Москва, ул. Аргуновская"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/25ef5328f6ce1ac4.jpg"></span><span class="related-label">Widex</span></a><a class="related-item" href="/shopsart-preview/fotografii-mebeli-v-ofise-neftyanoj-kompanii/" title="Фотографии мебели и отделки зоны ресепшн в офисе нефтяной компании"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/5ef7e8219fe8c6df.jpg"></span><span class="related-label">Фотографии мебели в офисе нефтяной компании</span></a><a class="related-item" href="/shopsart-preview/fotografii-mebeli-v-banke-trast/" title="Фотографии витрин для наград в Национальном банке “ТРАСТ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/32c7e6d4b3c39782.jpg"></span><span class="related-label">Фотографии мебели в банке ТРАСТ</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/resepshny-dlya-ofisa/">Посмотреть коллекцию ресепшнов полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/mebel-dlya-ofisov/">На страницу мебели для офисов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-ofisov/">На страницу дизайн-проектов офисов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<div class="related-row" data-count="3" id="related-row-5"><a class="related-item" href="/shopsart-preview/fotografii-mebeli-v-ofise-datskoj-kompanii-widex/" title="Фотографии мебели в офисе датской компании “Widex”, разработчика и производителя цифровых слуховых аппаратов, г. Москва, ул. Аргуновская"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/25ef5328f6ce1ac4.jpg"></span><span class="related-label">Widex</span></a><a class="related-item" href="/shopsart-preview/fotografii-mebeli-v-ofise-neftyanoj-kompanii/" title="Фотографии мебели и отделки зоны ресепшн в офисе нефтяной компании"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/5ef7e8219fe8c6df.jpg"></span><span class="related-label">Фотографии мебели в офисе нефтяной компании</span></a><a class="related-item" href="/shopsart-preview/fotografii-mebeli-v-banke-trast/" title="Фотографии витрин для наград в Национальном банке “ТРАСТ”"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/32c7e6d4b3c39782.jpg"></span><span class="related-label">Фотографии мебели в банке ТРАСТ</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/resepshny-dlya-ofisa/">Посмотреть коллекцию ресепшнов полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/mebel-dlya-ofisov/">На страницу мебели для офисов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-ofisov/">На страницу дизайн-проектов офисов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
 <div class="bottom">

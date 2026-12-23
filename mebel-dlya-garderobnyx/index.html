@@ -6,248 +6,7 @@
 <title>Гардеробные · Каталог — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -303,22 +62,22 @@ document.addEventListener('error',function(e){
 </svg>
 <section class="split-shell"><div class="wrap split-intro">
  <div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a> <b>/</b> <a href="/shopsart-preview/catalog/">Каталог</a></div><h1>Гардеробные</h1><p>На этой странице Вы можете ознакомиться с коллекциями мебели для гардеробных.</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="#selection">Смотреть коллекцию <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div>
- <span class="sketch opening" style="--mobile-frame:1.415330"><img data-grade="966,1080,1025,2,52,61" fetchpriority="high" sizes="(max-width:760px) 94vw, 50vw" srcset="/shopsart-preview/shared/lite/b9f62b70c6a5fc73b962-780q83.webp 780w, /shopsart-preview/media/cat/98cf67c22ecca32a.jpg 794w" src="/shopsart-preview/media/cat/98cf67c22ecca32a.jpg" alt="Дизайн интерьера для гардеробных 1 на основе коллекции мебели “КЛАССИЧЕСКИЙ СТИЛЬ”" data-photo-view="print"></span></div></section><div id="selection" class="wrap collection catalog-groups"><div class="catalog-tools"><div class="project-search"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"/></svg><input type="search" id="list-query" placeholder="Поиск по разделу" aria-label="Поиск по разделу"></div>
+ <span class="sketch opening" style="--mobile-frame:1.415330"><img data-fidelity="photo" width="794" height="561" data-grade="966,1080,1025,2,52,61" fetchpriority="high" src="/shopsart-preview/media/cat/98cf67c22ecca32a.jpg" alt="Дизайн интерьера для гардеробных 1 на основе коллекции мебели “КЛАССИЧЕСКИЙ СТИЛЬ”" data-photo-view="print"></span></div></section><div id="selection" class="wrap collection catalog-groups"><div class="catalog-tools"><div class="project-search"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"/></svg><input type="search" id="list-query" placeholder="Поиск по разделу" aria-label="Поиск по разделу"></div>
         <details class="catalog-filter"><summary aria-label="Выбрать раздел" title="Выбрать раздел"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0"/></svg></summary>
           <div class="filters" role="group" aria-label="Разделы каталога"><button type="button" aria-pressed="true" data-filter="">Все разделы</button><button type="button" data-filter="Коллекции" aria-pressed="false">Коллекция «Классический стиль»<span>1</span></button><button type="button" data-filter="Интерьеры" aria-pressed="false">Дизайн интерьера<span>3</span></button></div>
         </details></div>
       <section class="catalog-band" aria-labelledby="catalog-heading-1" data-section="Коллекции">
           <div class="sec-head"><h2 id="catalog-heading-1">Коллекция «Классический стиль»</h2></div>
           <div class="samples "><article class="sample" data-group="Коллекции">
-   <a href="/shopsart-preview/mebel-dlya-garderobnyx-kollekcii-klassicheskij-stil/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="963,1080,1048,1,51,50" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/c22f21ccff0e0edf7da5-496q80.webp 496w, /shopsart-preview/shared/lite/c22f21ccff0e0edf7da5-794q83.webp 794w" src="/shopsart-preview/media/cat/fe42543bb5b6fa84.jpg" alt="Коллекция мебели “КЛАССИЧЕСКИЙ СТИЛЬ” для гардеробных" data-photo-view="print"></span><span class="sample-caption"><strong>Классический стиль</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/mebel-dlya-garderobnyx-kollekcii-klassicheskij-stil/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/c22f21ccff0e0edf7da5-496q80.webp 496w, /shopsart-preview/media/cat/fe42543bb5b6fa84.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="963,1080,1048,1,51,50" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/fe42543bb5b6fa84.jpg" alt="Коллекция мебели “КЛАССИЧЕСКИЙ СТИЛЬ” для гардеробных" data-photo-view="print"></span><span class="sample-caption"><strong>Классический стиль</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article></div></section><section class="catalog-band" aria-labelledby="catalog-heading-2" data-section="Интерьеры">
           <div class="sec-head"><h2 id="catalog-heading-2">Дизайн интерьера</h2><a class="txt" href="/shopsart-preview/dizajn-interera-dlya-garderobnyx/">Все интерьеры <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
           <div class="samples "><article class="sample" data-group="Интерьеры">
-   <a href="/shopsart-preview/dizajn-interera-dlya-garderobnyx-1-kollekciya-mebeli-klassicheskij-stil/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="966,1080,1025,2,52,61" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/b9f62b70c6a5fc73b962-496q80.webp 496w, /shopsart-preview/shared/lite/b9f62b70c6a5fc73b962-794q83.webp 794w" src="/shopsart-preview/media/cat/98cf67c22ecca32a.jpg" alt="Дизайн интерьера для гардеробных 1 на основе коллекции мебели “КЛАССИЧЕСКИЙ СТИЛЬ”" data-photo-view="print"></span><span class="sample-caption"><strong>Классический стиль № 1</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-dlya-garderobnyx-1-kollekciya-mebeli-klassicheskij-stil/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/b9f62b70c6a5fc73b962-496q80.webp 496w, /shopsart-preview/media/cat/98cf67c22ecca32a.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="966,1080,1025,2,52,61" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/98cf67c22ecca32a.jpg" alt="Дизайн интерьера для гардеробных 1 на основе коллекции мебели “КЛАССИЧЕСКИЙ СТИЛЬ”" data-photo-view="print"></span><span class="sample-caption"><strong>Классический стиль № 1</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="Интерьеры">
-   <a href="/shopsart-preview/dizajn-interera-dlya-garderobnyx-2-kollekciya-mebeli-klassicheskij-stil/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="963,1080,1019,3,50,44" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/be8bd503d47d4ebfc2b3-496q80.webp 496w, /shopsart-preview/shared/lite/be8bd503d47d4ebfc2b3-794q83.webp 794w" src="/shopsart-preview/media/cat/353046a3ef582e16.jpg" alt="Дизайн интерьера для гардеробных 2 на основе коллекции мебели “КЛАССИЧЕСКИЙ СТИЛЬ”" data-photo-view="print"></span><span class="sample-caption"><strong>Классический стиль № 2</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-dlya-garderobnyx-2-kollekciya-mebeli-klassicheskij-stil/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/be8bd503d47d4ebfc2b3-496q80.webp 496w, /shopsart-preview/media/cat/353046a3ef582e16.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="963,1080,1019,3,50,44" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/353046a3ef582e16.jpg" alt="Дизайн интерьера для гардеробных 2 на основе коллекции мебели “КЛАССИЧЕСКИЙ СТИЛЬ”" data-photo-view="print"></span><span class="sample-caption"><strong>Классический стиль № 2</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="Интерьеры">
-   <a href="/shopsart-preview/dizajn-interera-dlya-garderobnyx-1-kollekciya-mebeli-stil-loft/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1014,1080,1045,0,44,50" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/788cb7f07dc956277931-496q80.webp 496w, /shopsart-preview/shared/lite/788cb7f07dc956277931-794q83.webp 794w" src="/shopsart-preview/media/cat/0f1cd030dde3cc2e.jpg" alt="Дизайн интерьера для гардеробных 1 на основе коллекции мебели “СТИЛЬ ЛОФТ”" data-photo-view="print"></span><span class="sample-caption"><strong>Стиль лофт</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-dlya-garderobnyx-1-kollekciya-mebeli-stil-loft/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/788cb7f07dc956277931-496q80.webp 496w, /shopsart-preview/media/cat/0f1cd030dde3cc2e.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="1014,1080,1045,0,44,50" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/0f1cd030dde3cc2e.jpg" alt="Дизайн интерьера для гардеробных 1 на основе коллекции мебели “СТИЛЬ ЛОФТ”" data-photo-view="print"></span><span class="sample-caption"><strong>Стиль лофт</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article></div></section><div hidden class="no-projects"><p>По вашему запросу ничего не найдено.</p><button class="under" data-reset>Сбросить фильтры</button></div></div><div class="wrap next-links"><a class="txt" href="/shopsart-preview/catalog/">Каталог <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="txt" href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Расстановка оборудования в 3D — бесплатно <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="txt" href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с коллекциями мебели для гардеробных.</p><p>Шкафы для одежды, шкафы для обуви, комоды для белья, комоды для косметики и другую мебель для гардеробных комнат разработала компания “Искусство интерьеров”. Мы можем произвести мебель конкретно для вашего помещения, по индивидуальному проекту, в необходимом размере, цвете и вашем дизайне. Узнать больше о наших коллекциях оборудования для магазинов, бизнеса и дома Вы можете на странице производство мебели на заказ.</p><p>Мы можем произвести мебель на заказ конкретно для вашего помещения, по индивидуальному проекту, в необходимом размере, цвете и вашем дизайне.</p><p>Если раньше гардеробная комната в доме или квартире была редкостью, то сегодня многие стараются выделить для нее хотя бы несколько квадратных метров из общей жилплощади. Все потому, что ее наличие весьма удобно в быту. Лучше всего выделить под гардеробную отдельную комнату, разместив в ней мебельные модули, изготовленные на заказ по индивидуальным размерам. Они вместят в себя практически все вещи вашей семьи: одежду, обувь, сумки, постельное белье, книги, школьные принадлежности, предметы быта и многое другое.</p><h3>Гардеробная комната на заказ</h3><p>В нашей компании вы можете заказать вместительный и прочный шкаф для одежды или других вещей. Если же вам нужна полноценная гардеробная для дома или квартиры, мы изготовим ее, предварительно выполнив замеры помещения. Компания производит как большие модульные системы для хранения вещей, так и аккуратные шкафы для небольших комнат, отличающиеся компактными размерами и большой вместимостью.</p><p>Современные квартиры отличаются разнообразными планировками и площадью – от небольших студий до просторных апартаментов. Поэтому нередки случаи, когда владелец жилплощади не может подобрать среди готовой мебели подходящие по размерам варианты. Те шкафы и комоды, которые предлагают мебельные магазины, порой смотрятся довольно громоздко и занимают много места, а также могут не подойти под общий интерьер комнат.</p><p>Совсем другое дело – изготовленные на заказ гардеробные комнаты. Все элементы (шкаф для обуви, комод для белья, шкаф для хранения одежды и т.д.) идеально впишутся в пространство помещения и будут выглядеть как единое целое. При этом в них можно поместить огромное количество вещей.</p><h3>Плюсы гардеробных комнат, изготовленных на заказ</h3><ul><li>1. Многофункциональность. Что именно хранить в гардеробной – решать только владельцу. Поэтому при изготовлении мебели данного вида учитываются пожелания заказчика. Так, к примеру, гардеробная может включать в себя не только шкаф для постельного белья и одежды, но и такие элементы, как: галстучницы; брючницы; стеллажи; выдвижные ящики; отдельные секции для хранения обуви; специальные ниши для посуды и бытовых приборов. Таким образом, при желании в гардеробной можно разместить все нужные вам вещи и предметы.</li><li>2. Удобство размещения. Компания «Искусство интерьеров» использует для производства гардеробной мебели прочные и надежные комплектующие, а также фурнитуру высокого качества. Применение новейших технологий позволяет разместить модульные системы для хранения вещей даже в очень узком и неудобном помещении. При этом соединения будут подогнаны безупречно.</li><li>3. Индивидуальный дизайн. Как это здорово – самому решать, какого цвета и в каком стиле будет изготовлен гардеробный шкаф и другая мебель для хранения вещей! Согласитесь, такой вариант гораздо лучше долгих поисков подходящих конструкций в мебельных магазинах. Заказывая гардеробную, вы по своим предпочтениям определяете ее форму, фактуру и оттенок. В результате вы не увидите такую мебель нигде больше, она будет лишь в вашем доме. Индивидуальный дизайн – это классно!</li></ul><h3>Виды гардеробных</h3><p>Существует много видов гардеробных. Рассмотрим подробнее самые популярные из них.</p><ul><li>1. Корпусные. Чаще всего заказывают именно такие гардеробные. Элементы данных конструкций выполнены таким образом, что составляют единое целое. Все они крепятся к единому корпусу, материалом, для изготовления которого может служить окрашенный МДФ либо ДСП. Стоит отметить, что массив дерева довольно редко применяется для этих целей. Такая мебель вмещает в себя удобные полки и ящики. Однако дизайн внутреннего наполнения гардеробных данного типа не отличается тем разнообразием исполнения, как, к примеру, у гардеробных других типов. Корпусные конструкции можно оснащать дверями раздвижного либо распашного типа.</li><li>2. Модульные. Сборка таких конструкций осуществляется по следующему принципу: элементы соединяются друг с другом в таком порядке, который предпочтителен заказчику. Для их скрепления применяется специальная фурнитура. Преимуществом модульных гардеробных является возможность наполнять их большим количеством ящиков, шкафов и полок. К тому же эти системы хранения вещей не требуют фиксации к стене – достаточно просто поставить их там, где будет гардеробная комната.</li><li>3. Панельные. Эти модели можно отнести к категории конструкций бизнес-класса. Основой для их сборки служат панели, которые фиксируют к стеновым поверхностям. Затем на эти панели крепят внутреннее наполнение гардеробной: полки, ящики, крючки и т.д. Однако сборка панельной мебели возможна лишь в тех случаях, когда под гардеробную отводится отдельная комната (помещение).</li><li>4. Встраиваемые. Их преимущество заключается в том, что эти конструкции идеально вписываются в любую свободную площадь. Особенно красиво и гармонично смотрятся модели, изготовленные по индивидуальным размерам на заказ. Встраиваемые гардеробные можно разместить в любой нише или пустом месте в жилом помещении (квартире или частном доме). Мебель фиксируют к стене. Благодаря компактным размерам и возможности изменять при необходимости внутреннее наполнение шкафов встраиваемые конструкции пользуются популярностью, и им отдают предпочтение люди, ценящие комфорт и удобство в быту. Чаще всего такие гардеробные оснащают дверями раздвижного типа.</li><li>5. Каркасные. Основой для этой мебели служат профили, изготовленные из металла. Их собирают в единую конструкцию на опорных стойках. Затем к ним крепят внутренние элементы шкафов: полки, крючки и т.д. Поскольку материалом для изготовления каркасных гардеробных служит металл, можно не беспокоиться за их надежность и прочность. К тому же эти системы выглядят стильно и компактно. Особенно понравится такая мебель любителям стиля Лофт или Хай-тека.</li><li>6. Открытые. Эти модели характеризуются отсутствием стенок и дверей. Их фиксируют к стеновым поверхностям помещения. Также возможно размещение открытых систем в нишах и небольших углах в комнатах. Такая угловая гардеробная экономит пространство. Так же, как и каркасные модели, эти конструкции собирают путем крепления полок и крючков на опорные стойки. Дверей такая мебель не имеет. Отсюда название – открытые гардеробные.</li><li>7. Сетчатые. Иначе их называют сотовыми гардеробными. Преимущество данных моделей заключается в том, что в них можно менять внутреннее наполнение. К примеру, легкие ящики из сетки можно перевешивать в различные места гардеробной мебели. Для этих целей системы оснащены встроенными креплениями.</li></ul><h3>Конструкция и внутреннее наполнение гардеробных</h3><p>Для того, чтобы определиться с выбором типа гардеробной и вариантом ее внутреннего наполнения, в первую очередь следует трезво оценить «нагрузку», на которую она должна быть рассчитана. Здесь имеется в виду количество и ассортимент вещей, используемых вами, ведь их следует разместить в системах хранения наиболее удобным образом. Также следует подумать, какие элементы внутреннего наполнения гардеробной понадобятся. К примеру, всегда нужны такие детали, как:</p><ul><li>полки;</li><li>выдвижные вешалки;</li><li>откидное отделение для обуви;</li><li>крючки;</li><li>горизонтальные штанги для развешивания одежды;</li><li>ящики выдвижного типа;</li><li>подвесы для размещения сумок;</li><li>сетчатые корзины.</li></ul><p>Точные размеры – это критерий, которым нельзя пренебрегать при выборе гардеробной. Для размещения систем хранения вещей потребуется как минимум 150 см свободного пространства. При этом нельзя забывать о том, что в гардеробной следует разместить не только шкафы, но также зеркало. Вещам, размещенным в системах, также нужно достаточное пространство, иначе они быстро помнутся. Так, зона, в которой хранится длинная верхняя одежда, должна иметь высоту не менее 150 см и глубину хотя бы 50 см. Более легкие и короткие по длине изделия – блузки, кофты, пиджаки – можно размещать в секциях размерами 50х100 см.</p><p>Над этими отделениями возможно установить дополнительные полки для хранения, к примеру, подушек или других вещей.</p><h3>Виды мебели для гардеробных комнат</h3><p>Для оснащения гардеробных комнат целесообразно применение следующих видов мебели:</p><ul><li>1. Шкафы распашного типа и шкафы-купе. Используются для хранения одежды.</li><li>2. Стеллажи. В них можно хранить самые различные вещи: одежду, обувь, сумки.</li><li>3. Комоды. Они обязательно должны быть в гардеробной комнате. В комодах, оснащенных выдвижными ящиками, можно хранить постельное и нижнее белье, а также различные аксессуары.</li><li>4. Высокий шкаф с зеркалом. В нем можно хранить одежду, а перед ним – оценивать свой образ, глядя на свое отражение в зеркале.</li></ul><h3>Дополнительные аксессуары для обустройства гардеробной</h3><p>Поскольку гардеробная представляет собой темное пространство, следует обеспечить в ней достаточное освещение. Рекомендуется использовать для этих целей светодиодные лампы, оснащенные датчиком движения для автоматического включения света при открывании дверей. Однако для регулирования освещения гардеробных открытого типа достаточно обычного выключателя. Следует отметить, что над зеркалом желательно установить отдельную подсветку. Если гардеробная в вашем доме или квартире – это отдельное большое помещение, то освещенность должна быть максимальной (вплоть до освещения пола).</p><p>Также нельзя забывать о хорошей вентиляции в зоне гардеробной. В противном случае размещенные в ней изделия (одежда, обувь и т.д.), могут пострадать.</p><h3>Почему стоит заказать гардеробную у нас</h3><p>Компания «Искусство интерьеров» изготавливает мебель для гардеробной по стандартным и индивидуальным размерам по приемлемым ценам. Вы не переплачиваете, поскольку мы сами производим конструкции, и не являемся посредниками между изготовителем и заказчиком. Мы предлагаем шкафы и комоды из качественных материалов.</p><p>Наши менеджеры предложат вам различные варианты мебели для гардеробной. Мы не только изготовим вместительную и функциональную гардеробную для вас, но также выполним доставку и установку. Обратившись в нашу компанию, вы убедитесь, что изготовление гардеробной на заказ не всегда обходится дорого. Мы предлагаем модели по разным ценам. Вы можете заказать доступную по цене и при этом функциональную мебель, которой сможете пользоваться много лет.</p><p>И ещё – мы всегда соблюдаем сроки, прописанные в договоре.</p><p>Для того, чтобы связаться с менеджерами и оформить заявку, используйте контактные данные, указанные на сайте компании.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО МЕБЕЛИ ДЛЯ КВАРТИРЫ ИЛИ ДОМА</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы).</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры мебели, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего офиса.</p><h3>ПРОДАЖА МЕБЕЛИ ДЛЯ КВАРТИРЫ ИЛИ ДОМА</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления мебели для офиса от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж мебели в Вашем офисе. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем мебель для офиса транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/dizajn-interera-dlya-garderobnyx/">На страницу дизайна интерьера гардеробных <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/mebel-dlya-garderobnyx-kollekcii-klassicheskij-stil/">Коллекция мебели “КЛАССИЧЕСКИЙ СТИЛЬ” для гардеробных <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-dlya-garderobnyx-1-kollekciya-mebeli-klassicheskij-stil/">Дизайн интерьера для гардеробных 1 на основе коллекции мебели “КЛАССИЧЕСКИЙ СТИЛЬ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-dlya-garderobnyx-2-kollekciya-mebeli-klassicheskij-stil/">Дизайн интерьера для гардеробных 2 на основе коллекции мебели “КЛАССИЧЕСКИЙ СТИЛЬ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-dlya-garderobnyx-1-kollekciya-mebeli-stil-loft/">Дизайн интерьера для гардеробных 1 на основе коллекции мебели “СТИЛЬ ЛОФТ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>

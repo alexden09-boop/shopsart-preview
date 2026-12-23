@@ -6,248 +6,7 @@
 <title>OLDOS KIDS · Дизайн · Детская одежда · Black Star — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -301,23 +60,23 @@ document.addEventListener('error',function(e){
   </filter>
  </defs>
 </svg>
-<section class="split-shell"><div class="wrap split-intro detail-intro"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a><b>/</b><a href="/shopsart-preview/dizajn-interera-magazinov-odezhdy/">Дизайн интерьера магазинов одежды</a></div><div class="eyebrow"><i></i>Дизайн интерьера</div><h1>OLDOS KIDS</h1><p>Дизайн интерьера магазинов детской одежды OLDOS KIDS коллекция BLACK STAR</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/dizajn-interera-magazinov-odezhdy/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.400353"><img data-grade="1007,1039,1001,0,51,52" fetchpriority="high" sizes="(max-width:760px) 94vw, 50vw" srcset="/shopsart-preview/shared/lite/b1dbb976db3b272c01ea-780q83.webp 780w, /shopsart-photos/media/archive/7e05d1e72ba11176ce.jpg 794w" src="/shopsart-photos/media/archive/7e05d1e72ba11176ce.jpg" alt="OLDOS KIDS" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img data-grade="1007,1039,1001,0,51,52" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/b1dbb976db3b272c01ea-192q78.webp 1x" src="/shopsart-photos/media/archive/7e05d1e72ba11176ce.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption=""><span class="sketch "><img data-grade="1032,1080,994,2,45,56" data-aligned="49,48,46,49,136" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/6151a801e1a473702efb-192q78.webp 1x" src="/shopsart-photos/media/archive/b28a226e99e71321c2.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption=""><span class="sketch "><img data-grade="988,1071,989,2,46,41" data-aligned="35,57,57,41,113" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/64af953e3547d19edb4f-192q78.webp 1x" src="/shopsart-photos/media/archive/b12a24e9c673a3b679.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption=""><span class="sketch "><img data-grade="995,1014,997,3,50,44" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/6794e49ddc8296063529-192q78.webp 1x" src="/shopsart-photos/media/archive/966ce931c67c82073c.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption=""><span class="sketch "><img data-grade="1007,1010,991,2,51,49" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/b7ee7056c87610e000f4-192q78.webp 1x" src="/shopsart-photos/media/archive/bf7bb0fb46b60c721c.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption=""><span class="sketch "><img data-grade="1010,1005,1000,2,54,52" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/8752231a15f60ba1c3d7-192q78.webp 1x" src="/shopsart-photos/media/archive/59e690ab791fbddda4.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 7" aria-pressed="false" data-select="6" data-photo-caption=""><span class="sketch "><img data-grade="1004,1000,995,2,52,52" data-aligned="66,41,46,41,101" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/395da7ea3fffde108737-192q78.webp 1x" src="/shopsart-photos/media/archive/c86e3b3b7340395cda.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 8" aria-pressed="false" data-select="7" data-photo-caption=""><span class="sketch "><img data-grade="1001,1060,999,2,44,50" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/bd0c7488a2fdeb5f8878-192q78.webp 1x" src="/shopsart-photos/media/archive/7e93b6fb5620ae1829.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 9" aria-pressed="false" data-select="8" data-photo-caption=""><span class="sketch "><img data-grade="1011,1065,1006,2,47,52" data-aligned="62,38,35,38,101" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/c60bec5269bd7bf19f8e-192q78.webp 1x" src="/shopsart-photos/media/archive/220934182a779a9e75.jpg" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 9</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (9)</button></div></div></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap album-equipment" id="equipment" aria-labelledby="equipment-title">
+<section class="split-shell"><div class="wrap split-intro detail-intro"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a><b>/</b><a href="/shopsart-preview/dizajn-interera-magazinov-odezhdy/">Дизайн интерьера магазинов одежды</a></div><div class="eyebrow"><i></i>Дизайн интерьера</div><h1>OLDOS KIDS</h1><p>Дизайн интерьера магазинов детской одежды OLDOS KIDS коллекция BLACK STAR</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/dizajn-interera-magazinov-odezhdy/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.400353"><img data-fidelity="fine" width="794" height="567" data-grade="1007,1039,1001,0,51,52" fetchpriority="high" src="/shopsart-photos/media/archive/7e05d1e72ba11176ce.jpg" alt="OLDOS KIDS" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/b1dbb976db3b272c01ea-192q78.webp 192w, /shopsart-photos/media/archive/7e05d1e72ba11176ce.jpg 794w" data-fidelity="fine" width="794" height="567" data-grade="1007,1039,1001,0,51,52" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/7e05d1e72ba11176ce.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/6151a801e1a473702efb-192q78.webp 192w, /shopsart-photos/media/archive/b28a226e99e71321c2.jpg 794w" data-fidelity="fine" width="794" height="567" data-grade="1032,1080,994,2,45,56" data-aligned="49,48,46,49,136" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/b28a226e99e71321c2.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/64af953e3547d19edb4f-192q78.webp 192w, /shopsart-photos/media/archive/b12a24e9c673a3b679.jpg 794w" data-fidelity="fine" width="794" height="567" data-grade="988,1071,989,2,46,41" data-aligned="35,57,57,41,113" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/b12a24e9c673a3b679.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/6794e49ddc8296063529-192q78.webp 192w, /shopsart-photos/media/archive/966ce931c67c82073c.jpg 794w" data-fidelity="fine" width="794" height="567" data-grade="995,1014,997,3,50,44" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/966ce931c67c82073c.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/b7ee7056c87610e000f4-192q78.webp 192w, /shopsart-photos/media/archive/bf7bb0fb46b60c721c.jpg 794w" data-fidelity="fine" width="794" height="567" data-grade="1007,1010,991,2,51,49" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/bf7bb0fb46b60c721c.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/8752231a15f60ba1c3d7-192q78.webp 192w, /shopsart-photos/media/archive/59e690ab791fbddda4.jpg 794w" data-fidelity="fine" width="794" height="567" data-grade="1010,1005,1000,2,54,52" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/59e690ab791fbddda4.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 7" aria-pressed="false" data-select="6" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/395da7ea3fffde108737-192q78.webp 192w, /shopsart-photos/media/archive/c86e3b3b7340395cda.jpg 794w" data-fidelity="fine" width="794" height="567" data-grade="1004,1000,995,2,52,52" data-aligned="66,41,46,41,101" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/c86e3b3b7340395cda.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 8" aria-pressed="false" data-select="7" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/bd0c7488a2fdeb5f8878-192q78.webp 192w, /shopsart-photos/media/archive/7e93b6fb5620ae1829.jpg 794w" data-fidelity="fine" width="794" height="567" data-grade="1001,1060,999,2,44,50" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/7e93b6fb5620ae1829.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 9" aria-pressed="false" data-select="8" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/c60bec5269bd7bf19f8e-192q78.webp 192w, /shopsart-photos/media/archive/220934182a779a9e75.jpg 794w" data-fidelity="fine" width="794" height="567" data-grade="1011,1065,1006,2,47,52" data-aligned="62,38,35,38,101" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/220934182a779a9e75.jpg" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 9</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (9)</button></div></div></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap album-equipment" id="equipment" aria-labelledby="equipment-title">
 <div class="album-heading"><h2 id="equipment-title">Торговое оборудование для магазинов одежды на основе коллекции BLACK STAR</h2><a href="/shopsart-preview/torgovaya-mebel-dlya-magazinov-odezhdy-kollekcii-black-star/" class="txt">Вся коллекция <span aria-hidden="true">→</span></a></div>
 <div class="album-products"><article class="album-product" id="equipment-1">
 <button type="button" data-equipment data-enlarge data-photo-caption="03 МЕЧ. Вешала пристенные для вечерних платьев и пальто." aria-label="Увеличить — 03 МЕЧ. Вешала пристенные для вечерних платьев и пальто." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/cfe4aee739e6e06ecf.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="soft" width="1120" height="811" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/cfe4aee739e6e06ecf.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>03 МЕЧ. Вешала пристенные для вечерних платьев и пальто.</strong></button></article><article class="album-product" id="equipment-2">
 <button type="button" data-equipment data-enlarge data-photo-caption="19 МЕЧ. Пристенный торговый стеллаж трехсекционный." aria-label="Увеличить — 19 МЕЧ. Пристенный торговый стеллаж трехсекционный." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/7624324014c46cd05c.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="photo" width="1085" height="786" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/7624324014c46cd05c.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>19 МЕЧ. Пристенный торговый стеллаж трехсекционный.</strong></button></article><article class="album-product" id="equipment-3">
 <button type="button" data-equipment data-enlarge data-photo-caption="01 МЕЧ. Торговое оборудование для магазинов одежды." aria-label="Увеличить — 01 МЕЧ. Торговое оборудование для магазинов одежды." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/ed4b54539219ea29c4.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="photo" width="1350" height="838" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/ed4b54539219ea29c4.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>01 МЕЧ. Торговое оборудование для магазинов одежды.</strong></button></article></div></section><div class="wrap related-preview" id="related-examples"><section class="related-group" aria-labelledby="related-title-1">
 <div class="related-head"><h2 id="related-title-1" title="Фотографии торгового оборудования в открытых магазинах одежды на основе коллекции BLACK STAR">Магазины с коллекцией BLACK STAR</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-1" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-1" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-1"><a class="related-item" href="/shopsart-preview/foto-torgovoj-mebeli-magazina-odezhdy-rus-fashion-park-zhenskij-zal-kollekcii-black-star/" title="Фотографии торгового оборудования в открытом магазине одежды Rus Fashion Park, Зал 1, ТРЦ “VEGAS” Кунцево, на основе коллекции “BLACK STAR”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/2f9c19b0315499f07607.jpg"></span><span class="related-label">Rus Fashion Park · Зал 1</span></a><a class="related-item" href="/shopsart-preview/foto-torgovoj-mebeli-magazina-odezhdy-rus-fashion-park-muzhskoj-zal-kollekcii-black-star/" title="Фотографии торгового оборудования в открытом магазине одежды Rus Fashion Park, Зал 2, ТРЦ “VEGAS” Кунцево, на основе коллекции “BLACK STAR”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/46eab80479b5020f272c.jpg"></span><span class="related-label">Rus Fashion Park · Зал 2</span></a><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-odezhdy-zena-yugorsk-kollekcii-black-star/" title="Фотографии торгового оборудования в открытом магазине одежды “Зена”, г. Югорск, ТЦ “Лайнер”, на основе коллекции “BLACK STAR”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/455233f28a51bbfd5491.jpg"></span><span class="related-label">Зена</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>Торговую мебель для магазинов, на основе коллекции торгового оборудования “BLACK STAR”, поставила компания “Искусство интерьеров”. Узнать больше о наших коллекциях мебели для детских магазинов Вы можете на странице торгового оборудования для одежды.</p><p>На производстве мы можем изготовить торговую мебель на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>Если посещение магазина детских товаров вызывает у маленьких покупателей положительные эмоции – значит, его оформление разработано правильно. Торговое оборудование и остальные элементы интерьера должны создавать гармоничную и оригинальную атмосферу в зале, тем самым вызвав интерес у малышей к представленной продукции.</p><h3>Каким должен быть дизайн магазина одежды</h3><p>Дизайн магазина одежды для детей – это ответственная задача, которая требует продуманной разработки всех элементов оформления коммерческого объекта, вплоть до мельчайших деталей. Потому желательно доверить это дело специалистам.</p><p>Чтобы понять, чего ждут от посещения магазина юные потребители, следует вспомнить о беззаботной поре детства. Это время, когда маленький житель Вселенной верит в сказки и думает, что персонажи из мультфильмов могут быть реальными. Хотя бы просто потому, что они ему нравятся. Детство – это также мир новых открытий. Интерьер магазина должен подарить юным посетителям не меньше впечатлений. Цвета, которые нравятся детям, сказочные мотивы, торговая мебель оригинальных форм – словом, все оформление коммерческого помещения следует выполнять с ориентиром на восприятие ребенка.</p><p>При выборе фона нужно учитывать возрастную категорию целевой аудитории. Так, дизайн интерьера магазина, реализующего товары для новорожденных, рекомендуется выполнять в белом или пастельных тонах. Молочный, бежевый, светло-кофейный, нежно-розовый, небесно-голубой – эти тона отлично подойдут для оформления торгового зала. Яркий дизайн магазина одежды уместен в тех случаях, когда в нем планируется продавать изделия для подростков.</p><p>Если маленьких посетителей интерьер коммерческого помещения должен увлечь оригинальностью, то их родителям нужна функциональность оснащения. Эти потребности юной и взрослой аудитории следует удовлетворить в полной мере. Именно поэтому дизайн магазина в Москве и других городах лучше доверить специалистам, а не пытаться разработать его самостоятельно или по тем картинкам, которые в огромном количестве представлены на просторах Интернета.</p><p>Итак, чего же ждут родители от посещения торговой точки? Им нужны высокое качество товаров, широкий ассортимент и приемлемые цены. Также они хотят совершать покупки в чистом и хорошо освещенном помещении, где продукция распределена по отделам. Данные условия необходимо создать в магазине. Функциональная торговая мебель и правильное размещение детской одежды обеспечат папам и мамам быстрый поиск необходимых товаров, тем самым сэкономив им время.</p><p>Очень важно, чтобы проходы в торговом зале были достаточно широкими. Дело в том, что нередко родители приходят в магазин с ребенком в коляске. Узкие проходы станут причиной неудобного передвижения посетителей по территории зала. Если же вы обеспечите просторные проходы, да еще и обустроите отдельную комнату для пеленания и кормления – мамочки обязательно оценят такой комфорт. Они будут с восторгом рассказывать о вашем магазине другим родителям. Реклама устами посетителей вашему объекту будет обеспечена.</p><p>Дети любят игрушки. Если позволяет площадь коммерческого помещения, то интерьер магазина одежды может включать игровую зону. Здесь же ребенок может познакомиться с другими детьми. Эти новые впечатления, которые каждый из них запомнит. В игровой зоне можно разместить не только конструкторы и другие игрушки, но также столики для рисования.</p><p>Распределение площади торгового зала на отдельные зоны может выполняться по разным признакам:</p><ul><li>половому (одежда для мальчиков/для девочек);</li><li>возрастному (модели для новорожденных, для дошколят, детей младшего школьного возраста, подростков);</li><li>цветовому (одежда светлых/ярких/темных тонов).</li></ul><p>Для зонирования можно использовать торговую мебель либо тематические инсталляции.</p><p>Как правильно выполнить выкладку и презентацию детской одежды? Здесь обычно используется правило холодной и горячей зон. Под последней понимается входная зона и отделы, расположенные в центре торгового зала. Именно в этих местах наблюдается более активное движение посетителей. Потому в горячих зонах стараются разместить сезонные товары или новинки.</p><h3>Оборудование для одежды коллекции Black Star</h3><p>Представляем вашему вниманию очередную актуальную разработку от дизайнеров компании «Искусство интерьеров»! Серия торгового оборудования “Black Star” изготовлена в соответствии с последними модными тенденциями в сфере оформления коммерческих помещений. Строгий стиль оборудования для продажи, отсутствие вычурного декора и компактность позволяет ему сделать интерьер магазина одежды таким, каким он должен быть, – легким и удобным. Здесь нет тяжелого и громоздкого оборудования, занимающего много полезного пространства в помещении. Используйте коллекцию «Black Star», – и главными героями интерьера в магазине станет детская одежда.</p><p>Оборудование представит изделия в выгодном свете, подчеркнув их достоинства.</p><p>Коллекция универсальна в применении. Ее можно устанавливать для оформления небольших изысканных бутиков и огромных по площади торговых центров. Обратите внимание на дизайн интерьера магазинов детской одежды OLDOS KIDS, коллекция Black Star. Функциональность и эстетика этой мебели заметна даже людям, не имеющим глубоких знаний в интерьерном искусстве. Такой эффект вполне объясним. Серия Black Star является результатом кропотливого труда опытных специалистов. В ней все продумано до мелочей. Нередко именно на ней останавливается выбор заказчиков, когда выполняются дизайн-проекты магазинов одежды. Коллекция включает в себя широкое разнообразие конструкций:</p><ul><li>пристенные вешала;</li><li>стойки для обуви и одежды;</li><li>торговые стеллажи;</li><li>демонстрационные столы;</li><li>подиумы для манекенов</li></ul><p>и т.д. Это и другое торговое оборудование заказать можно, оформив заявку по контактным данным компании «Искусство интерьеров»!</p><h3>Интерьер для магазина детской одежды OLDOS KIDS с коллекцией BLACK STAR</h3><p>Торговая сеть магазинов детской и подростковой одежды OLDOS KIDS также, как и многие другие, доверила поставить и установить торговое оборудование на основе интерьерного дизайна нашим специалистам. Сдержанная цветовая гамма дизайна интерьера этого магазина отлично сочетается с яркими предметами детского гардероба, не перегружая внешний облик помещения лишними цветовыми акцентами.</p><p>По дизайнерской задумке, стенды, стеллажи и витрины должны были стать своего рода фоновыми невидимками, на которых презентуемые товары предстали бы во всей красе. Заказчик остался доволен результатом, воплощения в жизнь этого креативного и модного проекта, соответственно, наша миссия выполнена.</p><p>Какие приемы были использованы в процессе?</p><ul><li>Создание контурного контраста с применением белых витрин и черных стен.</li><li>Организация точечного освещения над манекенами, дополнительная подсветка стеллажных полок.</li><li>Стойка ресепшена выдержана в единой цветовой гамме с остальными элементами торгового оборудования.</li></ul><p>У нас вы можете заказать дизайн магазина одежды и торговое оборудование с монтажом – “под ключ”, или самостоятельно выбрать подходящее торговое оборудование и торговую мебель на сайте. По всем вопросам звоните нашим специалистам. Мы ответим вам прямо сейчас!</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">Торгового оборудования для одежды <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-magazinov-odezhdy/">Выполняются дизайн-проекты магазинов одежды <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-odezhdy-na-osnove-kollekcii-black-star/">Ещё дизайн интерьера магазинов одежды коллекции BLACK STAR <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovaya-mebel-dlya-magazinov-odezhdy-kollekcii-black-star/">Посмотреть коллекцию BLACK STAR полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-odezhdy/">На страницу фотографий торгового оборудования в магазинах одежды <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<div class="related-row" data-count="3" id="related-row-1"><a class="related-item" href="/shopsart-preview/foto-torgovoj-mebeli-magazina-odezhdy-rus-fashion-park-zhenskij-zal-kollekcii-black-star/" title="Фотографии торгового оборудования в открытом магазине одежды Rus Fashion Park, Зал 1, ТРЦ “VEGAS” Кунцево, на основе коллекции “BLACK STAR”"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/2f9c19b0315499f07607.jpg"></span><span class="related-label">Rus Fashion Park · Зал 1</span></a><a class="related-item" href="/shopsart-preview/foto-torgovoj-mebeli-magazina-odezhdy-rus-fashion-park-muzhskoj-zal-kollekcii-black-star/" title="Фотографии торгового оборудования в открытом магазине одежды Rus Fashion Park, Зал 2, ТРЦ “VEGAS” Кунцево, на основе коллекции “BLACK STAR”"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/46eab80479b5020f272c.jpg"></span><span class="related-label">Rus Fashion Park · Зал 2</span></a><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-odezhdy-zena-yugorsk-kollekcii-black-star/" title="Фотографии торгового оборудования в открытом магазине одежды “Зена”, г. Югорск, ТЦ “Лайнер”, на основе коллекции “BLACK STAR”"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/455233f28a51bbfd5491.jpg"></span><span class="related-label">Зена</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>Торговую мебель для магазинов, на основе коллекции торгового оборудования “BLACK STAR”, поставила компания “Искусство интерьеров”. Узнать больше о наших коллекциях мебели для детских магазинов Вы можете на странице торгового оборудования для одежды.</p><p>На производстве мы можем изготовить торговую мебель на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>Если посещение магазина детских товаров вызывает у маленьких покупателей положительные эмоции – значит, его оформление разработано правильно. Торговое оборудование и остальные элементы интерьера должны создавать гармоничную и оригинальную атмосферу в зале, тем самым вызвав интерес у малышей к представленной продукции.</p><h3>Каким должен быть дизайн магазина одежды</h3><p>Дизайн магазина одежды для детей – это ответственная задача, которая требует продуманной разработки всех элементов оформления коммерческого объекта, вплоть до мельчайших деталей. Потому желательно доверить это дело специалистам.</p><p>Чтобы понять, чего ждут от посещения магазина юные потребители, следует вспомнить о беззаботной поре детства. Это время, когда маленький житель Вселенной верит в сказки и думает, что персонажи из мультфильмов могут быть реальными. Хотя бы просто потому, что они ему нравятся. Детство – это также мир новых открытий. Интерьер магазина должен подарить юным посетителям не меньше впечатлений. Цвета, которые нравятся детям, сказочные мотивы, торговая мебель оригинальных форм – словом, все оформление коммерческого помещения следует выполнять с ориентиром на восприятие ребенка.</p><p>При выборе фона нужно учитывать возрастную категорию целевой аудитории. Так, дизайн интерьера магазина, реализующего товары для новорожденных, рекомендуется выполнять в белом или пастельных тонах. Молочный, бежевый, светло-кофейный, нежно-розовый, небесно-голубой – эти тона отлично подойдут для оформления торгового зала. Яркий дизайн магазина одежды уместен в тех случаях, когда в нем планируется продавать изделия для подростков.</p><p>Если маленьких посетителей интерьер коммерческого помещения должен увлечь оригинальностью, то их родителям нужна функциональность оснащения. Эти потребности юной и взрослой аудитории следует удовлетворить в полной мере. Именно поэтому дизайн магазина в Москве и других городах лучше доверить специалистам, а не пытаться разработать его самостоятельно или по тем картинкам, которые в огромном количестве представлены на просторах Интернета.</p><p>Итак, чего же ждут родители от посещения торговой точки? Им нужны высокое качество товаров, широкий ассортимент и приемлемые цены. Также они хотят совершать покупки в чистом и хорошо освещенном помещении, где продукция распределена по отделам. Данные условия необходимо создать в магазине. Функциональная торговая мебель и правильное размещение детской одежды обеспечат папам и мамам быстрый поиск необходимых товаров, тем самым сэкономив им время.</p><p>Очень важно, чтобы проходы в торговом зале были достаточно широкими. Дело в том, что нередко родители приходят в магазин с ребенком в коляске. Узкие проходы станут причиной неудобного передвижения посетителей по территории зала. Если же вы обеспечите просторные проходы, да еще и обустроите отдельную комнату для пеленания и кормления – мамочки обязательно оценят такой комфорт. Они будут с восторгом рассказывать о вашем магазине другим родителям. Реклама устами посетителей вашему объекту будет обеспечена.</p><p>Дети любят игрушки. Если позволяет площадь коммерческого помещения, то интерьер магазина одежды может включать игровую зону. Здесь же ребенок может познакомиться с другими детьми. Эти новые впечатления, которые каждый из них запомнит. В игровой зоне можно разместить не только конструкторы и другие игрушки, но также столики для рисования.</p><p>Распределение площади торгового зала на отдельные зоны может выполняться по разным признакам:</p><ul><li>половому (одежда для мальчиков/для девочек);</li><li>возрастному (модели для новорожденных, для дошколят, детей младшего школьного возраста, подростков);</li><li>цветовому (одежда светлых/ярких/темных тонов).</li></ul><p>Для зонирования можно использовать торговую мебель либо тематические инсталляции.</p><p>Как правильно выполнить выкладку и презентацию детской одежды? Здесь обычно используется правило холодной и горячей зон. Под последней понимается входная зона и отделы, расположенные в центре торгового зала. Именно в этих местах наблюдается более активное движение посетителей. Потому в горячих зонах стараются разместить сезонные товары или новинки.</p><h3>Оборудование для одежды коллекции Black Star</h3><p>Представляем вашему вниманию очередную актуальную разработку от дизайнеров компании «Искусство интерьеров»! Серия торгового оборудования “Black Star” изготовлена в соответствии с последними модными тенденциями в сфере оформления коммерческих помещений. Строгий стиль оборудования для продажи, отсутствие вычурного декора и компактность позволяет ему сделать интерьер магазина одежды таким, каким он должен быть, – легким и удобным. Здесь нет тяжелого и громоздкого оборудования, занимающего много полезного пространства в помещении. Используйте коллекцию «Black Star», – и главными героями интерьера в магазине станет детская одежда.</p><p>Оборудование представит изделия в выгодном свете, подчеркнув их достоинства.</p><p>Коллекция универсальна в применении. Ее можно устанавливать для оформления небольших изысканных бутиков и огромных по площади торговых центров. Обратите внимание на дизайн интерьера магазинов детской одежды OLDOS KIDS, коллекция Black Star. Функциональность и эстетика этой мебели заметна даже людям, не имеющим глубоких знаний в интерьерном искусстве. Такой эффект вполне объясним. Серия Black Star является результатом кропотливого труда опытных специалистов. В ней все продумано до мелочей. Нередко именно на ней останавливается выбор заказчиков, когда выполняются дизайн-проекты магазинов одежды. Коллекция включает в себя широкое разнообразие конструкций:</p><ul><li>пристенные вешала;</li><li>стойки для обуви и одежды;</li><li>торговые стеллажи;</li><li>демонстрационные столы;</li><li>подиумы для манекенов</li></ul><p>и т.д. Это и другое торговое оборудование заказать можно, оформив заявку по контактным данным компании «Искусство интерьеров»!</p><h3>Интерьер для магазина детской одежды OLDOS KIDS с коллекцией BLACK STAR</h3><p>Торговая сеть магазинов детской и подростковой одежды OLDOS KIDS также, как и многие другие, доверила поставить и установить торговое оборудование на основе интерьерного дизайна нашим специалистам. Сдержанная цветовая гамма дизайна интерьера этого магазина отлично сочетается с яркими предметами детского гардероба, не перегружая внешний облик помещения лишними цветовыми акцентами.</p><p>По дизайнерской задумке, стенды, стеллажи и витрины должны были стать своего рода фоновыми невидимками, на которых презентуемые товары предстали бы во всей красе. Заказчик остался доволен результатом, воплощения в жизнь этого креативного и модного проекта, соответственно, наша миссия выполнена.</p><p>Какие приемы были использованы в процессе?</p><ul><li>Создание контурного контраста с применением белых витрин и черных стен.</li><li>Организация точечного освещения над манекенами, дополнительная подсветка стеллажных полок.</li><li>Стойка ресепшена выдержана в единой цветовой гамме с остальными элементами торгового оборудования.</li></ul><p>У нас вы можете заказать дизайн магазина одежды и торговое оборудование с монтажом – “под ключ”, или самостоятельно выбрать подходящее торговое оборудование и торговую мебель на сайте. По всем вопросам звоните нашим специалистам. Мы ответим вам прямо сейчас!</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">Торгового оборудования для одежды <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-magazinov-odezhdy/">Выполняются дизайн-проекты магазинов одежды <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-odezhdy-na-osnove-kollekcii-black-star/">Ещё дизайн интерьера магазинов одежды коллекции BLACK STAR <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovaya-mebel-dlya-magazinov-odezhdy-kollekcii-black-star/">Посмотреть коллекцию BLACK STAR полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-odezhdy/">На страницу фотографий торгового оборудования в магазинах одежды <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
 <div class="bottom">

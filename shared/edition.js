@@ -172,6 +172,7 @@ const storyAlbums=window.saStories.map(album=>{
     notice.textContent='Не удалось загрузить кадр. Выберите другой или откройте альбом.';
     notice.hidden=false;
    };
+   if(stage)img.dataset.fidelity='photo';
    img.src=album.photos[stage][index];
   }
   function pick(i,auto=false){

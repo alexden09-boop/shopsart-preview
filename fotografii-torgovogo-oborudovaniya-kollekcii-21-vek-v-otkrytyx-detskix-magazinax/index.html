@@ -6,248 +6,7 @@
 <title>Фотографии торгового оборудования коллекции 21 ВЕК в открытых детских магазинах — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -305,32 +64,32 @@ document.addEventListener('error',function(e){
    <div class="eyebrow"><i></i>Коллекция</div><h1>Фотографии торгового оборудования коллекции 21 ВЕК в открытых детских магазинах</h1>
    <div class="shelf-line"><div class="shelf-count"><span data-tally aria-live="polite">4 проекта</span></div><a class="txt" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-detskix-magazinax/">Все направления <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
    <div class="samples duo"><article class="sample" data-group="">
-   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-detskogo-magazina-vinni-tc-yunimoll-kollekcii-21-vek/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="963,1060,951,0,39,48" data-trace-src="/shopsart-preview/shared/contour/d2d22275b421b7a8bc44.jpg.json" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/5b2b0430febb77a8b6df-496q80.webp 496w, /shopsart-preview/shared/lite/5b2b0430febb77a8b6df-794q83.webp 794w" src="/shopsart-preview/shared/lists/d2d22275b421b7a8bc44.jpg" alt="Торговое оборудование для детского магазина Винни ТЦ Юнимолл коллекция 21 ВЕК Фото"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом детском магазине “Винни”, ТЦ Юнимолл, Новорижское ш., на основе коллекции “21 ВЕК”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-detskogo-magazina-vinni-tc-yunimoll-kollekcii-21-vek/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/5b2b0430febb77a8b6df-496q80.webp 496w, /shopsart-preview/shared/lists/d2d22275b421b7a8bc44.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="963,1060,951,0,39,48" data-trace-src="/shopsart-preview/shared/contour/d2d22275b421b7a8bc44.jpg.json" loading="lazy" decoding="async" src="/shopsart-preview/shared/lists/d2d22275b421b7a8bc44.jpg" alt="Торговое оборудование для детского магазина Винни ТЦ Юнимолл коллекция 21 ВЕК Фото"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом детском магазине “Винни”, ТЦ Юнимолл, Новорижское ш., на основе коллекции “21 ВЕК”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/fotografii-torgovoj-mebeli-detskogo-magazina-vinni-otdel-odezhdy-tc-yunimoll-kollekcii-21-vek/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="963,1080,986,3,48,61" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/c04959df3b73bf37b8ff-496q80.webp 496w, /shopsart-preview/shared/lite/c04959df3b73bf37b8ff-794q83.webp 794w" src="/shopsart-preview/media/cat/dca8b18a77559818.jpg" alt="Торговое оборудование для детского магазина Винни одежда ТЦ Юнимолл коллекция 21 ВЕК Фото" data-photo-view="print"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом детском магазине “Винни”, зал одежды, ТЦ Юнимолл, Новорижское ш., на основе коллекции “21 ВЕК”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/fotografii-torgovoj-mebeli-detskogo-magazina-vinni-otdel-odezhdy-tc-yunimoll-kollekcii-21-vek/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/c04959df3b73bf37b8ff-496q80.webp 496w, /shopsart-preview/media/cat/dca8b18a77559818.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="963,1080,986,3,48,61" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/dca8b18a77559818.jpg" alt="Торговое оборудование для детского магазина Винни одежда ТЦ Юнимолл коллекция 21 ВЕК Фото" data-photo-view="print"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом детском магазине “Винни”, зал одежды, ТЦ Юнимолл, Новорижское ш., на основе коллекции “21 ВЕК”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-detskogo-magazina-vinni-otdel-odezhdy-tc-dream-house-kollekcii-21-vek/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="963,1080,974,2,55,60" data-trace-src="/shopsart-preview/shared/contour/ac9e59a0f5a6320e2d86.jpg.json" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/1ecda7718a0bc1cae344-496q80.webp 496w, /shopsart-preview/shared/lite/1ecda7718a0bc1cae344-794q83.webp 794w" src="/shopsart-preview/shared/lists/ac9e59a0f5a6320e2d86.jpg" alt="Торговое оборудование для детского магазина Винни одежда ТЦ Dream House коллекция 21 ВЕК Фото"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом детском магазине “Винни”, отдел одежды, ТЦ “Dream House”, Барвиха, на основе коллекции “21 ВЕК”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-detskogo-magazina-vinni-otdel-odezhdy-tc-dream-house-kollekcii-21-vek/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/1ecda7718a0bc1cae344-496q80.webp 496w, /shopsart-preview/shared/lists/ac9e59a0f5a6320e2d86.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="963,1080,974,2,55,60" data-trace-src="/shopsart-preview/shared/contour/ac9e59a0f5a6320e2d86.jpg.json" loading="lazy" decoding="async" src="/shopsart-preview/shared/lists/ac9e59a0f5a6320e2d86.jpg" alt="Торговое оборудование для детского магазина Винни одежда ТЦ Dream House коллекция 21 ВЕК Фото"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом детском магазине “Винни”, отдел одежды, ТЦ “Dream House”, Барвиха, на основе коллекции “21 ВЕК”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-detskogo-magazina-vinni-otdel-obuvi-tc-dream-house-kollekcii-21-vek/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="963,1080,951,0,48,55" data-trace-src="/shopsart-preview/shared/contour/cb0af0cad6239f7f41e0.jpg.json" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/6293dbfa040281ac2ebb-496q80.webp 496w, /shopsart-preview/shared/lite/6293dbfa040281ac2ebb-794q83.webp 794w" src="/shopsart-preview/shared/lists/cb0af0cad6239f7f41e0.jpg" alt="Торговое оборудование для детского магазина Винни обувь ТЦ Dream House коллекция 21 ВЕК Фото"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом детском магазине “Винни”, отдел обуви, ТЦ “Dream House”, Барвиха, на основе коллекции “21 ВЕК”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-detskogo-magazina-vinni-otdel-obuvi-tc-dream-house-kollekcii-21-vek/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/6293dbfa040281ac2ebb-496q80.webp 496w, /shopsart-preview/shared/lists/cb0af0cad6239f7f41e0.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="963,1080,951,0,48,55" data-trace-src="/shopsart-preview/shared/contour/cb0af0cad6239f7f41e0.jpg.json" loading="lazy" decoding="async" src="/shopsart-preview/shared/lists/cb0af0cad6239f7f41e0.jpg" alt="Торговое оборудование для детского магазина Винни обувь ТЦ Dream House коллекция 21 ВЕК Фото"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом детском магазине “Винни”, отдел обуви, ТЦ “Dream House”, Барвиха, на основе коллекции “21 ВЕК”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article></div><div hidden class="no-projects"><p>По вашему запросу ничего не найдено.</p><button class="under" data-reset>Сбросить фильтры</button></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap album-equipment" id="equipment" aria-labelledby="equipment-title">
 <div class="album-heading"><h2 id="equipment-title">Торговое оборудование для детских магазинов на основе коллекции 21 ВЕК</h2><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-detskix-magazinov-kollekcii-21-vek/" class="txt">Вся коллекция <span aria-hidden="true">→</span></a></div>
 <div class="album-products"><article class="album-product" id="equipment-1">
 <button type="button" data-equipment data-enlarge data-photo-caption="03. 21 ВЕК-Д. Шкаф для детского магазина с ячейками." aria-label="Увеличить — 03. 21 ВЕК-Д. Шкаф для детского магазина с ячейками." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/0fe39f378f96bd1444.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/0fe39f378f96bd1444.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>03. 21 ВЕК-Д. Шкаф для детского магазина с ячейками.</strong></button></article><article class="album-product" id="equipment-2">
 <button type="button" data-equipment data-enlarge data-photo-caption="07. 21 ВЕК-Д. Кассовый узел с торговым стеллажом." aria-label="Увеличить — 07. 21 ВЕК-Д. Кассовый узел с торговым стеллажом." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/eb0397aac8f1dd5528.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="soft" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/eb0397aac8f1dd5528.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>07. 21 ВЕК-Д. Кассовый узел с торговым стеллажом.</strong></button></article><article class="album-product" id="equipment-3">
 <button type="button" data-equipment data-enlarge data-photo-caption="29. 21 ВЕК-Д. Торговый остров, двухсторонний." aria-label="Увеличить — 29. 21 ВЕК-Д. Торговый остров, двухсторонний." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/76aedb9e556a1035e5.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="soft" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/76aedb9e556a1035e5.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>29. 21 ВЕК-Д. Торговый остров, двухсторонний.</strong></button></article></div></section><div class="wrap related-preview" id="related-examples"><section class="related-group" aria-labelledby="related-title-1">
 <div class="related-head"><h2 id="related-title-1" title="Дизайн проекты детских магазинов на основе коллекции 21 ВЕК">Проекты с коллекцией 21 ВЕК</h2></div>
-<div class="related-row" data-count="1" id="related-row-1"><a class="related-item" href="/shopsart-preview/dizajn-proekt-detskogo-magazina-3-pommes-v-trc-agora-surgut-kollekciya-21-vek/" title="Дизайн-проект детского магазина “3 pommes” в ТРЦ “Агора”, г. Сургут, на основе коллекции торгового оборудования “21 ВЕК”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/155bb99a612db0c8f13c.jpg"></span><span class="related-label">3 pommes<small>Дизайн-проект детского магазина “3 pommes” в ТРЦ “Агора”, г. Сургут, на основе коллекции торгового оборудования “21 ВЕК”</small></span></a></div></section><section class="related-group" aria-labelledby="related-title-2">
+<div class="related-row" data-count="1" id="related-row-1"><a class="related-item" data-sa-link href="/shopsart-preview/dizajn-proekt-detskogo-magazina-3-pommes-v-trc-agora-surgut-kollekciya-21-vek/" title="Дизайн-проект детского магазина “3 pommes” в ТРЦ “Агора”, г. Сургут, на основе коллекции торгового оборудования “21 ВЕК”"><span class="related-photo"><img data-fidelity="line" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/155bb99a612db0c8f13c.jpg"></span><span class="related-label">3 pommes<small>Дизайн-проект детского магазина “3 pommes” в ТРЦ “Агора”, г. Сургут, на основе коллекции торгового оборудования “21 ВЕК”</small></span></a></div></section><section class="related-group" aria-labelledby="related-title-2">
 <div class="related-head"><h2 id="related-title-2" title="Дизайн интерьера детских магазинов на основе коллекции торгового оборудования 21 ВЕК">Интерьеры с коллекцией 21 ВЕК</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-2" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-2" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-2"><a class="related-item" href="/shopsart-preview/dizajn-interera-detskogo-magazina-na-osnove-torgovogo-oborudovaniya-21-vek/" title="Дизайн интерьера детского магазина на основе коллекции торгового оборудования “21 ВЕК”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/8ca516d9351806faf00f.jpg"></span><span class="related-label">Дизайн интерьера детского магазина на основе коллекции торгового оборудования “21 ВЕК”</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-detskogo-magazina-igrushek-na-osnove-torgovogo-oborudovaniya-21-vek/" title="Дизайн интерьера детского магазина игрушек на основе коллекции торгового оборудования “21 ВЕК”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/9ec55685b9eb26baa877.jpg"></span><span class="related-label">Дизайн интерьера детского магазина игрушек на основе коллекции торгового оборудования “21 ВЕК”</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-detskogo-magazina-vinni-odezhda-tc-yunimoll-mo-kollekciya-21-vek/" title="Дизайн интерьера отдела одежды сетевого детского магазина “Винни”, ТЦ “Юнимолл”, Новорижское ш., МО, на основе коллекции торгового оборудования “21 ВЕК”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/e968cbf7547744271db7.jpg"></span><span class="related-label">Винни</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с фотографиями торгового оборудования в открытых детских магазинах.</p><p>Торговую мебель для магазинов, на основе коллекции оборудования “21 ВЕК”, поставила компания “Искусство интерьеров”. Узнать больше о наших коллекциях мебели для детских магазинов вы можете на странице торгового оборудования для детских магазинов.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>Торговая мебель, применяемая для презентации и размещения детской продукции, должна быть изготовлена из нетоксичного сырья. Нельзя упускать из виду критерий безопасности оборудования, даже если цена за него уж очень привлекательна. Также следует обратить внимание на его конструктивные особенности. К примеру, торговое оборудование, оснащенное элементами из бьющегося стекла или имеющее острые углы, не подходит для оснащения детского магазина. При выборе оборудования для продажи необходимо в первую очередь проявлять заботу о ваших главных клиентах – детях.</p><h3>Функции торговой мебели</h3><p>Современное оборудование для детских магазинов выполняет широкий спектр задач:</p><ul><li>вмещает большие объемы продукции;</li><li>обеспечивает эффектную презентацию товаров;</li><li>привлекает внимание детей и их родителей к представленным изделиям;</li><li>способствует созданию уютной и стильной атмосферы в торговом зале;</li><li>позволяет выполнить грамотную выкладку детских товаров;</li><li>может использоваться для зонирования торгового зала на отделы с разными товарными категориями;</li><li>повышает узнаваемость магазина;</li><li>помогает с максимальной пользой использовать площадь коммерческого помещения.</li></ul><p>Именно такую мебель для магазина детских товаров вы можете заказать в компании «Искусство интерьеров». У нас налажено изготовление торгового оборудования разных видов и стилей. Достаточно выбрать коллекцию мебели из каталога либо согласовать с нашими специалистами разработку эксклюзивной серии. Мы производим качественное и современное оборудование для магазинов в Москве и в других городах. Для его изготовления компания использует безопасные материалы (металл, дерево, МДФ, ЛДСП, стекло).</p><h3>Какая торговая мебель нужна в детском магазине</h3><p>Сегодня на рынке торговой мебели не составит большого труда найти и купить оборудование для детского магазина. Однако данная задача требует осмотрительности и осторожности. Следует знать, какая именно мебель нужна в первую очередь в таком заведении, а без чего можно обойтись.</p><p>Итак, для оснащения детского магазина понадобятся:</p><ul><li>торговые прилавки;</li><li>торговые стеллажи;</li><li>полки;</li><li>шкафы;</li><li>островные конструкции;</li><li>накопители;</li><li>кронштейны;</li><li>корзины;</li><li>гондолы;</li><li>вешала (если в магазине продается одежда для детей);</li><li>кассовый стол;</li><li>демонстрационные столы.</li></ul><p>Как уже было сказано выше, вся мебель в детском магазине должна быть экологически и конструктивно безвредной.</p><h3>Как выбрать торговое оборудование</h3><p>Какая торговая мебель больше подойдет для вашего коммерческого помещения? Ответ на этот вопрос кроется в размере общей площади торгового зала и в том, какой режим обслуживания вы планируете вести в магазине. Так, если объект будет функционировать по прилавочному типу обслуживания, то для его оснащения понадобятся витрины и стеллажи пристенного типа.</p><p>В торговых заведениях, работающих в режиме самообслуживания, возможно установить более широкий ассортимент оборудования для продажи. Например, можно разместить торговые стойки для развешивания одежды, витрины островного типа и накопительные корзины для распродажных изделий.</p><p>При выборе торговой мебели следует руководствоваться следующими критериями качества:</p><ul><li>1. Надежность конструкций. Оборудование должно быть прочным и устойчиво стоять в установленном месте. Недопустимо, чтобы мебель шаталась или было недостаточно тяжелой по весу. Иначе возрастает вероятность того, что ее использование повлечет за собой травму ребенка, ненароком опрокинувшего конструкцию.</li><li>2. Экологическая безопасность. Материалы, из которых изготовлена торговая мебель, не должны выделять токсичные испарения.</li><li>3. Конструктивная безопасность. Для оснащения детского магазина не подходит оборудование, имеющее потенциально травмирующие элементы.</li><li>4. Компактные размеры. В детском магазине необходимо обеспечить простор. Поэтому оборудование должно быть компактным, не громоздким.</li><li>5. Вместительность. Размеры изделий (ширина, высота, глубина) должны быть такими, чтобы в них поместилось много разнообразной продукции.</li><li>6. Модный и красивый дизайн. Обязательное условие – внешнее исполнение мебели должно понравиться маленьким покупателям, как, впрочем, и весь интерьер детского магазина.</li></ul><p>Помимо площади торгового помещения и схемы обслуживания в заведении, немаловажную роль при выборе оборудования для магазина играет ассортимент продаваемых изделий и целевая аудитория, для которой они предназначены. Исходя из этих факторов складывается дизайн детского магазина. Например, если в заведении представлены товары для новорожденных, то уместно использование оборудования и общего оформления зала в нежных пастельных тонах, а для презентации подростковой одежды больше подойдет мебель ярких оттенков.</p><p>Если в магазине продается детская одежда, то понадобятся конструкции следующих категорий:</p><ul><li>манекены (в полный рост и демоформы);</li><li>торговые стойки вращающегося и стационарного типа;</li><li>торговые вешала;</li><li>примерочные кабины;</li><li>зеркала в полный рост.</li></ul><p>Все это вы можете заказать у нас по приемлемым ценам! Просто свяжитесь с менеджерами компании и получите подробную консультацию по ассортименту торгового оборудования.</p><h3>Оборудование для детских магазинов коллекции 21 век</h3><p>Хотите наполнить торговый зал магазина атмосферой невинной и чистой нежности? В таком случае выберите для его оснащения серию торгового оборудования «21 век». Вы получите модную и в то же время изящную мебель. Данная серия отличается функциональностью, вместительностью и устойчивостью конструкций. Обратите внимание на фотографии торгового оборудования коллекции 21 век в открытых детских магазинах – и вы убедитесь в утонченной эстетике этих изделий. Здесь нет вычурности и витиеватости – только лаконичность, которая всегда актуальна. Кстати, эту коллекцию нередко выбирают наши клиенты, когда заказывают дизайн детских магазинов.</p><p>Если вам понравилась мебель серии «21 век», можете оформить заявку на сайте или использовать контактные данные компании «Искусство интерьеров».</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/detskie-magaziny-2/">Торгового оборудования <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-detskix-magazinov/">Заказывают дизайн детских магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-detskix-magazinax/">На страницу фотографий детских магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-detskix-magazinov-kollekcii-21-vek/">Посмотреть коллекцию 21 ВЕК полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-detskix-magazinov/">На страницу дизайн-проектов детских магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-detskix-magazinov-na-osnove-kollekcii-21-vek/">Ещё дизайн интерьера детских магазинов коллекции 21 ВЕК <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-detskogo-magazina-vinni-tc-yunimoll-kollekcii-21-vek/">Фотографии торгового оборудования в открытом детском магазине “Винни”, ТЦ Юнимолл, Новорижское ш., на основе коллекции “21 ВЕК” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovoj-mebeli-detskogo-magazina-vinni-otdel-odezhdy-tc-yunimoll-kollekcii-21-vek/">Фотографии торгового оборудования в открытом детском магазине “Винни”, зал одежды, ТЦ Юнимолл, Новорижское ш., на основе коллекции “21 ВЕК” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-detskogo-magazina-vinni-otdel-odezhdy-tc-dream-house-kollekcii-21-vek/">Фотографии торгового оборудования в открытом детском магазине “Винни”, отдел одежды, ТЦ “Dream House”, Барвиха, на основе коллекции “21 ВЕК” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-detskogo-magazina-vinni-otdel-obuvi-tc-dream-house-kollekcii-21-vek/">Фотографии торгового оборудования в открытом детском магазине “Винни”, отдел обуви, ТЦ “Dream House”, Барвиха, на основе коллекции “21 ВЕК” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<div class="related-row" data-count="3" id="related-row-2"><a class="related-item" href="/shopsart-preview/dizajn-interera-detskogo-magazina-na-osnove-torgovogo-oborudovaniya-21-vek/" title="Дизайн интерьера детского магазина на основе коллекции торгового оборудования “21 ВЕК”"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/8ca516d9351806faf00f.jpg"></span><span class="related-label">Дизайн интерьера детского магазина на основе коллекции торгового оборудования “21 ВЕК”</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-detskogo-magazina-igrushek-na-osnove-torgovogo-oborudovaniya-21-vek/" title="Дизайн интерьера детского магазина игрушек на основе коллекции торгового оборудования “21 ВЕК”"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/9ec55685b9eb26baa877.jpg"></span><span class="related-label">Дизайн интерьера детского магазина игрушек на основе коллекции торгового оборудования “21 ВЕК”</span></a><a class="related-item" data-sa-link href="/shopsart-preview/dizajn-interera-detskogo-magazina-vinni-odezhda-tc-yunimoll-mo-kollekciya-21-vek/" title="Дизайн интерьера отдела одежды сетевого детского магазина “Винни”, ТЦ “Юнимолл”, Новорижское ш., МО, на основе коллекции торгового оборудования “21 ВЕК”"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/e968cbf7547744271db7.jpg"></span><span class="related-label">Винни</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с фотографиями торгового оборудования в открытых детских магазинах.</p><p>Торговую мебель для магазинов, на основе коллекции оборудования “21 ВЕК”, поставила компания “Искусство интерьеров”. Узнать больше о наших коллекциях мебели для детских магазинов вы можете на странице торгового оборудования для детских магазинов.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>Торговая мебель, применяемая для презентации и размещения детской продукции, должна быть изготовлена из нетоксичного сырья. Нельзя упускать из виду критерий безопасности оборудования, даже если цена за него уж очень привлекательна. Также следует обратить внимание на его конструктивные особенности. К примеру, торговое оборудование, оснащенное элементами из бьющегося стекла или имеющее острые углы, не подходит для оснащения детского магазина. При выборе оборудования для продажи необходимо в первую очередь проявлять заботу о ваших главных клиентах – детях.</p><h3>Функции торговой мебели</h3><p>Современное оборудование для детских магазинов выполняет широкий спектр задач:</p><ul><li>вмещает большие объемы продукции;</li><li>обеспечивает эффектную презентацию товаров;</li><li>привлекает внимание детей и их родителей к представленным изделиям;</li><li>способствует созданию уютной и стильной атмосферы в торговом зале;</li><li>позволяет выполнить грамотную выкладку детских товаров;</li><li>может использоваться для зонирования торгового зала на отделы с разными товарными категориями;</li><li>повышает узнаваемость магазина;</li><li>помогает с максимальной пользой использовать площадь коммерческого помещения.</li></ul><p>Именно такую мебель для магазина детских товаров вы можете заказать в компании «Искусство интерьеров». У нас налажено изготовление торгового оборудования разных видов и стилей. Достаточно выбрать коллекцию мебели из каталога либо согласовать с нашими специалистами разработку эксклюзивной серии. Мы производим качественное и современное оборудование для магазинов в Москве и в других городах. Для его изготовления компания использует безопасные материалы (металл, дерево, МДФ, ЛДСП, стекло).</p><h3>Какая торговая мебель нужна в детском магазине</h3><p>Сегодня на рынке торговой мебели не составит большого труда найти и купить оборудование для детского магазина. Однако данная задача требует осмотрительности и осторожности. Следует знать, какая именно мебель нужна в первую очередь в таком заведении, а без чего можно обойтись.</p><p>Итак, для оснащения детского магазина понадобятся:</p><ul><li>торговые прилавки;</li><li>торговые стеллажи;</li><li>полки;</li><li>шкафы;</li><li>островные конструкции;</li><li>накопители;</li><li>кронштейны;</li><li>корзины;</li><li>гондолы;</li><li>вешала (если в магазине продается одежда для детей);</li><li>кассовый стол;</li><li>демонстрационные столы.</li></ul><p>Как уже было сказано выше, вся мебель в детском магазине должна быть экологически и конструктивно безвредной.</p><h3>Как выбрать торговое оборудование</h3><p>Какая торговая мебель больше подойдет для вашего коммерческого помещения? Ответ на этот вопрос кроется в размере общей площади торгового зала и в том, какой режим обслуживания вы планируете вести в магазине. Так, если объект будет функционировать по прилавочному типу обслуживания, то для его оснащения понадобятся витрины и стеллажи пристенного типа.</p><p>В торговых заведениях, работающих в режиме самообслуживания, возможно установить более широкий ассортимент оборудования для продажи. Например, можно разместить торговые стойки для развешивания одежды, витрины островного типа и накопительные корзины для распродажных изделий.</p><p>При выборе торговой мебели следует руководствоваться следующими критериями качества:</p><ul><li>1. Надежность конструкций. Оборудование должно быть прочным и устойчиво стоять в установленном месте. Недопустимо, чтобы мебель шаталась или было недостаточно тяжелой по весу. Иначе возрастает вероятность того, что ее использование повлечет за собой травму ребенка, ненароком опрокинувшего конструкцию.</li><li>2. Экологическая безопасность. Материалы, из которых изготовлена торговая мебель, не должны выделять токсичные испарения.</li><li>3. Конструктивная безопасность. Для оснащения детского магазина не подходит оборудование, имеющее потенциально травмирующие элементы.</li><li>4. Компактные размеры. В детском магазине необходимо обеспечить простор. Поэтому оборудование должно быть компактным, не громоздким.</li><li>5. Вместительность. Размеры изделий (ширина, высота, глубина) должны быть такими, чтобы в них поместилось много разнообразной продукции.</li><li>6. Модный и красивый дизайн. Обязательное условие – внешнее исполнение мебели должно понравиться маленьким покупателям, как, впрочем, и весь интерьер детского магазина.</li></ul><p>Помимо площади торгового помещения и схемы обслуживания в заведении, немаловажную роль при выборе оборудования для магазина играет ассортимент продаваемых изделий и целевая аудитория, для которой они предназначены. Исходя из этих факторов складывается дизайн детского магазина. Например, если в заведении представлены товары для новорожденных, то уместно использование оборудования и общего оформления зала в нежных пастельных тонах, а для презентации подростковой одежды больше подойдет мебель ярких оттенков.</p><p>Если в магазине продается детская одежда, то понадобятся конструкции следующих категорий:</p><ul><li>манекены (в полный рост и демоформы);</li><li>торговые стойки вращающегося и стационарного типа;</li><li>торговые вешала;</li><li>примерочные кабины;</li><li>зеркала в полный рост.</li></ul><p>Все это вы можете заказать у нас по приемлемым ценам! Просто свяжитесь с менеджерами компании и получите подробную консультацию по ассортименту торгового оборудования.</p><h3>Оборудование для детских магазинов коллекции 21 век</h3><p>Хотите наполнить торговый зал магазина атмосферой невинной и чистой нежности? В таком случае выберите для его оснащения серию торгового оборудования «21 век». Вы получите модную и в то же время изящную мебель. Данная серия отличается функциональностью, вместительностью и устойчивостью конструкций. Обратите внимание на фотографии торгового оборудования коллекции 21 век в открытых детских магазинах – и вы убедитесь в утонченной эстетике этих изделий. Здесь нет вычурности и витиеватости – только лаконичность, которая всегда актуальна. Кстати, эту коллекцию нередко выбирают наши клиенты, когда заказывают дизайн детских магазинов.</p><p>Если вам понравилась мебель серии «21 век», можете оформить заявку на сайте или использовать контактные данные компании «Искусство интерьеров».</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/detskie-magaziny-2/">Торгового оборудования <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-detskix-magazinov/">Заказывают дизайн детских магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-detskix-magazinax/">На страницу фотографий детских магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-detskix-magazinov-kollekcii-21-vek/">Посмотреть коллекцию 21 ВЕК полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-detskix-magazinov/">На страницу дизайн-проектов детских магазинов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-detskix-magazinov-na-osnove-kollekcii-21-vek/">Ещё дизайн интерьера детских магазинов коллекции 21 ВЕК <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-detskogo-magazina-vinni-tc-yunimoll-kollekcii-21-vek/">Фотографии торгового оборудования в открытом детском магазине “Винни”, ТЦ Юнимолл, Новорижское ш., на основе коллекции “21 ВЕК” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovoj-mebeli-detskogo-magazina-vinni-otdel-odezhdy-tc-yunimoll-kollekcii-21-vek/">Фотографии торгового оборудования в открытом детском магазине “Винни”, зал одежды, ТЦ Юнимолл, Новорижское ш., на основе коллекции “21 ВЕК” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-detskogo-magazina-vinni-otdel-odezhdy-tc-dream-house-kollekcii-21-vek/">Фотографии торгового оборудования в открытом детском магазине “Винни”, отдел одежды, ТЦ “Dream House”, Барвиха, на основе коллекции “21 ВЕК” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-detskogo-magazina-vinni-otdel-obuvi-tc-dream-house-kollekcii-21-vek/">Фотографии торгового оборудования в открытом детском магазине “Винни”, отдел обуви, ТЦ “Dream House”, Барвиха, на основе коллекции “21 ВЕК” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
 <div class="bottom">

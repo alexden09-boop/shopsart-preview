@@ -1,4 +1,26 @@
-/* Screen-only colour profiles; all album and thumbnail sources remain intact. */
+/* A bounded band of fine detail. The overlay fades out near black and
+   white so outlines cannot turn into light fringes. No re-encoding. */
+(() => {
+ const NS='http://www.w3.org/2000/svg';
+ const defs=document.createElementNS(NS,'svg');
+ defs.setAttribute('aria-hidden','true');
+ defs.setAttribute('focusable','false');
+ defs.setAttribute('width','0');defs.setAttribute('height','0');
+ defs.style.cssText='position:absolute;pointer-events:none;overflow:hidden';
+ const profiles={soft:[.21,.067],photo:[.145,.052],fine:[.08,.031],line:[.11,.040]};
+ defs.innerHTML='<defs>'+Object.entries(profiles).map(([name,[s,limit]])=>{
+  const ramp=Array.from({length:65},(_,i)=>(.5+limit*Math.tanh((i/64-.5)/limit)).toFixed(5)).join(' ');
+  const channels=['R','G','B'].map(c=>'<feFunc'+c+' type="table" tableValues="'+ramp+'"/>').join('');
+  return '<filter id="sa-lens-'+name+'" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">'+
+    '<feConvolveMatrix order="3" kernelMatrix="0 '+(-s)+' 0 '+(-s)+' '+4*s+' '+(-s)+' 0 '+(-s)+' 0" divisor="1" bias=".5" edgeMode="duplicate" preserveAlpha="true"/>'+
+    '<feComponentTransfer result="detail">'+channels+'</feComponentTransfer>'+
+    '<feBlend in="detail" in2="SourceGraphic" mode="overlay"/>'+
+    '</filter>';
+ }).join('')+'</defs>';
+ document.body.append(defs);
+})();
+
+;/* Screen-only colour profiles; all album and thumbnail sources remain intact. */
 (()=>{
  'use strict';
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -312,26 +334,35 @@ function punctuation(){
   if(!el||!p||reduced.matches||!el.animate)return;
   const q=point(el);
   if(!q||q.y<0||q.y>innerHeight)return;
-  const dx=clamp(p.x-q.x,-innerWidth*.85,innerWidth*.85);
-  const dy=clamp(p.y-q.y,-innerHeight*.72,innerHeight*.72);
+  // On a cross-page handoff the photo is the moving object. Keep the red
+  // punctuation beside its own heading, clear of the breadcrumb and copy.
+  const settle=el.matches('h1')&&!!root.dataset.saRoute;
+  const dx=settle?9:clamp(p.x-q.x,-innerWidth*.85,innerWidth*.85);
+  const dy=settle?12:clamp(p.y-q.y,-innerHeight*.72,innerHeight*.72);
   if(Math.abs(dx)+Math.abs(dy)<20)return;
   const target=el.querySelector('em')||el;
   if(!('pseudoElement' in KeyframeEffect.prototype)&&target===el)return;
   const params={duration:mobile.matches?520:690,easing:'cubic-bezier(.33,.04,.16,1)',fill:'backwards'};
+  if(settle){params.duration=310;params.delay=mobile.matches?95:145}
   if(target===el)params.pseudoElement='::after';
   const rise=Math.min(64,(Math.abs(dx)+Math.abs(dy))*.12);
   try{
    const a=target.animate([
     {transform:'translate('+dx+'px,'+dy+'px) scale(.74)',opacity:.2},
     {transform:'translate('+(dx*.5)+'px,'+(dy*.46-rise)+'px) scale(1.09)',opacity:1,offset:.46},
-    {transform:'translate(0,0) scale(1.24)',opacity:1,offset:.89},
+    {transform:'translate(0,0) scale('+(settle?1.09:1.24)+')',opacity:1,offset:.89},
     {transform:'none',opacity:1}
    ],params);
    if(target===el&&a.effect.pseudoElement!=='::after'){a.cancel();return}
    a.id='signature-point';
    const cancel=()=>a.cancel();
    reduced.addEventListener('change',cancel);
-   a.finished.catch(()=>{}).finally(()=>reduced.removeEventListener('change',cancel));
+   const events=['wheel','touchstart','pointerdown','keydown','pagehide'];
+   for(const name of events)window.addEventListener(name,cancel,{passive:true});
+   a.finished.catch(()=>{}).finally(()=>{
+    reduced.removeEventListener('change',cancel);
+    for(const name of events)window.removeEventListener(name,cancel);
+   });
   }catch{}
  }
  let memo;

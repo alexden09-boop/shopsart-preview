@@ -6,248 +6,7 @@
 <title>Дизайн интерьера магазинов подарков и сувениров — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -305,43 +64,43 @@ document.addEventListener('error',function(e){
    <div class="eyebrow"><i></i>Дизайн интерьера</div><h1>Дизайн интерьера магазинов подарков и сувениров</h1><div class="type-links" role="navigation" aria-label="По этому направлению"><a href="/shopsart-preview/magaziny-podarki-to/">Оборудование</a><span aria-current="page">Дизайн<small>11</small></span><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-podarkov/">Наши работы<small>6</small></a><a href="/shopsart-preview/dizajn-proekty-magazinov-podarkov/">Проектирование<small>3</small></a></div>
    <div class="shelf-line"><div class="shelf-count"><span data-tally aria-live="polite">11 проектов</span></div><div class="project-search"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"/></svg><input type="search" id="list-query" placeholder="Поиск по проектам" aria-label="Поиск по проектам"></div></div>
    <div class="samples "><article class="sample" data-group="">
-   <a href="/shopsart-preview/dizajn-interera-magazinov-podarkov-dlya-aeroportov-na-osnove-kollekcii-torgovogo-oborudovaniya-aerodar/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="987,1080,979,3,45,45" data-trace-src="/shopsart-preview/shared/contour/884a225e2f3ce19d0037.webp.json" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/7630c64e7a0eb8483aa2-496q80.webp 496w, /shopsart-preview/shared/lists/884a225e2f3ce19d0037.webp 794w" src="/shopsart-preview/shared/lists/884a225e2f3ce19d0037.webp" alt="Общий вид магазина подарков для аэропорта — дизайн интерьера магазинов подарков для аэропортов, АЭРОДАР"></span><span class="sample-caption"><strong>Дизайн интерьера магазинов подарков для аэропортов на основе коллекции торгового оборудования «АЭРОДАР»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-magazinov-podarkov-dlya-aeroportov-na-osnove-kollekcii-torgovogo-oborudovaniya-aerodar/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/7630c64e7a0eb8483aa2-496q80.webp 496w, /shopsart-preview/shared/lists/884a225e2f3ce19d0037.webp 794w" data-fidelity="fine" width="794" height="561" data-grade="987,1080,979,3,45,45" data-trace-src="/shopsart-preview/shared/contour/884a225e2f3ce19d0037.webp.json" loading="lazy" decoding="async" src="/shopsart-preview/shared/lists/884a225e2f3ce19d0037.webp" alt="Общий вид магазина подарков для аэропорта — дизайн интерьера магазинов подарков для аэропортов, АЭРОДАР"></span><span class="sample-caption"><strong>Дизайн интерьера магазинов подарков для аэропортов на основе коллекции торгового оборудования «АЭРОДАР»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/dizajn-interera-magazina-podarkov-kupi-slona-kollekciya-dar/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="969,1080,985,3,54,50" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/c1be5711693c6a5946e7-496q80.webp 496w, /shopsart-preview/media/cat/d345a1cfeefeb288.webp 794w" src="/shopsart-preview/media/cat/d345a1cfeefeb288.webp" alt="Общий вид прохода, островных стеллажей и стены с домашним декором, магазин Купи слона, коллекция ДАР" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера магазина подарков «Купи слона» на основе коллекции торгового оборудования «ДАР»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-magazina-podarkov-kupi-slona-kollekciya-dar/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/c1be5711693c6a5946e7-496q80.webp 496w, /shopsart-preview/media/cat/d345a1cfeefeb288.webp 794w" data-fidelity="fine" width="794" height="561" data-grade="969,1080,985,3,54,50" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/d345a1cfeefeb288.webp" alt="Общий вид прохода, островных стеллажей и стены с домашним декором, магазин Купи слона, коллекция ДАР" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера магазина подарков «Купи слона» на основе коллекции торгового оборудования «ДАР»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/dizajn-interera-magazina-podarkov-fixzone-kollekciya-dar/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="964,1029,1005,2,47,54" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/27fa9340ec8da3bf8828-496q80.webp 496w, /shopsart-preview/media/posts/8684fd9d80a8d35d.webp 794w" src="/shopsart-preview/media/posts/8684fd9d80a8d35d.webp" alt="Три островных стеллажа ДАР с кофемашинами, чайниками и блендерами в интерьере магазина FIXZONE" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера магазина подарков «FIXZONE» на основе коллекции торгового оборудования «ДАР»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-magazina-podarkov-fixzone-kollekciya-dar/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/27fa9340ec8da3bf8828-496q80.webp 496w, /shopsart-preview/media/posts/8684fd9d80a8d35d.webp 794w" data-fidelity="fine" width="794" height="561" data-grade="964,1029,1005,2,47,54" loading="lazy" decoding="async" src="/shopsart-preview/media/posts/8684fd9d80a8d35d.webp" alt="Три островных стеллажа ДАР с кофемашинами, чайниками и блендерами в интерьере магазина FIXZONE" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера магазина подарков «FIXZONE» на основе коллекции торгового оборудования «ДАР»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/dizajn-interera-magazina-podarkov-podarki-zdes-kollekciya-dar/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="963,1080,975,3,52,48" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/cb9e897662570b951682-496q80.webp 496w, /shopsart-preview/media/cat/0389beab4e49cafe.webp 794w" src="/shopsart-preview/media/cat/0389beab4e49cafe.webp" alt="Новогодняя выкладка на островном стеллаже и пристенных полках, магазин Подарки здесь, коллекция ДАР" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера магазина подарков «Подарки здесь» на основе коллекции торгового оборудования «ДАР»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-magazina-podarkov-podarki-zdes-kollekciya-dar/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/cb9e897662570b951682-496q80.webp 496w, /shopsart-preview/media/cat/0389beab4e49cafe.webp 794w" data-fidelity="fine" width="794" height="561" data-grade="963,1080,975,3,52,48" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/0389beab4e49cafe.webp" alt="Новогодняя выкладка на островном стеллаже и пристенных полках, магазин Подарки здесь, коллекция ДАР" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера магазина подарков «Подарки здесь» на основе коллекции торгового оборудования «ДАР»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/dizajn-interera-magazina-podarkov-youpiter-kollekciya-aerodar/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="991,1080,980,3,49,47" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/5e33094b8a212b0afc09-496q80.webp 496w, /shopsart-preview/media/journal/news9.webp 794w" src="/shopsart-preview/media/journal/news9.webp" alt="Красный островной стол с украшениями, касса с геометрическим рисунком и платки на панели в интерьере YOUPITER" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера магазина подарков «YOUPITER» на основе коллекции торгового оборудования «АЭРОДАР»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-magazina-podarkov-youpiter-kollekciya-aerodar/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/5e33094b8a212b0afc09-496q80.webp 496w, /shopsart-preview/media/journal/news9.webp 794w" data-fidelity="fine" width="794" height="561" data-grade="991,1080,980,3,49,47" loading="lazy" decoding="async" src="/shopsart-preview/media/journal/news9.webp" alt="Красный островной стол с украшениями, касса с геометрическим рисунком и платки на панели в интерьере YOUPITER" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера магазина подарков «YOUPITER» на основе коллекции торгового оборудования «АЭРОДАР»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/dizajn-interera-magazina-podarkov-mars-kollekciya-aerodar/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="996,1065,983,2,50,52" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/db7dcee52912a012d415-496q80.webp 496w, /shopsart-preview/media/journal/news8.webp 794w" src="/shopsart-preview/media/journal/news8.webp" alt="Красные островные стеллажи, пристенные полки и фигурный световой контур под потолком в интерьере Mars" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера магазина подарков «Mars» на основе коллекции торгового оборудования «АЭРОДАР»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-magazina-podarkov-mars-kollekciya-aerodar/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/db7dcee52912a012d415-496q80.webp 496w, /shopsart-preview/media/journal/news8.webp 794w" data-fidelity="fine" width="794" height="561" data-grade="996,1065,983,2,50,52" loading="lazy" decoding="async" src="/shopsart-preview/media/journal/news8.webp" alt="Красные островные стеллажи, пристенные полки и фигурный световой контур под потолком в интерьере Mars" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера магазина подарков «Mars» на основе коллекции торгового оборудования «АЭРОДАР»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/dizajn-interera-magazina-podarkov-podarki-dlya-vas-kollekciya-belyj-stil/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="963,1080,979,2,45,47" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/5ca37b70e05d4545da95-496q80.webp 496w, /shopsart-preview/media/posts/eddc2b238c482b12.webp 794w" src="/shopsart-preview/media/posts/eddc2b238c482b12.webp" alt="Овальный стол с подарками, белые подсвеченные стеллажи БЕЛЫЙ СТИЛЬ и остеклённый вход магазина Подарки для вас" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера магазина подарков «Подарки для вас» на основе коллекции торгового оборудования «БЕЛЫЙ СТИЛЬ»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-magazina-podarkov-podarki-dlya-vas-kollekciya-belyj-stil/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/5ca37b70e05d4545da95-496q80.webp 496w, /shopsart-preview/media/posts/eddc2b238c482b12.webp 794w" data-fidelity="photo" width="794" height="561" data-grade="963,1080,979,2,45,47" loading="lazy" decoding="async" src="/shopsart-preview/media/posts/eddc2b238c482b12.webp" alt="Овальный стол с подарками, белые подсвеченные стеллажи БЕЛЫЙ СТИЛЬ и остеклённый вход магазина Подарки для вас" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера магазина подарков «Подарки для вас» на основе коллекции торгового оборудования «БЕЛЫЙ СТИЛЬ»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/dizajn-interera-magazina-podarkov-dlya-doma-kollekciya-korichnevaya-klassika/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1015,1080,951,0,46,43" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/9eae9f489b75f5e57f81-496q80.webp 496w, /shopsart-preview/media/journal/news7.webp 794w" src="/shopsart-preview/media/journal/news7.webp" alt="Два ряда коричневых торговых шкафов, зелёный кассовый прилавок и стол с чайной посудой в интерьере магазина подарков для дома" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера магазина подарков для дома на основе коллекции торгового оборудования «КОРИЧНЕВАЯ КЛАССИКА»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-magazina-podarkov-dlya-doma-kollekciya-korichnevaya-klassika/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/9eae9f489b75f5e57f81-496q80.webp 496w, /shopsart-preview/media/journal/news7.webp 794w" data-fidelity="fine" width="794" height="561" data-grade="1015,1080,951,0,46,43" loading="lazy" decoding="async" src="/shopsart-preview/media/journal/news7.webp" alt="Два ряда коричневых торговых шкафов, зелёный кассовый прилавок и стол с чайной посудой в интерьере магазина подарков для дома" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера магазина подарков для дома на основе коллекции торгового оборудования «КОРИЧНЕВАЯ КЛАССИКА»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/dizajn-interera-antikvarnogo-magazina-kollekciya-korichnevaya-klassika/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1033,1080,951,0,47,47" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/3d1e0d3c5a1452dfd685-496q80.webp 496w, /shopsart-preview/media/journal/news6.webp 794w" src="/shopsart-preview/media/journal/news6.webp" alt="Пристенные шкафы по обеим сторонам зала, стол с вазой и люстра в интерьере антикварного магазина" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера антикварного магазина на основе коллекции торгового оборудования «КОРИЧНЕВАЯ КЛАССИКА»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-antikvarnogo-magazina-kollekciya-korichnevaya-klassika/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/3d1e0d3c5a1452dfd685-496q80.webp 496w, /shopsart-preview/media/journal/news6.webp 794w" data-fidelity="fine" width="794" height="561" data-grade="1033,1080,951,0,47,47" loading="lazy" decoding="async" src="/shopsart-preview/media/journal/news6.webp" alt="Пристенные шкафы по обеим сторонам зала, стол с вазой и люстра в интерьере антикварного магазина" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера антикварного магазина на основе коллекции торгового оборудования «КОРИЧНЕВАЯ КЛАССИКА»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/dizajn-interera-magazina-kosmetiki-i-parfyumerii-pastel-kollekciya-oazis/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="964,1080,955,3,42,51" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/dbb56b4330d01d0d84b5-496q80.webp 496w, /shopsart-preview/media/cat/4d838c0e3172211b.webp 794w" src="/shopsart-preview/media/cat/4d838c0e3172211b.webp" alt="Дизайн магазина косметики Пастель с перфорированными панелями ОАЗИС" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера магазина косметики и парфюмерии «Пастель» на основе коллекции торгового оборудования «ОАЗИС»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-magazina-kosmetiki-i-parfyumerii-pastel-kollekciya-oazis/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/dbb56b4330d01d0d84b5-496q80.webp 496w, /shopsart-preview/media/cat/4d838c0e3172211b.webp 794w" data-fidelity="fine" width="794" height="561" data-grade="964,1080,955,3,42,51" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/4d838c0e3172211b.webp" alt="Дизайн магазина косметики Пастель с перфорированными панелями ОАЗИС" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера магазина косметики и парфюмерии «Пастель» на основе коллекции торгового оборудования «ОАЗИС»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/dizajn-interera-detskogo-magazina-igrushek-malyshnya-kollekciya-oazis/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="963,1080,980,2,42,45" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/f40e8787eb9444dc2a16-496q80.webp 496w, /shopsart-preview/media/posts/fe1fe9da90c01b2b.webp 794w" src="/shopsart-preview/media/posts/fe1fe9da90c01b2b.webp" alt="Дизайн детского магазина МАЛЫШНЯ с перфорированными стойками ОАЗИС" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера детского магазина игрушек «МАЛЫШНЯ» на основе коллекции торгового оборудования «ОАЗИС»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-detskogo-magazina-igrushek-malyshnya-kollekciya-oazis/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/f40e8787eb9444dc2a16-496q80.webp 496w, /shopsart-preview/media/posts/fe1fe9da90c01b2b.webp 794w" data-fidelity="fine" width="794" height="561" data-grade="963,1080,980,2,42,45" loading="lazy" decoding="async" src="/shopsart-preview/media/posts/fe1fe9da90c01b2b.webp" alt="Дизайн детского магазина МАЛЫШНЯ с перфорированными стойками ОАЗИС" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера детского магазина игрушек «МАЛЫШНЯ» на основе коллекции торгового оборудования «ОАЗИС»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article></div><div hidden class="no-projects"><p>По вашему запросу ничего не найдено.</p><button class="under" data-reset>Сбросить фильтры</button></div></section><div class="wrap related-preview" id="related-examples"><section class="related-group" aria-labelledby="related-title-1">
 <div class="related-head"><h2 id="related-title-1" title="Торговое оборудование для магазинов подарков и сувениров">Торговое оборудование для магазинов подарков и сувениров</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-1" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-1" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-1"><a class="related-item" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-podarkov-kollekcii-dar/" title="Коллекция торгового оборудования «ДАР» для магазинов подарков и сувениров"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/posts/da5497476a39fdea.webp"></span><span class="related-label">Дар</span></a><a class="related-item" href="/shopsart-preview/ostrovnye-stojki-dlya-suvenirnoj-produkcii-i-podarkov/" title="Островные стойки для сувенирной продукции и подарков"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/journal/stories0.webp"></span><span class="related-label">Островные стойки для сувенирной продукции и подарков</span></a><a class="related-item" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-podarkov-kollekcii-oazis/" title="Коллекция торгового оборудования «ОАЗИС» для магазинов подарков и сувениров"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/posts/7e246a3fa9dca7cf.webp"></span><span class="related-label">Оазис</span></a></div></section><section class="related-group" aria-labelledby="related-title-2">
+<div class="related-row" data-count="3" id="related-row-1"><a class="related-item" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-podarkov-kollekcii-dar/" title="Коллекция торгового оборудования «ДАР» для магазинов подарков и сувениров"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/posts/da5497476a39fdea.webp"></span><span class="related-label">Дар</span></a><a class="related-item" href="/shopsart-preview/ostrovnye-stojki-dlya-suvenirnoj-produkcii-i-podarkov/" title="Островные стойки для сувенирной продукции и подарков"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/journal/stories0.webp"></span><span class="related-label">Островные стойки для сувенирной продукции и подарков</span></a><a class="related-item" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-podarkov-kollekcii-oazis/" title="Коллекция торгового оборудования «ОАЗИС» для магазинов подарков и сувениров"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/posts/7e246a3fa9dca7cf.webp"></span><span class="related-label">Оазис</span></a></div></section><section class="related-group" aria-labelledby="related-title-2">
 <div class="related-head"><h2 id="related-title-2" title="Дизайн-проекты магазинов подарков и сувениров">Дизайн-проекты магазинов подарков и сувениров</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-2" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-2" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-2"><a class="related-item" href="/shopsart-preview/dizajn-proekt-magazina-podarkov-larec/" title="Дизайн-проект магазина подарков и сувениров “Ларец” на основе коллекции торгового оборудования “КОРИЧНЕВАЯ КЛАССИКА”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/5443eabd63704a55073a.jpg"></span><span class="related-label">Ларец</span></a><a class="related-item" href="/shopsart-preview/dizajn-proekt-magazina-podarki-dream/" title="Дизайн-проект магазина подарков и сувениров “Dream” на основе коллекции торгового оборудования “КОРИЧНЕВАЯ КЛАССИКА”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/85c094507058d02327a8.jpg"></span><span class="related-label">Dream</span></a><a class="related-item" href="/shopsart-preview/dizajn-proekt-salona-yuvelirnyx-podarkov-ostrov-sokrovishh/" title="Дизайн-проект салона ювелирных подарков «Остров сокровищ» г. Троицк на основе коллекции торгового оборудования «КОРИЧНЕВАЯ КЛАССИКА»"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/5091150656de5140e1b9.jpg"></span><span class="related-label">Остров сокровищ</span></a></div></section><section class="related-group" aria-labelledby="related-title-3">
+<div class="related-row" data-count="3" id="related-row-2"><a class="related-item" data-sa-link href="/shopsart-preview/dizajn-proekt-magazina-podarkov-larec/" title="Дизайн-проект магазина подарков и сувениров “Ларец” на основе коллекции торгового оборудования “КОРИЧНЕВАЯ КЛАССИКА”"><span class="related-photo"><img data-fidelity="line" width="800" height="567" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/5443eabd63704a55073a.jpg"></span><span class="related-label">Ларец</span></a><a class="related-item" data-sa-link href="/shopsart-preview/dizajn-proekt-magazina-podarki-dream/" title="Дизайн-проект магазина подарков и сувениров “Dream” на основе коллекции торгового оборудования “КОРИЧНЕВАЯ КЛАССИКА”"><span class="related-photo"><img data-fidelity="line" width="800" height="567" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/85c094507058d02327a8.jpg"></span><span class="related-label">Dream</span></a><a class="related-item" data-sa-link href="/shopsart-preview/dizajn-proekt-salona-yuvelirnyx-podarkov-ostrov-sokrovishh/" title="Дизайн-проект салона ювелирных подарков «Остров сокровищ» г. Троицк на основе коллекции торгового оборудования «КОРИЧНЕВАЯ КЛАССИКА»"><span class="related-photo"><img data-fidelity="line" width="800" height="567" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/5091150656de5140e1b9.jpg"></span><span class="related-label">Остров сокровищ</span></a></div></section><section class="related-group" aria-labelledby="related-title-3">
 <div class="related-head"><h2 id="related-title-3" title="Фотографии открытых магазинов подарков и сувениров">Фотографии открытых магазинов подарков и сувениров</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-3" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-3" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-3"><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-podarkov-v-gostinice-radisson-slavyanskaya-kollekciya-belyj-stil/" title="Фотографии торгового оборудования в открытом магазине подарков и сувениров в гостинице “Radisson Slavyanskaya”, г. Москва, пл. Европы, д. 2, на основе коллекции “БЕЛЫЙ СТИЛЬ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/6da4d467150df122ffb8.jpg"></span><span class="related-label">Radisson Slavyanskaya</span></a><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-podarkov-ostrov-sokrovishh-v-troicke-kollekciya-korichnevaya-klassika/" title="Фотографии торгового оборудования в открытом магазине подарков и ювелирных украшений «Остров Сокровищ», г. Троицк, на основе коллекции «КОРИЧНЕВАЯ КЛАССИКА»"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/048577390e73243b3fa3.jpg"></span><span class="related-label">Остров Сокровищ</span></a><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-podarkov-v-tc-yunimoll-kollekciya-belyj-stil/" title="Фотографии торгового оборудования в открытом островном магазине подарков и сувениров в ТЦ “Юнимолл”, Новорижское шоссе, на основе коллекции “БЕЛЫЙ СТИЛЬ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/ac3114e27d88bd670cbf.jpg"></span><span class="related-label">Юнимолл</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с дизайном интерьера для магазинов подарков и сувениров, находящихся в Москве и других городах России.</p><p>Дизайн интерьера магазинов и дизайн торгового оборудования создан компанией “Искусство интерьеров”, на основе коллекций торговой мебели собственной разработки. Узнать больше о наших коллекциях мебели для магазинов Вы можете на странице торгового оборудования для магазинов и бизнеса.</p><p>На производстве мы можем изготовить торговое оборудование на заказ конкретно для вашего магазина – по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели для детского магазина следуя вашим пожеланиям.</p><h3>Примеры наших работ – 3D визуализация магазинов подарков</h3><p>Успешные магазины могут много чем отличаться друг от друга, но есть и одна общая черта – все они выгодно отличаются «продающими» интерьерами. Действительно, уже доказано, что интерьер магазина имеет огромное влияние на объем продаж. Качественная и продуманная организация торгового пространства способна создать наилучшие условия для покупок, привлечь покупателей, а также в целом произвести приятное впечатление.</p><p>В этом разделе вы можете ознакомиться с нашими работами по 3D визуализации магазинов подарков и сувениров. Посмотрите внимательно, оцените общий стиль, расположение торговых зон и оборудования, а также степень освещенности. Все элементы интерьера гармонично сочетаются, создают единый ансамбль. Достоинство 3D визуализации как раз в том и заключается, что она позволят воссоздать интерьер будущего магазина в деталях еще на стадии проектирования.</p><h3>Преимущества эффективного дизайна интерьера магазина</h3><ul><li>Вызывает лояльность покупателей.</li><li>Способствует увеличению объема продаж.</li><li>Позволяет позиционировать товары в лучшем свете.</li><li>Привлекает новых покупателей.</li><li>Обеспечивает свободный доступ к товарам.</li><li>И т.д.</li></ul><p>Словом, правильный дизайн магазина играет огромную роль. Удобный во всех смыслах магазин с ярким дизайном запомнится покупателю, и он обязательно вернется снова. Нашим клиентам мы предлагаем эффективные дизайнерские решения. Также на ваш выбор нестандартное торговое оборудование для магазина.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/dizajn-interera-magazinov/">Интерьер магазина <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/magaziny-podarki-to/">На страницу торгового оборудования для магазинов подарков <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-magazinov-podarkov/">На страницу дизайн-проектов магазинов подарков <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-podarkov/">На страницу фотографий магазинов подарков <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-podarkov-dlya-aeroportov-na-osnove-kollekcii-torgovogo-oborudovaniya-aerodar/">Дизайн интерьера магазинов подарков для аэропортов на основе коллекции торгового оборудования «АЭРОДАР» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-podarkov-kupi-slona-kollekciya-dar/">Дизайн интерьера магазина подарков «Купи слона» на основе коллекции торгового оборудования «ДАР» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-podarkov-fixzone-kollekciya-dar/">Дизайн интерьера магазина подарков «FIXZONE» на основе коллекции торгового оборудования «ДАР» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-podarkov-podarki-zdes-kollekciya-dar/">Дизайн интерьера магазина подарков «Подарки здесь» на основе коллекции торгового оборудования «ДАР» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-podarkov-youpiter-kollekciya-aerodar/">Дизайн интерьера магазина подарков «YOUPITER» на основе коллекции торгового оборудования «АЭРОДАР» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-podarkov-mars-kollekciya-aerodar/">Дизайн интерьера магазина подарков «Mars» на основе коллекции торгового оборудования «АЭРОДАР» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-podarkov-podarki-dlya-vas-kollekciya-belyj-stil/">Дизайн интерьера магазина подарков «Подарки для вас» на основе коллекции торгового оборудования «БЕЛЫЙ СТИЛЬ» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-podarkov-dlya-doma-kollekciya-korichnevaya-klassika/">Дизайн интерьера магазина подарков для дома на основе коллекции торгового оборудования «КОРИЧНЕВАЯ КЛАССИКА» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-antikvarnogo-magazina-kollekciya-korichnevaya-klassika/">Дизайн интерьера антикварного магазина на основе коллекции торгового оборудования «КОРИЧНЕВАЯ КЛАССИКА» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-kosmetiki-i-parfyumerii-pastel-kollekciya-oazis/">Дизайн интерьера магазина косметики и парфюмерии «Пастель» на основе коллекции торгового оборудования «ОАЗИС» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-detskogo-magazina-igrushek-malyshnya-kollekciya-oazis/">Дизайн интерьера детского магазина игрушек «МАЛЫШНЯ» на основе коллекции торгового оборудования «ОАЗИС» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<div class="related-row" data-count="3" id="related-row-3"><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-podarkov-v-gostinice-radisson-slavyanskaya-kollekciya-belyj-stil/" title="Фотографии торгового оборудования в открытом магазине подарков и сувениров в гостинице “Radisson Slavyanskaya”, г. Москва, пл. Европы, д. 2, на основе коллекции “БЕЛЫЙ СТИЛЬ”"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/6da4d467150df122ffb8.jpg"></span><span class="related-label">Radisson Slavyanskaya</span></a><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-podarkov-ostrov-sokrovishh-v-troicke-kollekciya-korichnevaya-klassika/" title="Фотографии торгового оборудования в открытом магазине подарков и ювелирных украшений «Остров Сокровищ», г. Троицк, на основе коллекции «КОРИЧНЕВАЯ КЛАССИКА»"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/048577390e73243b3fa3.jpg"></span><span class="related-label">Остров Сокровищ</span></a><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-podarkov-v-tc-yunimoll-kollekciya-belyj-stil/" title="Фотографии торгового оборудования в открытом островном магазине подарков и сувениров в ТЦ “Юнимолл”, Новорижское шоссе, на основе коллекции “БЕЛЫЙ СТИЛЬ”"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/ac3114e27d88bd670cbf.jpg"></span><span class="related-label">Юнимолл</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с дизайном интерьера для магазинов подарков и сувениров, находящихся в Москве и других городах России.</p><p>Дизайн интерьера магазинов и дизайн торгового оборудования создан компанией “Искусство интерьеров”, на основе коллекций торговой мебели собственной разработки. Узнать больше о наших коллекциях мебели для магазинов Вы можете на странице торгового оборудования для магазинов и бизнеса.</p><p>На производстве мы можем изготовить торговое оборудование на заказ конкретно для вашего магазина – по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели для детского магазина следуя вашим пожеланиям.</p><h3>Примеры наших работ – 3D визуализация магазинов подарков</h3><p>Успешные магазины могут много чем отличаться друг от друга, но есть и одна общая черта – все они выгодно отличаются «продающими» интерьерами. Действительно, уже доказано, что интерьер магазина имеет огромное влияние на объем продаж. Качественная и продуманная организация торгового пространства способна создать наилучшие условия для покупок, привлечь покупателей, а также в целом произвести приятное впечатление.</p><p>В этом разделе вы можете ознакомиться с нашими работами по 3D визуализации магазинов подарков и сувениров. Посмотрите внимательно, оцените общий стиль, расположение торговых зон и оборудования, а также степень освещенности. Все элементы интерьера гармонично сочетаются, создают единый ансамбль. Достоинство 3D визуализации как раз в том и заключается, что она позволят воссоздать интерьер будущего магазина в деталях еще на стадии проектирования.</p><h3>Преимущества эффективного дизайна интерьера магазина</h3><ul><li>Вызывает лояльность покупателей.</li><li>Способствует увеличению объема продаж.</li><li>Позволяет позиционировать товары в лучшем свете.</li><li>Привлекает новых покупателей.</li><li>Обеспечивает свободный доступ к товарам.</li><li>И т.д.</li></ul><p>Словом, правильный дизайн магазина играет огромную роль. Удобный во всех смыслах магазин с ярким дизайном запомнится покупателю, и он обязательно вернется снова. Нашим клиентам мы предлагаем эффективные дизайнерские решения. Также на ваш выбор нестандартное торговое оборудование для магазина.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/dizajn-interera-magazinov/">Интерьер магазина <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/magaziny-podarki-to/">На страницу торгового оборудования для магазинов подарков <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-magazinov-podarkov/">На страницу дизайн-проектов магазинов подарков <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-podarkov/">На страницу фотографий магазинов подарков <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-podarkov-dlya-aeroportov-na-osnove-kollekcii-torgovogo-oborudovaniya-aerodar/">Дизайн интерьера магазинов подарков для аэропортов на основе коллекции торгового оборудования «АЭРОДАР» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-podarkov-kupi-slona-kollekciya-dar/">Дизайн интерьера магазина подарков «Купи слона» на основе коллекции торгового оборудования «ДАР» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-podarkov-fixzone-kollekciya-dar/">Дизайн интерьера магазина подарков «FIXZONE» на основе коллекции торгового оборудования «ДАР» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-podarkov-podarki-zdes-kollekciya-dar/">Дизайн интерьера магазина подарков «Подарки здесь» на основе коллекции торгового оборудования «ДАР» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-podarkov-youpiter-kollekciya-aerodar/">Дизайн интерьера магазина подарков «YOUPITER» на основе коллекции торгового оборудования «АЭРОДАР» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-podarkov-mars-kollekciya-aerodar/">Дизайн интерьера магазина подарков «Mars» на основе коллекции торгового оборудования «АЭРОДАР» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-podarkov-podarki-dlya-vas-kollekciya-belyj-stil/">Дизайн интерьера магазина подарков «Подарки для вас» на основе коллекции торгового оборудования «БЕЛЫЙ СТИЛЬ» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-podarkov-dlya-doma-kollekciya-korichnevaya-klassika/">Дизайн интерьера магазина подарков для дома на основе коллекции торгового оборудования «КОРИЧНЕВАЯ КЛАССИКА» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-antikvarnogo-magazina-kollekciya-korichnevaya-klassika/">Дизайн интерьера антикварного магазина на основе коллекции торгового оборудования «КОРИЧНЕВАЯ КЛАССИКА» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-kosmetiki-i-parfyumerii-pastel-kollekciya-oazis/">Дизайн интерьера магазина косметики и парфюмерии «Пастель» на основе коллекции торгового оборудования «ОАЗИС» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-detskogo-magazina-igrushek-malyshnya-kollekciya-oazis/">Дизайн интерьера детского магазина игрушек «МАЛЫШНЯ» на основе коллекции торгового оборудования «ОАЗИС» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
 <div class="bottom">

@@ -6,248 +6,7 @@
 <title>Фотографии торгового оборудования в открытых магазинах цветов — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -305,22 +64,22 @@ document.addEventListener('error',function(e){
    <div class="eyebrow"><i></i>Реализованные магазины</div><h1>Фотографии торгового оборудования в открытых магазинах цветов</h1><div class="type-links" role="navigation" aria-label="По этому направлению"><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-cvetov/">Оборудование</a><a href="/shopsart-preview/dizajn-interera-magazinov-cvetov/">Дизайн<small>6</small></a><span aria-current="page">Наши работы<small>3</small></span></div>
    <div class="shelf-line"><div class="shelf-count"><span data-tally aria-live="polite">3 проекта</span></div><a class="txt" href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Все направления <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
    <div class="samples "><article class="sample" data-group="">
-   <a href="/shopsart-preview/fotografii-otkrytogo-magazina-cvetov/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.655172"><img data-grade="963,1080,976,1,56,51" data-trace-src="/shopsart-preview/shared/contour/44de66d8db7153b7e557.jpg.json" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/919af83d92c8b3fac422-240q80.webp 240w" src="/shopsart-preview/shared/lists/44de66d8db7153b7e557.jpg" alt="Фотографии открытого магазина цветов"></span><span class="sample-caption"><strong>Фотографии открытого магазина цветов “BARBARA” г. Москва на основе коллекции “АРОМАТНЫЙ МИР”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/fotografii-otkrytogo-magazina-cvetov/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.655172"><img data-fidelity="fine" width="240" height="145" data-grade="963,1080,976,1,56,51" data-trace-src="/shopsart-preview/shared/contour/44de66d8db7153b7e557.jpg.json" loading="lazy" decoding="async" src="/shopsart-preview/shared/lists/44de66d8db7153b7e557.jpg" alt="Фотографии открытого магазина цветов"></span><span class="sample-caption"><strong>Фотографии открытого магазина цветов “BARBARA” г. Москва на основе коллекции “АРОМАТНЫЙ МИР”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/fotografii-otkrytogo-magazina-cvetov-2/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.655172"><img data-grade="983,1080,951,3,50,55" data-trace-src="/shopsart-preview/shared/contour/8bc8f8a22c2c64bf46f4.jpg.json" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/6d90325cc74ece78c619-240q80.webp 240w" src="/shopsart-preview/shared/lists/8bc8f8a22c2c64bf46f4.jpg" alt="Магазин цветов Бизнес Букет"></span><span class="sample-caption"><strong>Фотографии открытого магазина цветов “Бизнес Букет” в Зеленограде на основе коллекции “АРОМАТНЫЙ МИР”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/fotografii-otkrytogo-magazina-cvetov-2/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.655172"><img data-fidelity="fine" width="240" height="145" data-grade="983,1080,951,3,50,55" data-trace-src="/shopsart-preview/shared/contour/8bc8f8a22c2c64bf46f4.jpg.json" loading="lazy" decoding="async" src="/shopsart-preview/shared/lists/8bc8f8a22c2c64bf46f4.jpg" alt="Магазин цветов Бизнес Букет"></span><span class="sample-caption"><strong>Фотографии открытого магазина цветов “Бизнес Букет” в Зеленограде на основе коллекции “АРОМАТНЫЙ МИР”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/fotografii-otkrytogo-magazina-cvetov-3/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.655172"><img data-grade="998,1080,1009,1,54,44" data-trace-src="/shopsart-preview/shared/contour/17a75409168c3534d2ea.jpg.json" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/34f570174f78397a3cfd-240q80.webp 240w" src="/shopsart-preview/shared/lists/17a75409168c3534d2ea.jpg" alt="Фотографии магазина цветов Бизнес Букет"></span><span class="sample-caption"><strong>Фотографии открытого магазина цветов “Бизнес Букет” г. Москва на основе коллекции “АРОМАТНЫЙ МИР”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/fotografii-otkrytogo-magazina-cvetov-3/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.655172"><img data-fidelity="fine" width="240" height="145" data-grade="998,1080,1009,1,54,44" data-trace-src="/shopsart-preview/shared/contour/17a75409168c3534d2ea.jpg.json" loading="lazy" decoding="async" src="/shopsart-preview/shared/lists/17a75409168c3534d2ea.jpg" alt="Фотографии магазина цветов Бизнес Букет"></span><span class="sample-caption"><strong>Фотографии открытого магазина цветов “Бизнес Букет” г. Москва на основе коллекции “АРОМАТНЫЙ МИР”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article></div><div hidden class="no-projects"><p>По вашему запросу ничего не найдено.</p><button class="under" data-reset>Сбросить фильтры</button></div></section><div class="wrap related-preview" id="related-examples"><section class="related-group" aria-labelledby="related-title-1">
 <div class="related-head"><h2 id="related-title-1" title="Торговое оборудование для магазинов цветов">Торговое оборудование для магазинов цветов</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-1" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-1" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="2" id="related-row-1"><a class="related-item" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-cvetov-kollekcii-buket/" title="Коллекция торгового оборудования “БУКЕТ” для магазинов цветов"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/75c9beae268a3e5088bb.jpg"></span><span class="related-label">Букет</span></a><a class="related-item" href="/shopsart-preview/torgovoe-oborudovanie-dlya-cvetochnyx-magazinov-aromatnyj-mir/" title="Коллекция торгового оборудования “АРОМАТНЫЙ МИР” для магазинов цветов"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/d48ec3e174ee921cc24d.jpg"></span><span class="related-label">Ароматный мир</span></a></div></section><section class="related-group" aria-labelledby="related-title-2">
+<div class="related-row" data-count="2" id="related-row-1"><a class="related-item" href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-cvetov-kollekcii-buket/" title="Коллекция торгового оборудования “БУКЕТ” для магазинов цветов"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/75c9beae268a3e5088bb.jpg"></span><span class="related-label">Букет</span></a><a class="related-item" href="/shopsart-preview/torgovoe-oborudovanie-dlya-cvetochnyx-magazinov-aromatnyj-mir/" title="Коллекция торгового оборудования “АРОМАТНЫЙ МИР” для магазинов цветов"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/related/d48ec3e174ee921cc24d.jpg"></span><span class="related-label">Ароматный мир</span></a></div></section><section class="related-group" aria-labelledby="related-title-2">
 <div class="related-head"><h2 id="related-title-2" title="Дизайн интерьера магазинов цветов">Дизайн интерьера магазинов цветов</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-2" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-2" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-2"><a class="related-item" href="/shopsart-preview/dizajn-interera-2-magazina-cvetov-kollekciya-torgovogo-oborudovaniya-buket/" title="Дизайн интерьера 2 магазина цветов на основе коллекции торгового оборудования “БУКЕТ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/6550a81c7ca45ab7bc61.jpg"></span><span class="related-label">БУКЕТ · № 2</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-magazina-cvetov-kollekciya-torgovogo-oborudovaniya-buket/" title="Дизайн интерьера магазина цветов на основе коллекции торгового оборудования “БУКЕТ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/8248b018a0b354e944e3.jpg"></span><span class="related-label">БУКЕТ</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-3-magazina-cvetov-kollekciya-torgovogo-oborudovaniya-buket/" title="Дизайн интерьера 3 магазина цветов на основе коллекции торгового оборудования “БУКЕТ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/179613bbc5f43936f5a9.jpg"></span><span class="related-label">БУКЕТ · № 3</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с фотографиями торгового оборудования в открытых магазинах цветов, находящихся в Москве и других городах России.</p><p>Мебель для магазинов цветов: подставка для магазина цветов, стол флориста, стеллаж для магазина цветов, витрина для магазина цветов, стойка для магазина цветов и другое оборудование для магазинов, на основе коллекций торговой мебели, произвела и поставила компания “Искусство интерьеров”. Узнать больше о наших коллекциях мебели для магазинов Вы можете на странице торгового оборудования на заказ.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>Решили открыть собственный цветочный магазин? Это отличная идея. Бизнес на продаже цветов является прибыльным делом. Спрос на флористическую продукцию наблюдается круглогодично. Однако для успешного развития бизнеса недостаточно разнообразия букетов в магазине. Важно, чтобы сама атмосфера в нем привлекала покупателей. Для этого необходимо как минимум приобрести функциональное торговое оборудование со стильным дизайном. В данной статье мы расскажем о самых востребованных видах оснащения для цветочных магазинов. Также вы узнаете, какие нюансы следует учитывать при выборе торговых конструкций. Соблюдение наших рекомендаций поможет правильно оборудовать объект.</p><h3>Какая торговая мебель необходима в цветочном магазине</h3><p>Оснащение выставочного зала требует особого внимания, поскольку именно в этой зоне коммерческого заведения происходит процесс выбора покупателем товара – букета, растения в горшочке и т.д. Обустройство магазина следует выполнять в строгом соответствии с нормативами. Однако при этом желательно приложить усилия для того, чтобы в помещении было уютно. Покупатели должны видеть приятную обстановку и со вкусом подобранный интерьер. Стильная торговая мебель поможет добиться этих целей. К тому же, с её помощью персоналу магазина будет легче выполнить правильную выкладку ассортимента цветов.</p><h3>Витрины и торговые стеллажи</h3><p>Данные торговые конструкции чаще всего используются в цветочных магазинах. Важно правильно расставить это оборудование в торговом зале – так, чтобы размещённые на них флористические композиции бросались в глаза покупателям сразу при входе в заведение. Ещё лучше, если они будут заметны с улицы.</p><p>При выборе торговых стеллажей следует заранее подумать о том, какой объем товара вы планируете на них разместить. Специалисты рекомендуют использовать для оснащения магазина цветов торговые конструкции средних размеров. Дело в том, что стеллажи со слишком широкими полками будут смотреться как полупустые, недостаточно заполненные товаром, особенно в сезон горячих продаж (например, перед 1 сентября или 8 марта), когда покупатели разбирают букеты один за другим. Узкая мебель для магазина цветов тоже не годится, поскольку она неудобна в применении. На ней трудно разместить вазоны.</p><p>Однако размеры – не единственный критерий при выборе стеллажей. Следует обращать внимание на то, из какого материала изготовлено оборудование для цветочного магазина. Лучше отказаться от пластиковых торговых конструкций. Такие стеллажи хоть и стоят дёшево, но по прочности и долговечности уступают торговой мебели, изготовленной из МДФ или из ЛДСП. Пластик – довольно хрупкий материал. Стеллажи, изготовленные из него, могут деформироваться или сломаться под тяжестью флористической продукции. Цветочное оборудование из МДФ или ЛДСП, напротив, отличается устойчивостью к весовым нагрузкам. Такая торговая мебель отличается надёжностью и высоким качеством.</p><p>К тому же, конструкции из ЛДСП и МДФ влагоустойчивы, что является немаловажным фактором, когда речь идёт о функциональном оснащении магазина цветов. Не стоит забывать, что растения в таких заведениях опрыскивают как минимум несколько раз в течение дня.</p><p>Современные производители предлагают самые разные варианты стеллажей для цветочной продукции. Однако желательно использовать ступенчатые формы этих конструкций. Речь идёт о стеллажах, в которых полки располагаются снизу вверх в виде ступенек (как у лестниц). На нижних, более широких, можно разместить тяжёлые вазоны и горшки с растениями. На полках, расположенных посередине и в верхней части стеллажей, допускается выполнить выкладку более лёгких цветочных композиций (букетов и т.д.).</p><p>Для демонстрации горшочных растений хорошо подходят витрины открытого типа, поскольку им необходим беспрепятственный доступ к воздуху. Стоит отметить, что данное оборудование для магазина цветов чаще всего производится на заказ. Кстати, это самый лучший вариант торгового оснащения. Конструкции изготавливаются по индивидуальным размерам и предприниматель в итоге получает мебель, которая идеально вписывается в пространство выставочного зала.</p><p>На отечественном рынке представлены разные варианты витрин. В производстве этих конструкций применяется стекло, пластик, дерево и другие материалы. Однако лучше заказать это торговое оборудование для цветов в стеклянном варианте и разместить его вблизи окон. Это эффективный маркетинговый приём. Прохожие на улице будут видеть красивые букеты и наверняка захотят порадовать близких живыми цветами.</p><p>При заказе витрин и других торговых конструкций следует помнить о том, что цены на них зависят от разных факторов: дизайна, материала изготовления и размеров. Чем больше площадь магазина и шире ассортимент товаров, тем больше понадобится функционального оснащения. Лучше, когда оборудование цветочного магазина закуплено в достаточном количестве. В этом случае можно не беспокоиться о том, что не получится продемонстрировать весь ассортимент товаров покупателям.</p><h3>Стол флориста</h3><p>Для того, чтобы сформировать красивую цветочную композицию, флористу необходимо удобное рабочее место, а именно – просторный стол, на котором он разложит все необходимое. Заказать эту и другую мебель для магазинов можно в компании «Искусство интерьеров». Если коммерческое помещение небольшое, понадобится один стол флориста. В просторном магазине, в котором наблюдается большой поток покупателей, должно быть как минимум два рабочих места, используемых для формирования букетов. Соответственно, нужны два стола (или более). Выбирая данную мебель для цветочного магазина, желательно обращать внимание на материал изготовления и прочность конструкции.</p><p>Лучше отдать предпочтение металлическому столу.</p><p>Каких размеров должна быть конструкция, которая, по сути, является рабочим местом флориста? Специалисты рекомендуют использовать столы длиной 120 см и шириной 80 см. Разумеется, конструкции таких размеров достаточны для работы лишь одного флориста. Если оформлением букетов занимаются одновременно несколько человек, то одним столом не обойтись.</p><p>Выбирая оборудование для цветов, ориентируйтесь на качество торговой мебели, а не на её цену. Не забывайте о том, что это оснащение необходимо не только для демонстрации, но и для хранения растений. Цветы – это товар, который требует соблюдения определённых правил и ухода. При надлежащем хранении они будут выглядеть свежими и ухоженными. Правильно подобранное оборудование поможет продавать этот товар.</p><h3>Что мы предлагаем</h3><p>Наша компания “Искусство интерьеров” производит качественное торговое оборудование. Вам нужна подставка для магазина цветов или блок стеллажей? Мы в любом случае найдём для вас подходящие варианты. На сайте компании представлены разные коллекции мебели для размещения и презентации цветочной продукции. Каждая из них способна создать условия для грамотной выкладки товаров.</p><p>Мы производим пристенные и островные торговые конструкции. У нас можно заказать навесные полки, стеллажи, витрины, прилавки и другие виды функционального оснащения. По желанию клиента изготавливается эксклюзивная торговая мебель. Так, дизайнерская напольная подставка для магазина цветов или необычная витрина станут изюминкой в интерьере заведения. Мы производим мебель по индивидуальным размерам. Это значит, что при выполнении заказа учитываются размеры коммерческого помещения, в котором располагается цветочный магазин.</p><p>Стеклянное торговое оборудование особенно востребовано в последние годы. Предприниматели понимают, что такая мебель обеспечивает отличный обзор растений и цветочных композиций. Прозрачные конструкции смотрятся легко и невесомо в интерьере торговых заведений. Стеклянные шкафы и витрины являются отличным вариантом размещения и демонстрации цветочной продукции. Ещё одним преимуществом этих конструкций является такое свойство стекла, как влагоустойчивость.</p><p>Рекомендуем посмотреть фотографии торгового оборудования в открытых магазинах цветов, размещённые на данной странице сайта. Любую из наших коллекций мы изготовим в том цвете, который более предпочтителен заказчику. Более того, при разработке мебели мы учитываем специфику того или иного вида предпринимательской деятельности. Так, при создании торгового оборудования для цветочных магазинов специалисты компании принимают во внимание необходимость поддержания на витринах и других торговых конструкциях правильного уровня освещения, а также важность создания оптимальных микроклиматических условий. Поэтому у нас можно заказать мебель для цветов со встроенной подсветкой.</p><p>Кстати, такое оснащение, помимо прочего, привлечёт внимание покупателей благодаря эффектной презентации товаров.</p><p>Мы рекомендуем выбирать торговую мебель из одной коллекции, поскольку так вы добьётесь целостности в интерьере магазина. Но специалисты компании в любом случае учтут все ваши пожелания к будущему оснащению торгового заведения.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-cvetov/">На страницу торгового оборудования для магазинов цветов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-cvetov/">На страницу дизайна интерьера магазинов цветов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-otkrytogo-magazina-cvetov/">Фотографии открытого магазина цветов “BARBARA” г. Москва на основе коллекции “АРОМАТНЫЙ МИР” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-otkrytogo-magazina-cvetov-2/">Фотографии открытого магазина цветов “Бизнес Букет” в Зеленограде на основе коллекции “АРОМАТНЫЙ МИР” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-otkrytogo-magazina-cvetov-3/">Фотографии открытого магазина цветов “Бизнес Букет” г. Москва на основе коллекции “АРОМАТНЫЙ МИР” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<div class="related-row" data-count="3" id="related-row-2"><a class="related-item" href="/shopsart-preview/dizajn-interera-2-magazina-cvetov-kollekciya-torgovogo-oborudovaniya-buket/" title="Дизайн интерьера 2 магазина цветов на основе коллекции торгового оборудования “БУКЕТ”"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/6550a81c7ca45ab7bc61.jpg"></span><span class="related-label">БУКЕТ · № 2</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-magazina-cvetov-kollekciya-torgovogo-oborudovaniya-buket/" title="Дизайн интерьера магазина цветов на основе коллекции торгового оборудования “БУКЕТ”"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/8248b018a0b354e944e3.jpg"></span><span class="related-label">БУКЕТ</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-3-magazina-cvetov-kollekciya-torgovogo-oborudovaniya-buket/" title="Дизайн интерьера 3 магазина цветов на основе коллекции торгового оборудования “БУКЕТ”"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/179613bbc5f43936f5a9.jpg"></span><span class="related-label">БУКЕТ · № 3</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с фотографиями торгового оборудования в открытых магазинах цветов, находящихся в Москве и других городах России.</p><p>Мебель для магазинов цветов: подставка для магазина цветов, стол флориста, стеллаж для магазина цветов, витрина для магазина цветов, стойка для магазина цветов и другое оборудование для магазинов, на основе коллекций торговой мебели, произвела и поставила компания “Искусство интерьеров”. Узнать больше о наших коллекциях мебели для магазинов Вы можете на странице торгового оборудования на заказ.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>Решили открыть собственный цветочный магазин? Это отличная идея. Бизнес на продаже цветов является прибыльным делом. Спрос на флористическую продукцию наблюдается круглогодично. Однако для успешного развития бизнеса недостаточно разнообразия букетов в магазине. Важно, чтобы сама атмосфера в нем привлекала покупателей. Для этого необходимо как минимум приобрести функциональное торговое оборудование со стильным дизайном. В данной статье мы расскажем о самых востребованных видах оснащения для цветочных магазинов. Также вы узнаете, какие нюансы следует учитывать при выборе торговых конструкций. Соблюдение наших рекомендаций поможет правильно оборудовать объект.</p><h3>Какая торговая мебель необходима в цветочном магазине</h3><p>Оснащение выставочного зала требует особого внимания, поскольку именно в этой зоне коммерческого заведения происходит процесс выбора покупателем товара – букета, растения в горшочке и т.д. Обустройство магазина следует выполнять в строгом соответствии с нормативами. Однако при этом желательно приложить усилия для того, чтобы в помещении было уютно. Покупатели должны видеть приятную обстановку и со вкусом подобранный интерьер. Стильная торговая мебель поможет добиться этих целей. К тому же, с её помощью персоналу магазина будет легче выполнить правильную выкладку ассортимента цветов.</p><h3>Витрины и торговые стеллажи</h3><p>Данные торговые конструкции чаще всего используются в цветочных магазинах. Важно правильно расставить это оборудование в торговом зале – так, чтобы размещённые на них флористические композиции бросались в глаза покупателям сразу при входе в заведение. Ещё лучше, если они будут заметны с улицы.</p><p>При выборе торговых стеллажей следует заранее подумать о том, какой объем товара вы планируете на них разместить. Специалисты рекомендуют использовать для оснащения магазина цветов торговые конструкции средних размеров. Дело в том, что стеллажи со слишком широкими полками будут смотреться как полупустые, недостаточно заполненные товаром, особенно в сезон горячих продаж (например, перед 1 сентября или 8 марта), когда покупатели разбирают букеты один за другим. Узкая мебель для магазина цветов тоже не годится, поскольку она неудобна в применении. На ней трудно разместить вазоны.</p><p>Однако размеры – не единственный критерий при выборе стеллажей. Следует обращать внимание на то, из какого материала изготовлено оборудование для цветочного магазина. Лучше отказаться от пластиковых торговых конструкций. Такие стеллажи хоть и стоят дёшево, но по прочности и долговечности уступают торговой мебели, изготовленной из МДФ или из ЛДСП. Пластик – довольно хрупкий материал. Стеллажи, изготовленные из него, могут деформироваться или сломаться под тяжестью флористической продукции. Цветочное оборудование из МДФ или ЛДСП, напротив, отличается устойчивостью к весовым нагрузкам. Такая торговая мебель отличается надёжностью и высоким качеством.</p><p>К тому же, конструкции из ЛДСП и МДФ влагоустойчивы, что является немаловажным фактором, когда речь идёт о функциональном оснащении магазина цветов. Не стоит забывать, что растения в таких заведениях опрыскивают как минимум несколько раз в течение дня.</p><p>Современные производители предлагают самые разные варианты стеллажей для цветочной продукции. Однако желательно использовать ступенчатые формы этих конструкций. Речь идёт о стеллажах, в которых полки располагаются снизу вверх в виде ступенек (как у лестниц). На нижних, более широких, можно разместить тяжёлые вазоны и горшки с растениями. На полках, расположенных посередине и в верхней части стеллажей, допускается выполнить выкладку более лёгких цветочных композиций (букетов и т.д.).</p><p>Для демонстрации горшочных растений хорошо подходят витрины открытого типа, поскольку им необходим беспрепятственный доступ к воздуху. Стоит отметить, что данное оборудование для магазина цветов чаще всего производится на заказ. Кстати, это самый лучший вариант торгового оснащения. Конструкции изготавливаются по индивидуальным размерам и предприниматель в итоге получает мебель, которая идеально вписывается в пространство выставочного зала.</p><p>На отечественном рынке представлены разные варианты витрин. В производстве этих конструкций применяется стекло, пластик, дерево и другие материалы. Однако лучше заказать это торговое оборудование для цветов в стеклянном варианте и разместить его вблизи окон. Это эффективный маркетинговый приём. Прохожие на улице будут видеть красивые букеты и наверняка захотят порадовать близких живыми цветами.</p><p>При заказе витрин и других торговых конструкций следует помнить о том, что цены на них зависят от разных факторов: дизайна, материала изготовления и размеров. Чем больше площадь магазина и шире ассортимент товаров, тем больше понадобится функционального оснащения. Лучше, когда оборудование цветочного магазина закуплено в достаточном количестве. В этом случае можно не беспокоиться о том, что не получится продемонстрировать весь ассортимент товаров покупателям.</p><h3>Стол флориста</h3><p>Для того, чтобы сформировать красивую цветочную композицию, флористу необходимо удобное рабочее место, а именно – просторный стол, на котором он разложит все необходимое. Заказать эту и другую мебель для магазинов можно в компании «Искусство интерьеров». Если коммерческое помещение небольшое, понадобится один стол флориста. В просторном магазине, в котором наблюдается большой поток покупателей, должно быть как минимум два рабочих места, используемых для формирования букетов. Соответственно, нужны два стола (или более). Выбирая данную мебель для цветочного магазина, желательно обращать внимание на материал изготовления и прочность конструкции.</p><p>Лучше отдать предпочтение металлическому столу.</p><p>Каких размеров должна быть конструкция, которая, по сути, является рабочим местом флориста? Специалисты рекомендуют использовать столы длиной 120 см и шириной 80 см. Разумеется, конструкции таких размеров достаточны для работы лишь одного флориста. Если оформлением букетов занимаются одновременно несколько человек, то одним столом не обойтись.</p><p>Выбирая оборудование для цветов, ориентируйтесь на качество торговой мебели, а не на её цену. Не забывайте о том, что это оснащение необходимо не только для демонстрации, но и для хранения растений. Цветы – это товар, который требует соблюдения определённых правил и ухода. При надлежащем хранении они будут выглядеть свежими и ухоженными. Правильно подобранное оборудование поможет продавать этот товар.</p><h3>Что мы предлагаем</h3><p>Наша компания “Искусство интерьеров” производит качественное торговое оборудование. Вам нужна подставка для магазина цветов или блок стеллажей? Мы в любом случае найдём для вас подходящие варианты. На сайте компании представлены разные коллекции мебели для размещения и презентации цветочной продукции. Каждая из них способна создать условия для грамотной выкладки товаров.</p><p>Мы производим пристенные и островные торговые конструкции. У нас можно заказать навесные полки, стеллажи, витрины, прилавки и другие виды функционального оснащения. По желанию клиента изготавливается эксклюзивная торговая мебель. Так, дизайнерская напольная подставка для магазина цветов или необычная витрина станут изюминкой в интерьере заведения. Мы производим мебель по индивидуальным размерам. Это значит, что при выполнении заказа учитываются размеры коммерческого помещения, в котором располагается цветочный магазин.</p><p>Стеклянное торговое оборудование особенно востребовано в последние годы. Предприниматели понимают, что такая мебель обеспечивает отличный обзор растений и цветочных композиций. Прозрачные конструкции смотрятся легко и невесомо в интерьере торговых заведений. Стеклянные шкафы и витрины являются отличным вариантом размещения и демонстрации цветочной продукции. Ещё одним преимуществом этих конструкций является такое свойство стекла, как влагоустойчивость.</p><p>Рекомендуем посмотреть фотографии торгового оборудования в открытых магазинах цветов, размещённые на данной странице сайта. Любую из наших коллекций мы изготовим в том цвете, который более предпочтителен заказчику. Более того, при разработке мебели мы учитываем специфику того или иного вида предпринимательской деятельности. Так, при создании торгового оборудования для цветочных магазинов специалисты компании принимают во внимание необходимость поддержания на витринах и других торговых конструкциях правильного уровня освещения, а также важность создания оптимальных микроклиматических условий. Поэтому у нас можно заказать мебель для цветов со встроенной подсветкой.</p><p>Кстати, такое оснащение, помимо прочего, привлечёт внимание покупателей благодаря эффектной презентации товаров.</p><p>Мы рекомендуем выбирать торговую мебель из одной коллекции, поскольку так вы добьётесь целостности в интерьере магазина. Но специалисты компании в любом случае учтут все ваши пожелания к будущему оснащению торгового заведения.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-cvetov/">На страницу торгового оборудования для магазинов цветов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-cvetov/">На страницу дизайна интерьера магазинов цветов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-otkrytogo-magazina-cvetov/">Фотографии открытого магазина цветов “BARBARA” г. Москва на основе коллекции “АРОМАТНЫЙ МИР” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-otkrytogo-magazina-cvetov-2/">Фотографии открытого магазина цветов “Бизнес Букет” в Зеленограде на основе коллекции “АРОМАТНЫЙ МИР” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-otkrytogo-magazina-cvetov-3/">Фотографии открытого магазина цветов “Бизнес Букет” г. Москва на основе коллекции “АРОМАТНЫЙ МИР” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
 <div class="bottom">

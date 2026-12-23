@@ -6,248 +6,7 @@
 <title>Офисы — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -303,56 +62,56 @@ document.addEventListener('error',function(e){
 </svg>
 <section class="split-shell"><div class="wrap split-intro">
  <div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a> <b>/</b> <a href="/shopsart-preview/catalog/">Каталог</a></div><h1>Офисы</h1><p>На этой странице Вы можете ознакомиться с коллекциями мебели для офисов.</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="#selection">Смотреть варианты <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div>
- <span class="sketch opening" style="--mobile-frame:1.415330"><img data-grade="973,1080,998,2,45,59" fetchpriority="high" sizes="(max-width:760px) 94vw, 50vw" srcset="/shopsart-preview/shared/lite/7c31efe6895400dbf8bd-780q83.webp 780w, /shopsart-preview/media/cat/25ef5328f6ce1ac4.jpg 794w" src="/shopsart-preview/media/cat/25ef5328f6ce1ac4.jpg" alt="Фотографии мебели в офисе датской компании “Widex”, разработчика и производителя цифровых слуховых аппаратов, г. Москва, ул. Аргуновская" data-photo-view="print"></span></div></section><div id="selection" class="wrap collection catalog-groups"><div class="catalog-tools"><div class="project-search"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"/></svg><input type="search" id="list-query" placeholder="Поиск по разделу" aria-label="Поиск по разделу"></div>
+ <span class="sketch opening" style="--mobile-frame:1.415330"><img data-fidelity="photo" width="794" height="561" data-grade="973,1080,998,2,45,59" fetchpriority="high" src="/shopsart-preview/media/cat/25ef5328f6ce1ac4.jpg" alt="Фотографии мебели в офисе датской компании “Widex”, разработчика и производителя цифровых слуховых аппаратов, г. Москва, ул. Аргуновская" data-photo-view="print"></span></div></section><div id="selection" class="wrap collection catalog-groups"><div class="catalog-tools"><div class="project-search"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"/></svg><input type="search" id="list-query" placeholder="Поиск по разделу" aria-label="Поиск по разделу"></div>
         <details class="catalog-filter"><summary aria-label="Выбрать раздел" title="Выбрать раздел"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0"/></svg></summary>
           <div class="filters" role="group" aria-label="Разделы каталога"><button type="button" aria-pressed="true" data-filter="">Все разделы</button><button type="button" data-filter="Мебель для офиса" aria-pressed="false">Мебель для офиса<span>3</span></button><button type="button" data-filter="Стойки администратора" aria-pressed="false">Стойки администратора<span>3</span></button><button type="button" data-filter="Дизайн-проекты" aria-pressed="false">Дизайн-проекты<span>1</span></button><button type="button" data-filter="Дизайн офисов" aria-pressed="false">Дизайн офисов<span>4</span></button><button type="button" data-filter="Интерьеры офисов" aria-pressed="false">Интерьеры офисов<span>3</span></button><button type="button" data-filter="Реализованные проекты" aria-pressed="false">Реализованные проекты<span>3</span></button></div>
         </details></div>
       <section class="catalog-band" aria-labelledby="catalog-heading-1" data-section="Мебель для офиса">
           <div class="sec-head"><h2 id="catalog-heading-1">Мебель для офиса</h2></div>
           <div class="samples "><article class="sample" data-group="Мебель для офиса">
-   <a href="/shopsart-preview/domashnij-ofis/" class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="983,1080,1029,1,62,53" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/c4a35c027b308004a25d-496q80.webp 496w, /shopsart-preview/shared/lite/c4a35c027b308004a25d-794q83.webp 794w" src="/shopsart-preview/media/cat/0df70639a6db5912.jpg" alt="Домашний офис" data-photo-view="print"></span><span class="sample-caption"><strong>Домашний офис</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/domashnij-ofis/" class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/c4a35c027b308004a25d-496q80.webp 496w, /shopsart-preview/media/cat/0df70639a6db5912.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="983,1080,1029,1,62,53" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/0df70639a6db5912.jpg" alt="Домашний офис" data-photo-view="print"></span><span class="sample-caption"><strong>Домашний офис</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="Мебель для офиса">
-   <a href="/shopsart-preview/mebel-dlya-ofisa/" class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="996,1080,986,2,40,46" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/bfcd5b6790f59c030c7c-496q80.webp 496w, /shopsart-preview/shared/lite/bfcd5b6790f59c030c7c-794q83.webp 794w" src="/shopsart-preview/media/cat/70636ced0030a5bb.jpg" alt="Мебель для офиса" data-photo-view="print"></span><span class="sample-caption"><strong>Мебель для офиса</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/mebel-dlya-ofisa/" class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/bfcd5b6790f59c030c7c-496q80.webp 496w, /shopsart-preview/media/cat/70636ced0030a5bb.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="996,1080,986,2,40,46" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/70636ced0030a5bb.jpg" alt="Мебель для офиса" data-photo-view="print"></span><span class="sample-caption"><strong>Мебель для офиса</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="Мебель для офиса">
-   <a href="/shopsart-preview/kuxni-dlya-ofisa/" class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1010,1076,1015,1,51,56" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/2773b91278ca42918090-496q80.webp 496w, /shopsart-preview/shared/lite/2773b91278ca42918090-794q83.webp 794w" src="/shopsart-preview/media/cat/d2105e9c18a1db76.jpg" alt="Кухни для офиса" data-photo-view="print"></span><span class="sample-caption"><strong>Кухни для офиса</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/kuxni-dlya-ofisa/" class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/2773b91278ca42918090-496q80.webp 496w, /shopsart-preview/media/cat/d2105e9c18a1db76.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="1010,1076,1015,1,51,56" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/d2105e9c18a1db76.jpg" alt="Кухни для офиса" data-photo-view="print"></span><span class="sample-caption"><strong>Кухни для офиса</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article></div></section><section class="catalog-band" aria-labelledby="catalog-heading-2" data-section="Стойки администратора">
           <div class="sec-head"><h2 id="catalog-heading-2">Стойки администратора</h2></div>
           <div class="samples "><article class="sample" id="example-1" data-group="Стойки администратора">
-   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="986,991,1035,-1,66,45" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/c5d4769f17fe96e5a4f6-496q80.webp 496w, /shopsart-preview/shared/lite/c5d4769f17fe96e5a4f6-794q83.webp 794w" src="/shopsart-preview/media/cat/25dd5bf079a77092.jpg" alt="03 РО. Стойка ресепшн “Сканди”." data-photo-view="print"></span><span class="sample-caption"><strong>Стойка ресепшн «Сканди»</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>03 РО</p>
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/c5d4769f17fe96e5a4f6-496q80.webp 496w, /shopsart-preview/media/cat/25dd5bf079a77092.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="986,991,1035,-1,66,45" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/25dd5bf079a77092.jpg" alt="03 РО. Стойка ресепшн “Сканди”." data-photo-view="print"></span><span class="sample-caption"><strong>Стойка ресепшн «Сканди»</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>03 РО</p>
   </article><article class="sample" id="example-2" data-group="Стойки администратора">
-   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1062,1080,973,3,48,50" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/2991740f884fb731dba1-496q80.webp 496w, /shopsart-preview/shared/lite/2991740f884fb731dba1-794q83.webp 794w" src="/shopsart-preview/media/cat/cd123d62e7f35305.jpg" alt="21 РО. Ресепшн из массива “Президент”." data-photo-view="print"></span><span class="sample-caption"><strong>Ресепшн из массива «Президент»</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>21 РО</p>
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/2991740f884fb731dba1-496q80.webp 496w, /shopsart-preview/media/cat/cd123d62e7f35305.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="1062,1080,973,3,48,50" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/cd123d62e7f35305.jpg" alt="21 РО. Ресепшн из массива “Президент”." data-photo-view="print"></span><span class="sample-caption"><strong>Ресепшн из массива «Президент»</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>21 РО</p>
   </article><article class="sample" id="example-3" data-group="Стойки администратора">
-   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1017,987,1019,2,50,38" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/d00a4b446a20e589dc68-496q80.webp 496w, /shopsart-preview/shared/lite/d00a4b446a20e589dc68-794q83.webp 794w" src="/shopsart-preview/media/cat/b2e6028f82ea7204.jpg" alt="11 РО. Ресепшен “Квадро”." data-photo-view="print"></span><span class="sample-caption"><strong>Ресепшен «Квадро»</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>11 РО</p>
+   <button type="button" data-enlarge class="piece"><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/d00a4b446a20e589dc68-496q80.webp 496w, /shopsart-preview/media/cat/b2e6028f82ea7204.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="1017,987,1019,2,50,38" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/b2e6028f82ea7204.jpg" alt="11 РО. Ресепшен “Квадро”." data-photo-view="print"></span><span class="sample-caption"><strong>Ресепшен «Квадро»</strong><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span></button><p>11 РО</p>
   </article></div></section><section class="catalog-band" aria-labelledby="catalog-heading-3" data-section="Дизайн-проекты">
           <div class="sec-head"><h2 id="catalog-heading-3">Дизайн-проекты</h2><a class="txt" href="/shopsart-preview/dizajn-proekty-ofisov/">Все дизайн-проекты <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
           <div class="samples "><article class="sample" data-group="Дизайн-проекты">
-   <a href="/shopsart-preview/dizajn-proekt-ofisa-datskoj-kompanii-widex/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.367384"><img loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/393bb594aa3d82e32d84-496q80.webp 496w, /shopsart-preview/shared/lite/393bb594aa3d82e32d84-763q83.webp 763w" src="/shopsart-preview/media/cat/8a382e56c3719e33.jpg" alt="Дизайн-проект офиса датской компании “Widex”, разработчика и производителя цифровых слуховых аппаратов, г. Москва, ул. Аргуновская, д. 3, корп. 1." data-photo-view="print"></span><span class="sample-caption"><strong>Widex</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-proekt-ofisa-datskoj-kompanii-widex/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.367384"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/393bb594aa3d82e32d84-496q80.webp 496w, /shopsart-preview/media/cat/8a382e56c3719e33.jpg 763w" data-fidelity="line" width="763" height="558" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/8a382e56c3719e33.jpg" alt="Дизайн-проект офиса датской компании “Widex”, разработчика и производителя цифровых слуховых аппаратов, г. Москва, ул. Аргуновская, д. 3, корп. 1." data-photo-view="print"></span><span class="sample-caption"><strong>Widex</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article></div></section><section class="catalog-band" aria-labelledby="catalog-heading-4" data-section="Дизайн офисов">
           <div class="sec-head"><h2 id="catalog-heading-4">Дизайн офисов</h2></div>
           <div class="samples products"><article class="sample" data-group="Дизайн офисов">
-   <a href="/shopsart-preview/dizajn-ofisa-v-stile-loft/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1062,987,990,0,46,39" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/6ba5ea341e163d94e91b-496q80.webp 496w, /shopsart-preview/shared/lite/6ba5ea341e163d94e91b-794q83.webp 794w" src="/shopsart-preview/media/cat/c5f721fb99acbee9.jpg" alt="Дизайн офиса в стиле “ЛОФТ”" data-photo-view="print"></span><span class="sample-caption"><strong>Лофт</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-ofisa-v-stile-loft/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/6ba5ea341e163d94e91b-496q80.webp 496w, /shopsart-preview/media/cat/c5f721fb99acbee9.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="1062,987,990,0,46,39" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/c5f721fb99acbee9.jpg" alt="Дизайн офиса в стиле “ЛОФТ”" data-photo-view="print"></span><span class="sample-caption"><strong>Лофт</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="Дизайн офисов">
-   <a href="/shopsart-preview/mebel-dlya-peregovornyx-i-konferenc-zalov/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="970,1080,1010,3,62,52" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/1c765270fcd5bcc7a873-496q80.webp 496w, /shopsart-preview/shared/lite/1c765270fcd5bcc7a873-794q83.webp 794w" src="/shopsart-preview/media/cat/c6a332f6f3c7d7fb.jpg" alt="Мебель для переговорных, конференц-залов, обучающих классов" data-photo-view="print"></span><span class="sample-caption"><strong>Переговорные и учебные классы</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/mebel-dlya-peregovornyx-i-konferenc-zalov/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/1c765270fcd5bcc7a873-496q80.webp 496w, /shopsart-preview/media/cat/c6a332f6f3c7d7fb.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="970,1080,1010,3,62,52" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/c6a332f6f3c7d7fb.jpg" alt="Мебель для переговорных, конференц-залов, обучающих классов" data-photo-view="print"></span><span class="sample-caption"><strong>Переговорные и учебные классы</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="Дизайн офисов">
-   <a href="/shopsart-preview/mebel-dlya-resepshn-i-xollov/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="963,1080,1015,3,53,56" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/8e9b671c7f02fd0fd942-496q80.webp 496w, /shopsart-preview/shared/lite/8e9b671c7f02fd0fd942-794q83.webp 794w" src="/shopsart-preview/media/cat/29e521555a29c6d7.jpg" alt="Мебель для ресепшн и холлов" data-photo-view="print"></span><span class="sample-caption"><strong>Холл и ресепшен</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/mebel-dlya-resepshn-i-xollov/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/8e9b671c7f02fd0fd942-496q80.webp 496w, /shopsart-preview/media/cat/29e521555a29c6d7.jpg 794w" data-fidelity="soft" width="794" height="561" data-grade="963,1080,1015,3,53,56" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/29e521555a29c6d7.jpg" alt="Мебель для ресепшн и холлов" data-photo-view="print"></span><span class="sample-caption"><strong>Холл и ресепшен</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="Дизайн офисов">
-   <a href="/shopsart-preview/mebel-dlya-kabineta-direktora/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="972,1080,985,2,45,41" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/4f34ed0f3a07a7e4ccaa-496q80.webp 496w, /shopsart-preview/shared/lite/4f34ed0f3a07a7e4ccaa-794q83.webp 794w" src="/shopsart-preview/media/cat/400f9773d621b0ca.jpg" alt="Мебель для кабинета директора" data-photo-view="print"></span><span class="sample-caption"><strong>Кабинет руководителя</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/mebel-dlya-kabineta-direktora/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/4f34ed0f3a07a7e4ccaa-496q80.webp 496w, /shopsart-preview/media/cat/400f9773d621b0ca.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="972,1080,985,2,45,41" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/400f9773d621b0ca.jpg" alt="Мебель для кабинета директора" data-photo-view="print"></span><span class="sample-caption"><strong>Кабинет руководителя</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article></div></section><section class="catalog-band" aria-labelledby="catalog-heading-5" data-section="Интерьеры офисов">
           <div class="sec-head"><h2 id="catalog-heading-5">Интерьеры офисов</h2></div>
           <div class="samples "><article class="sample" data-group="Интерьеры офисов">
-   <a href="/shopsart-preview/mebel-dlya-ofisov-1/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1036,1050,1011,0,41,43" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/087678577c85ec1dd42d-496q80.webp 496w, /shopsart-preview/shared/lite/087678577c85ec1dd42d-794q83.webp 794w" src="/shopsart-preview/media/cat/717ca559a37190cc.jpg" alt="Мебель для офисов 1" data-photo-view="print"></span><span class="sample-caption"><strong>Офис № 1</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/mebel-dlya-ofisov-1/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/087678577c85ec1dd42d-496q80.webp 496w, /shopsart-preview/media/cat/717ca559a37190cc.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="1036,1050,1011,0,41,43" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/717ca559a37190cc.jpg" alt="Мебель для офисов 1" data-photo-view="print"></span><span class="sample-caption"><strong>Офис № 1</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="Интерьеры офисов">
-   <a href="/shopsart-preview/mebel-dlya-ofisov-2/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="978,1080,1011,2,42,67" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/e94cff35881357df1e73-496q80.webp 496w, /shopsart-preview/shared/lite/e94cff35881357df1e73-794q83.webp 794w" src="/shopsart-preview/media/cat/fa4276b2042a8704.jpg" alt="Мебель для офисов 2" data-photo-view="print"></span><span class="sample-caption"><strong>Офис № 2</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/mebel-dlya-ofisov-2/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/e94cff35881357df1e73-496q80.webp 496w, /shopsart-preview/media/cat/fa4276b2042a8704.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="978,1080,1011,2,42,67" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/fa4276b2042a8704.jpg" alt="Мебель для офисов 2" data-photo-view="print"></span><span class="sample-caption"><strong>Офис № 2</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="Интерьеры офисов">
-   <a href="/shopsart-preview/mebel-dlya-ofisa-v-bc-argunovskij/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="963,1080,985,3,51,60" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/4307af988be4a931a1e7-496q80.webp 496w, /shopsart-preview/shared/lite/4307af988be4a931a1e7-794q83.webp 794w" src="/shopsart-preview/media/cat/1d8a26de03e6222d.jpg" alt="Мебель для офиса в БЦ “Аргуновский”" data-photo-view="print"></span><span class="sample-caption"><strong>БЦ «Аргуновский»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/mebel-dlya-ofisa-v-bc-argunovskij/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/4307af988be4a931a1e7-496q80.webp 496w, /shopsart-preview/media/cat/1d8a26de03e6222d.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="963,1080,985,3,51,60" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/1d8a26de03e6222d.jpg" alt="Мебель для офиса в БЦ “Аргуновский”" data-photo-view="print"></span><span class="sample-caption"><strong>БЦ «Аргуновский»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article></div></section><section class="catalog-band" aria-labelledby="catalog-heading-6" data-section="Реализованные проекты">
           <div class="sec-head"><h2 id="catalog-heading-6">Реализованные проекты</h2></div>
           <div class="samples "><article class="sample" data-group="Реализованные проекты">
-   <a href="/shopsart-preview/fotografii-mebeli-v-ofise-datskoj-kompanii-widex/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="973,1080,998,2,45,59" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/7c31efe6895400dbf8bd-496q80.webp 496w, /shopsart-preview/shared/lite/7c31efe6895400dbf8bd-794q83.webp 794w" src="/shopsart-preview/media/cat/25ef5328f6ce1ac4.jpg" alt="Фотографии мебели в офисе датской компании “Widex”, разработчика и производителя цифровых слуховых аппаратов, г. Москва, ул. Аргуновская" data-photo-view="print"></span><span class="sample-caption"><strong>Widex</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/fotografii-mebeli-v-ofise-datskoj-kompanii-widex/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/7c31efe6895400dbf8bd-496q80.webp 496w, /shopsart-preview/media/cat/25ef5328f6ce1ac4.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="973,1080,998,2,45,59" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/25ef5328f6ce1ac4.jpg" alt="Фотографии мебели в офисе датской компании “Widex”, разработчика и производителя цифровых слуховых аппаратов, г. Москва, ул. Аргуновская" data-photo-view="print"></span><span class="sample-caption"><strong>Widex</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="Реализованные проекты">
-   <a href="/shopsart-preview/fotografii-mebeli-v-ofise-neftyanoj-kompanii/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1017,1060,961,1,51,63" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/66126d5d25a24ba0e748-496q80.webp 496w, /shopsart-preview/shared/lite/66126d5d25a24ba0e748-794q83.webp 794w" src="/shopsart-preview/media/cat/5ef7e8219fe8c6df.jpg" alt="Фотографии мебели и отделки зоны ресепшн в офисе нефтяной компании" data-photo-view="print"></span><span class="sample-caption"><strong>Ресепшен нефтяной компании</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/fotografii-mebeli-v-ofise-neftyanoj-kompanii/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/66126d5d25a24ba0e748-496q80.webp 496w, /shopsart-preview/media/cat/5ef7e8219fe8c6df.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="1017,1060,961,1,51,63" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/5ef7e8219fe8c6df.jpg" alt="Фотографии мебели и отделки зоны ресепшн в офисе нефтяной компании" data-photo-view="print"></span><span class="sample-caption"><strong>Ресепшен нефтяной компании</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="Реализованные проекты">
-   <a href="/shopsart-preview/fotografii-mebeli-v-banke-trast/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="999,987,967,1,49,54" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/2562e5c53d4675f28ce3-496q80.webp 496w, /shopsart-preview/shared/lite/2562e5c53d4675f28ce3-794q83.webp 794w" src="/shopsart-preview/media/cat/32c7e6d4b3c39782.jpg" alt="Фотографии витрин для наград в Национальном банке “ТРАСТ”" data-photo-view="print"></span><span class="sample-caption"><strong>Банк «Траст»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/fotografii-mebeli-v-banke-trast/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/2562e5c53d4675f28ce3-496q80.webp 496w, /shopsart-preview/media/cat/32c7e6d4b3c39782.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="999,987,967,1,49,54" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/32c7e6d4b3c39782.jpg" alt="Фотографии витрин для наград в Национальном банке “ТРАСТ”" data-photo-view="print"></span><span class="sample-caption"><strong>Банк «Траст»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article></div></section><div hidden class="no-projects"><p>По вашему запросу ничего не найдено.</p><button class="under" data-reset>Сбросить фильтры</button></div></div><div class="wrap next-links"><a class="txt" href="/shopsart-preview/catalog/">Каталог <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="txt" href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Расстановка оборудования в 3D — бесплатно <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="txt" href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с коллекциями мебели для офисов.</p><p>Дизайн офиса, мебель для офиса, кухни для офиса, столы для переговоров, столы для сотрудников, шкафы для офисов и другую офисную мебель разработала компания “Искусство интерьеров”. Мы можем произвести офисную мебель и кухню для офиса конкретно для вашего помещения, по индивидуальному проекту, в необходимом размере, цвете и вашем дизайне.</p><p>Узнать больше о наших коллекциях оборудования для магазинов, бизнеса и дома Вы можете на странице производство мебели на заказ.</p><p>На производстве мы можем изготовить мебель на заказ, конкретно для вашего офиса, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>Как известно, обеспечение комфортных условий на рабочем месте способствует более эффективной работе. Удобная и функциональная офисная мебель является той самой составляющей делового интерьера, которая способна вызвать в сотрудниках организации серьезный настрой на выполнение поставленных руководством задач. При этом она отличается своим дизайном от привычных всем нам предметов домашнего интерьера.</p><h3>Какой должна быть офисная мебель</h3><p>Итак, какая она – идеальная мебель для офиса? В первую очередь, она удобна в использовании. Недопустимо чтобы персонал компании испытывал какой-либо дискомфорт, вызванный ею. Важно помнить об этом при выборе той или иной коллекции офисной мебели.</p><p>Следует отметить, что независимо от рода профессиональной деятельности организации для оснащения ее офисных помещений потребуются такие виды мебели, как столы, стулья, шкафы для документов и одежды, офисные кресла, диваны, стеллажи, тумбы, сейфы и т.д. При этом важно чтобы все они подходили под общий дизайн офиса.</p><p>Современные производители грамотно классифицируют предметы офисного интерьера на мебель для сотрудников и мебель для руководства. И та, и другая должны обладать необходимым качеством. А еще нельзя забывать про кухни для офиса, ведь для полноценной работы персоналу просто необходимо вовремя утолять голод. Быстро перекусить или выпить чашечку бодрящего кофе они смогут на мини-кухне.</p><p>Таким образом, функциональная офисная мебель способствует правильной организации рабочего процесса. Вы не знаете, где можно приобрести такое оснащение для создания делового интерьера? Конечно же, у нас! Компания Искусство интерьеров изготавливает на заказ мебель для офиса в Москве и других городах России, а также производит торговое оборудование для магазинов.</p><h3>Мебель для сотрудников</h3><p>Для оформления рабочего пространства, в котором будет трудиться персонал офиса, лучше отдавать предпочтение традиционным вариантам оформления интерьера. Желательно избегать интерьерных экспериментов, поскольку излишне яркий или «веселый», либо насыщенный темными красками дизайн может свести к минимуму рабочий настрой сотрудников.</p><p>Также неприемлемо использование излишне мягких диванов и кресел. Благое желание создать комфортные условия труда для персонала не должно приводить к решению создать в офисе домашнюю обстановку. Следует понимать, что работодатель должен создать сотрудникам удобные рабочие места, а не расслабляющую трудовой настрой обстановку.</p><p>Однако это вовсе не значит, что изготовленная на заказ офисная мебель должна быть непременно жесткой и консервативной. Здесь важен принцип золотой середины. Удачно подобранный интерьер офиса не лишен уюта и комфорта. Такую обстановку можно создать, применяя элементы декора. К примеру, можно украсить стены кабинетов для персонала картинами в рамках. Также уют придадут строгому деловому интерьеру живые зеленые растения. Однако в целом в нем должна прослеживаться строгость и лаконичность стиля.</p><p>Отдельно стоит сказать про обустройство рабочих мест для сотрудников. Офисные кресла и стулья, предназначенные для персонала, должны быть удобными. И это обязательное, а не желательное условие. Что касается шкафов и стеллажей, предназначенных для хранения деловой документации, то их следует устанавливать в помещениях с наибольшим удобством для персонала.</p><h3>Мебель для кабинета директора</h3><p>Обстановка в кабинете руководителя офиса должна быть, конечно же, презентабельной. Здесь целесообразно использование офисной мебели, изготовленной из дорогих материалов (например, из ценных пород дерева). Дело в том, что интерьер кабинета директора должен подчеркивает его статус. В то же время созданная обстановка в идеале располагает посетителей к проведению переговоров с руководителем офиса. Нельзя забывать, что самые важные и судьбоносные решения, касающиеся любой компании, принимаются именно в кабинетах лиц, занимающих высокие должности.</p><p>Какая же мебель является обязательной для обустройства рабочего места руководителя? Разумеется, это офисное кресло и стол. Лучше, если у кресла будет высокая спинка и подлокотники, а также удобная посадка и функция регулировки высоты. Одним словом, кресло руководителя должно быть комфортным.</p><p>Главными критериями при выборе стола для директора офиса являются высокое качество и презентабельный вид. Эффектно смотрится массивный стол. Однако лучше если он будет не слишком громоздким.</p><p>Для оснащения кабинетов руководящих лиц не просто так применяется мебель из ценных пород дерева. Она выглядит дорого и презентабельно, подчеркивает солидность компании.</p><p>Однако есть еще один фактор, который нужно учитывать при выборе мебели для кабинета руководителя. Правда, о нем нередко забывают. При выборе офисной мебели для директора стоит учитывать особенности его телосложения. Так, если он невысокого роста и хрупкого телосложения, то за массивным столом и в кресле с высокой спинкой он будет смотреться, мягко говоря, не очень солидно. Поэтому лучше обустроить его рабочее место более компактной мебелью.</p><h3>Мебель для ресепшена</h3><p>Интерьер приемной должен располагать посетителей к пребыванию в офисном помещении. Потому следует обеспечить в ней расслабляющую атмосферу. Это поможет снять волнение, которое нередко одолевает посетителей в преддверии деловой встречи или переговоров. Для того чтобы они чувствовали себя более комфортно, уместно расставить в приемной мягкие диваны и удобные кресла. Также желательно разместить перед мягкой мебелью небольшой столик с глянцевыми журналами и рекламно-информационными буклетами, посвященными профессиональной деятельности компании. Находясь в ожидании, посетители смогут узнать больше информации об организации, которую они посетили.</p><p>Приятное впечатление о той или иной компании складывается уже с порога ее офиса. Потому недопустимо использовать для оснащения приемной потертую или изношенную мебель, а также расшатывающиеся стулья или шкафы с неприглядным внешним видом.</p><p>Информативность несут не только буклеты и журналы, но также стенды, которые можно разместить на стенах приемной. Они смогут стать эффективным средством демонстрации достижений организации.</p><h3>Критерии выбора мебели для офиса</h3><p>Современный мебельный рынок предлагает огромный ассортимент интерьерных решений для обустройства жилых и нежилых помещений. Однако большое разнообразие моделей требует серьезного подхода для правильного выбора. Офисная мебель от производителя должна подходить под вид профессиональной деятельности компании, для офиса которой ее планируют приобрести.</p><p>Это очень важный аспект, который нельзя игнорировать. Так, для консалтинговых компаний или частных консультаций психологов уместно обустраивать отдельные кабинеты. Как известно, профессиональная деятельность таких специалистов предполагает определенную анонимность в общении с клиентом.</p><p>Для людей творческих профессий (копирайтеров, журналистов, фотографов, художников и т.д.) необходимо личное рабочее пространство. При этом допустимо включить его в общий офис.</p><p>Какого цвета выбрать офисную мебель? Она, как и кухня для сотрудников, должна сочетаться по цвету с общим оформлением офисного помещения. Практика показывает, что оптимальным решением является использование мебели нейтральных тонов. Считается, что такие спокойные оттенки не отвлекают персонал от умственной работы.</p><p>Следующий критерий выбора – материал, из которого изготовлена мебель. Для обустройства рабочих мест офисных сотрудников лучше выбирать прочные мебельные изделия, поскольку частая смена мебели в компаниях не приветствуется и не практикуется хотя бы потому, что данный процесс приносит немало неудобств и задерживает рабочий процесс.</p><p>Для создания удобных рабочих мест в офисе отлично подойдет офисная мебель из МДФ, ЛДСП и ДВП. Что касается мягкой мебели (диванов, кресел), желательно выбирать модели с обивкой из практичных и неприхотливых в уходе материалов. Например, уместно использовать мягкую мебель с обивкой из качественного кожзаменителя (желательно темного цвета).</p><p>Немаловажным критерием является прочность мебели. Дело в том, что большинство офисных организаций работают в помещениях, используемых на условиях аренды. Поэтому переезд частного офиса из одного места на другое является нередким явлением в наши дни. Непрочная мебель не выдержит периодической сборки и демонтажа. Потому не стоит экономить на качестве приобретаемых изделий.</p><p>Прочность офисной мебели является одним из ключевых критериев ее качества потому что эти предметы интерьера в деловых организациях подвергаются ежедневному использованию. Для того чтобы разобраться, насколько крепкую мебель предлагает вам тот или иной производитель, поинтересуйтесь наличием сертификатов прочности сырья, используемого для изготовления данных моделей мебели. В идеале они должны быть устойчивыми к максимальным нагрузкам.</p><p>При выборе офисной мебели следует обратить внимание на ее удобство. Это касается столов, стульев и кресел. Как известно, рабочий день в офисных организациях может длиться довольно долго (до 8 часов). А в периоды интенсивных нагрузок (к примеру, в офисе глянцевого журнала в день верстки свежего номера печатного издания) сотрудникам приходится задерживаться на рабочих местах допоздна. Каждый сотрудник при этом пребывает в положении сидя много часов. Для того чтобы его организм находился при этом в комфортных условиях, следует выбирать удобную мебель для персонала. Это поможет уменьшить напряжение от интенсивного режима работы и увеличить производительность труда.</p><p>А еще при выборе предметов мебели для офисного помещения следует обратить особое внимание на фурнитуру, использованную в предлагаемых моделях. Помните: качество таится в мелочах. Для того чтобы шкафы, стеллажи и прочая офисная мебель служила долго и не ломалась, необходимы прочные и надежные крепления и ручки. Поэтому добросовестные производители применяют при производстве такой мебели дорогую фурнитуру. Её использование существенно влияет на срок эксплуатации офисных конструкций в исправном состоянии.</p><p>Стоит обратить внимание на экологичность мебели. Да, офис – это не детский магазин, и требования к экологической безопасности применяемого для его оснащения здесь не столь высоки, как в заведениях, главными посетителями которых являются малыши. Однако данный фактор все же имеет значение. Мебель для офиса и кабинета должна быть безвредной. Недопустимо использование для обустройства офиса мебели, выделяющих едкий синтетический запах. Такой «аромат» может навредить здоровью людей, особенно тех лиц, у которых имеется склонность к аллергическим реакциям. В материалах, использованных для изготовления мебели, недопустимо наличие различных добавок или химически обработок.</p><p>Таким образом, критериев выбора мебели для офиса немало. Поэтому следует обращаться к производителю, заслужившему доверие высоким качеством изготавливаемой продукции.</p><p>В компании “Искусство интерьеров” вас ждет качественная мебель для руководителей и персонала, а также стильные и удобные офисные кухни.</p></div></details><details class="more-info"><summary>Описание фотографий и характеристики<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>Ресепшны для офисов</h3><p>03 РО. Стойка ресепшн “Сканди”.</p><p>21 РО. Ресепшн из массива “Президент”.</p><p>11 РО. Ресепшен “Квадро”.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ОФИСНОЙ МЕБЕЛИ И СТОЕК РЕСЕПШЕН</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка мебели массивом дерева, стекло 8 мм, сварная квадратная труба 25×25 мм (возможны другие размеры трубы).</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры мебели, цвет окраски МДФ и тонировки дерева подбираются по плану и дизайну вашего офиса и зоны ресепшен.</p><h3>ПРОДАЖА ОФИСНОЙ МЕБЕЛИ И СТОЕК РЕСЕПШЕН</h3><p>СРОКИ ПОСТАВКИ: Срок изготовления мебели для офиса — от 2,5 недель.</p><p>МОНТАЖ: Произведём разгрузку и монтаж мебели в вашем офисе. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем офисную мебель и стойки ресепшен транспортными компаниями. При необходимости возможна отправка в разобранном и упакованном виде (кроме сварных и неразборных конструкций); стекло — в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Компания Искусство интерьеров изготавливает на заказ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/resepshny-dlya-ofisa/">Посмотреть коллекцию ресепшенов полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-ofisov/">На страницу дизайн-проектов офисов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/domashnij-ofis/">Домашний офис <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/mebel-dlya-ofisa/">Мебель для офиса <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/kuxni-dlya-ofisa/">Кухни для офиса <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekt-ofisa-datskoj-kompanii-widex/">Дизайн-проект офиса датской компании “Widex”, разработчика и производителя цифровых слуховых аппаратов, г. Москва, ул. Аргуновская, д. 3, корп. 1. <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-ofisa-v-stile-loft/">Дизайн офиса в стиле “ЛОФТ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/mebel-dlya-peregovornyx-i-konferenc-zalov/">Мебель для переговорных, конференц-залов, обучающих классов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/mebel-dlya-resepshn-i-xollov/">Мебель для ресепшн и холлов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/mebel-dlya-kabineta-direktora/">Мебель для кабинета директора <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/mebel-dlya-ofisov-1/">Мебель для офисов 1 <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/mebel-dlya-ofisov-2/">Мебель для офисов 2 <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/mebel-dlya-ofisa-v-bc-argunovskij/">Мебель для офиса в БЦ “Аргуновский” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-mebeli-v-ofise-datskoj-kompanii-widex/">Фотографии мебели в офисе датской компании “Widex”, разработчика и производителя цифровых слуховых аппаратов, г. Москва, ул. Аргуновская <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-mebeli-v-ofise-neftyanoj-kompanii/">Фотографии мебели и отделки зоны ресепшн в офисе нефтяной компании <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-mebeli-v-banke-trast/">Фотографии витрин для наград в Национальном банке “ТРАСТ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>

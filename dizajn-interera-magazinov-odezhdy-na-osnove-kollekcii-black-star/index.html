@@ -6,248 +6,7 @@
 <title>Дизайн интерьера магазинов одежды на основе коллекции BLACK STAR — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -305,30 +64,30 @@ document.addEventListener('error',function(e){
    <div class="eyebrow"><i></i>Коллекция</div><h1>Дизайн интерьера магазинов одежды на основе коллекции BLACK STAR</h1>
    <div class="shelf-line"><div class="shelf-count"><span data-tally aria-live="polite">4 проекта</span></div><a class="txt" href="/shopsart-preview/dizajn-interera-magazinov-odezhdy/">Все направления <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
    <div class="samples duo"><article class="sample" data-group="">
-   <a href="/shopsart-preview/dizajn-interera-magazina-odezhdy-kollekciya-torgovogo-oborudovaniya-black-star/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1059,987,998,2,48,45" data-trace-src="/shopsart-preview/shared/contour/cd004714ec0372848418.jpg.json" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/698b32a6d12f99a579eb-496q80.webp 496w, /shopsart-preview/shared/lite/698b32a6d12f99a579eb-794q83.webp 794w" src="/shopsart-preview/shared/lists/cd004714ec0372848418.jpg" alt="Дизайн интерьера магазина одежды торговое оборудование BLACK STAR"></span><span class="sample-caption"><strong>Дизайн интерьера магазина одежды на основе коллекции торгового оборудования “BLACK STAR”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-magazina-odezhdy-kollekciya-torgovogo-oborudovaniya-black-star/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/698b32a6d12f99a579eb-496q80.webp 496w, /shopsart-preview/shared/lists/cd004714ec0372848418.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="1059,987,998,2,48,45" data-trace-src="/shopsart-preview/shared/contour/cd004714ec0372848418.jpg.json" loading="lazy" decoding="async" src="/shopsart-preview/shared/lists/cd004714ec0372848418.jpg" alt="Дизайн интерьера магазина одежды торговое оборудование BLACK STAR"></span><span class="sample-caption"><strong>Дизайн интерьера магазина одежды на основе коллекции торгового оборудования “BLACK STAR”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/dizajn-interera-magazina-odezhdy-rus-fashion-park-moskva-kollekciya-black-star/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.610548"><img data-grade="1009,987,1058,0,52,41" data-trace-src="/shopsart-preview/shared/contour/db9c5c5e0931c5d64d32.jpg.json" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/d300a5733c6dd859e991-496q80.webp 496w, /shopsart-preview/shared/lite/d300a5733c6dd859e991-794q83.webp 794w" src="/shopsart-preview/shared/lists/db9c5c5e0931c5d64d32.jpg" alt="Дизайн интерьера магазина одежды Rus Fashion Park коллекция BLACK STAR"></span><span class="sample-caption"><strong>Дизайн интерьера магазина одежды “Rus Fashion Park” в ТРК “VEGAS” Кунцево, г. Москва, на основе коллекции торгового оборудования “BLACK STAR”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-magazina-odezhdy-rus-fashion-park-moskva-kollekciya-black-star/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.610548"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/d300a5733c6dd859e991-496q80.webp 496w, /shopsart-preview/shared/lists/db9c5c5e0931c5d64d32.jpg 794w" data-fidelity="fine" width="794" height="493" data-grade="1009,987,1058,0,52,41" data-trace-src="/shopsart-preview/shared/contour/db9c5c5e0931c5d64d32.jpg.json" loading="lazy" decoding="async" src="/shopsart-preview/shared/lists/db9c5c5e0931c5d64d32.jpg" alt="Дизайн интерьера магазина одежды Rus Fashion Park коллекция BLACK STAR"></span><span class="sample-caption"><strong>Дизайн интерьера магазина одежды “Rus Fashion Park” в ТРК “VEGAS” Кунцево, г. Москва, на основе коллекции торгового оборудования “BLACK STAR”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/dizajn-interera-2-magazina-odezhdy-kollekciya-torgovogo-oborudovaniya-black-star/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1003,987,996,3,50,46" data-trace-src="/shopsart-preview/shared/contour/92d425782a662c848ce9.jpg.json" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/aabd2949d401e6393cb2-496q80.webp 496w, /shopsart-preview/shared/lite/aabd2949d401e6393cb2-794q83.webp 794w" src="/shopsart-preview/shared/lists/92d425782a662c848ce9.jpg" alt="Дизайн интерьера 2 магазина одежды торговое оборудование BLACK STAR"></span><span class="sample-caption"><strong>Дизайн интерьера 2 магазина одежды на основе коллекции торгового оборудования “BLACK STAR”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-2-magazina-odezhdy-kollekciya-torgovogo-oborudovaniya-black-star/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/aabd2949d401e6393cb2-496q80.webp 496w, /shopsart-preview/shared/lists/92d425782a662c848ce9.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="1003,987,996,3,50,46" data-trace-src="/shopsart-preview/shared/contour/92d425782a662c848ce9.jpg.json" loading="lazy" decoding="async" src="/shopsart-preview/shared/lists/92d425782a662c848ce9.jpg" alt="Дизайн интерьера 2 магазина одежды торговое оборудование BLACK STAR"></span><span class="sample-caption"><strong>Дизайн интерьера 2 магазина одежды на основе коллекции торгового оборудования “BLACK STAR”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/dizajn-interera-magazinov-detskoj-odezhdy-oldos-kids-kollekciya-black-star/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.400353"><img data-grade="1007,1039,1001,0,51,52" data-trace-src="/shopsart-preview/shared/contour/6c9679330508d355c084.jpg.json" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/b1dbb976db3b272c01ea-496q80.webp 496w, /shopsart-preview/shared/lite/b1dbb976db3b272c01ea-794q83.webp 794w" src="/shopsart-preview/shared/lists/6c9679330508d355c084.jpg" alt="Дизайн интерьера магазина детской одежды OLDOS KIDS коллекция BLACK STAR"></span><span class="sample-caption"><strong>Дизайн интерьера сетевых магазинов детской одежды “OLDOS KIDS” в ТРЦ “Каширская Плаза”, ТРК “Красный Кит”, на основе коллекции торгового оборудования “BLACK STAR”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-magazinov-detskoj-odezhdy-oldos-kids-kollekciya-black-star/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.400353"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/b1dbb976db3b272c01ea-496q80.webp 496w, /shopsart-preview/shared/lists/6c9679330508d355c084.jpg 794w" data-fidelity="fine" width="794" height="567" data-grade="1007,1039,1001,0,51,52" data-trace-src="/shopsart-preview/shared/contour/6c9679330508d355c084.jpg.json" loading="lazy" decoding="async" src="/shopsart-preview/shared/lists/6c9679330508d355c084.jpg" alt="Дизайн интерьера магазина детской одежды OLDOS KIDS коллекция BLACK STAR"></span><span class="sample-caption"><strong>Дизайн интерьера сетевых магазинов детской одежды “OLDOS KIDS” в ТРЦ “Каширская Плаза”, ТРК “Красный Кит”, на основе коллекции торгового оборудования “BLACK STAR”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article></div><div hidden class="no-projects"><p>По вашему запросу ничего не найдено.</p><button class="under" data-reset>Сбросить фильтры</button></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap album-equipment" id="equipment" aria-labelledby="equipment-title">
 <div class="album-heading"><h2 id="equipment-title">Торговое оборудование для магазинов одежды на основе коллекции BLACK STAR</h2><a href="/shopsart-preview/torgovaya-mebel-dlya-magazinov-odezhdy-kollekcii-black-star/" class="txt">Вся коллекция <span aria-hidden="true">→</span></a></div>
 <div class="album-products"><article class="album-product" id="equipment-1">
 <button type="button" data-equipment data-enlarge data-photo-caption="03 МЕЧ. Вешала пристенные для вечерних платьев и пальто." aria-label="Увеличить — 03 МЕЧ. Вешала пристенные для вечерних платьев и пальто." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/cfe4aee739e6e06ecf.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="soft" width="1120" height="811" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/cfe4aee739e6e06ecf.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>03 МЕЧ. Вешала пристенные для вечерних платьев и пальто.</strong></button></article><article class="album-product" id="equipment-2">
 <button type="button" data-equipment data-enlarge data-photo-caption="19 МЕЧ. Пристенный торговый стеллаж трехсекционный." aria-label="Увеличить — 19 МЕЧ. Пристенный торговый стеллаж трехсекционный." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/7624324014c46cd05c.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="photo" width="1085" height="786" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/7624324014c46cd05c.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>19 МЕЧ. Пристенный торговый стеллаж трехсекционный.</strong></button></article><article class="album-product" id="equipment-3">
 <button type="button" data-equipment data-enlarge data-photo-caption="01 МЕЧ. Торговое оборудование для магазинов одежды." aria-label="Увеличить — 01 МЕЧ. Торговое оборудование для магазинов одежды." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/ed4b54539219ea29c4.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="photo" width="1350" height="838" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/ed4b54539219ea29c4.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>01 МЕЧ. Торговое оборудование для магазинов одежды.</strong></button></article></div></section><div class="wrap related-preview" id="related-examples"><section class="related-group" aria-labelledby="related-title-1">
 <div class="related-head"><h2 id="related-title-1" title="Фотографии торгового оборудования в открытых магазинах одежды на основе коллекции BLACK STAR">Магазины с коллекцией BLACK STAR</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-1" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-1" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-1"><a class="related-item" href="/shopsart-preview/foto-torgovoj-mebeli-magazina-odezhdy-rus-fashion-park-zhenskij-zal-kollekcii-black-star/" title="Фотографии торгового оборудования в открытом магазине одежды Rus Fashion Park, Зал 1, ТРЦ “VEGAS” Кунцево, на основе коллекции “BLACK STAR”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/2f9c19b0315499f07607.jpg"></span><span class="related-label">Rus Fashion Park · Зал 1</span></a><a class="related-item" href="/shopsart-preview/foto-torgovoj-mebeli-magazina-odezhdy-rus-fashion-park-muzhskoj-zal-kollekcii-black-star/" title="Фотографии торгового оборудования в открытом магазине одежды Rus Fashion Park, Зал 2, ТРЦ “VEGAS” Кунцево, на основе коллекции “BLACK STAR”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/46eab80479b5020f272c.jpg"></span><span class="related-label">Rus Fashion Park · Зал 2</span></a><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-odezhdy-zena-yugorsk-kollekcii-black-star/" title="Фотографии торгового оборудования в открытом магазине одежды “Зена”, г. Югорск, ТЦ “Лайнер”, на основе коллекции “BLACK STAR”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/455233f28a51bbfd5491.jpg"></span><span class="related-label">Зена</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с дизайном интерьера магазинов одежды, на основе коллекции торгового оборудования “BLACK STAR”.</p><p>Разработала дизайн магазина и дизайн торгового оборудования компания “Искусство интерьеров”. Узнать больше о наших коллекциях оборудования для одежды Вы можете на странице торговой мебели для одежды.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет оборудования для одежды следуя вашим пожеланиям.</p><p>Ключевое правило правильного оформления торгового объекта гласит: обстановка в магазине одежды не должна впечатлять покупателей больше, чем представленные товары. Ведь, по сути, целью посетителей таких заведений является приобретение обновок, а не желание увидеть оригинальный интерьер. Поэтому следует подбирать в первую очередь функциональное торговое оборудование и такое оформление, которое поможет презентовать одежду в магазине наилучшим образом. Кстати, если говорить про интерьеры коммерческих объектов, сегодня в тренде минимализм и лаконичность.</p><h3>Советы по оформлению магазина одежды</h3><p>Многие полагают, что выделиться на фоне конкурентов можно с помощью очень необычного дизайна. Между тем целевой аудитории необходимы при совершении покупок комфорт, удобство, чистота и порядок в магазине. Когда торговая мебель и остальные составляющие интерьера помогают покупателям быстро сориентироваться в ассортименте товаров и найти необходимые вещи, уже одно это вызывает у них положительные впечатления о заведении.</p><p>Для сторонников эксклюзивного оборудования для магазина одежды сегодня нет проблемы заказать уникальное оснащение. Так, в компании «Искусство интерьеров» дизайнеры по желанию клиентов разрабатывают оригинальную торговую мебель по индивидуальным размерам. У нас можно подать заявку на создание уникального оформления коммерческого заведения (магазина, салона красоты, офиса и т.д.).</p><p>Порой индивидуальность торговому интерьеру может придать элемент, который, по сути, не является ключевым. Так, в дизайн магазина одежды можно включить красивые букеты в летний сезон или искусственный снег на витрине в зимний период. При этом важно не переборщить с количеством предметов. Предпочтительно сохранить свободное пространство в торговом зале. Особенно важен данный аспект в тех случаях, когда разрабатывается дизайн магазина детской одежды. В таких заведениях рекомендуется не перегружать интерьер предметами, без которых можно обойтись.</p><p>Гораздо эффективнее правильно использовать пространство в торговом зале: разместить товары на видных и доступных покупателям местах, применяя в этих целях торговые стеллажи и другое функциональное оборудование.</p><h3>Интерьерные стили в дизайне магазина одежды</h3><p>Сложностей в создании привлекательного торгового интерьера будет меньше, если предварительно подобрать определенный стиль. К примеру, некоторые предприниматели предпочитают дизайн магазина в лофте. Другим нравится классика в интерьере. Рассмотрим те стили, которые помогут выигрышно презентовать одежду в магазине.</p><ul><li>1. Минимализм. Дизайн торгового зала в этом направлении выполняется с применением нейтральных оттенков и мебели с лаконичными формами. Преимущество оформления магазина в стиле минимализм заключается прежде всего в том, что такая обстановка не отвлекает покупателей от того, ради чего они посетили заведение. Другими словами, главными элементами в магазине продолжают оставаться представленные модели одежды.</li><li>2. Лофт. Данное интерьерное направление предполагает нарочитую простоту в оформлении магазина. Дизайн в лофт стиле предполагает отделку стен такими облицовочными материалами, как кирпич или бетон. При этом в торговом зале создается весьма стильная обстановка, вызывающая у посетителей желание изучить ассортимент товаров.</li><li>3. Эко-стиль. Смотрится очень привлекательно. Такое оформление выполняется с применением древесины, а для декора уместно использовать немного живых растений или цветов. В эко-стиле преобладает обилие светлых оттенков. В целом получается очень уютная атмосфера.</li></ul><p>Стоит отметить, что товары лучше продаются в просторных заведениях. Поэтому торговая мебель для одежды должна применяться в достаточном, но не в избыточном количестве. Также следует не забывать о таком полезном приеме, как зонирование территории магазина. Разделение на функциональные зоны значительно упрощает покупателям поиск нужных изделий, а также облегчает персоналу заведения работу по выкладке товаров. Если в магазине обеспечен отличный обзор моделей одежды и созданы комфортные условия для ее примерки, случайные, однажды посетившие торговый объект покупатели с большой вероятностью станут постоянными клиентами.</p><p>В том же случае, когда оформление интерьера выполнено по принципу ответа на вопрос: «что желает увидеть и получить целевая аудитория?», можно надеяться в ближайшее время увеличить поток посетителей и, соответственно, ожидать высоких продаж.</p><h3>Торговая мебель для магазина одежды коллекции BLACK STAR</h3><p>Наши дизайнеры творчески подходят к выполнению своей работы. Поэтому каждая созданная ими коллекция – это сочетание эстетики и функциональности, креатива и практичности. Посмотрите на фото, размещенные на данной странице. Это дизайн интерьера магазинов одежды на основе коллекции BLACK STAR. Обратите внимание на современный стиль торговых конструкций и их лаконичные формы. Такая торговая мебель отлично подходит для демонстрации одежды. Конструкции выполнены из качественных прочных материалов. На них нанесено покрытие в виде черной порошковой краски с матовым отливом. Смотрится оборудование эффектно.</p><p>На сайте представлены выполненные нашими специалистами дизайн-проекты магазинов одежды. Вы можете заказать для своего торгового заведения тот вариант, который вам понравится, или эксклюзивное оформление.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">Торговой мебели для одежды <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-magazinov-odezhdy/">Специалистами дизайн-проекты магазинов одежды <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-odezhdy/">На страницу дизайна интерьера магазинов одежды <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovaya-mebel-dlya-magazinov-odezhdy-kollekcii-black-star/">Посмотреть коллекцию BLACK STAR полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-odezhdy/">На страницу фотографий торгового оборудования в магазинах одежды <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-odezhdy-kollekciya-torgovogo-oborudovaniya-black-star/">Дизайн интерьера магазина одежды на основе коллекции торгового оборудования “BLACK STAR” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-odezhdy-rus-fashion-park-moskva-kollekciya-black-star/">Дизайн интерьера магазина одежды “Rus Fashion Park” в ТРК “VEGAS” Кунцево, г. Москва, на основе коллекции торгового оборудования “BLACK STAR” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-2-magazina-odezhdy-kollekciya-torgovogo-oborudovaniya-black-star/">Дизайн интерьера 2 магазина одежды на основе коллекции торгового оборудования “BLACK STAR” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-detskoj-odezhdy-oldos-kids-kollekciya-black-star/">Дизайн интерьера сетевых магазинов детской одежды “OLDOS KIDS” в ТРЦ “Каширская Плаза”, ТРК “Красный Кит”, на основе коллекции торгового оборудования “BLACK STAR” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<div class="related-row" data-count="3" id="related-row-1"><a class="related-item" href="/shopsart-preview/foto-torgovoj-mebeli-magazina-odezhdy-rus-fashion-park-zhenskij-zal-kollekcii-black-star/" title="Фотографии торгового оборудования в открытом магазине одежды Rus Fashion Park, Зал 1, ТРЦ “VEGAS” Кунцево, на основе коллекции “BLACK STAR”"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/2f9c19b0315499f07607.jpg"></span><span class="related-label">Rus Fashion Park · Зал 1</span></a><a class="related-item" href="/shopsart-preview/foto-torgovoj-mebeli-magazina-odezhdy-rus-fashion-park-muzhskoj-zal-kollekcii-black-star/" title="Фотографии торгового оборудования в открытом магазине одежды Rus Fashion Park, Зал 2, ТРЦ “VEGAS” Кунцево, на основе коллекции “BLACK STAR”"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/46eab80479b5020f272c.jpg"></span><span class="related-label">Rus Fashion Park · Зал 2</span></a><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-odezhdy-zena-yugorsk-kollekcii-black-star/" title="Фотографии торгового оборудования в открытом магазине одежды “Зена”, г. Югорск, ТЦ “Лайнер”, на основе коллекции “BLACK STAR”"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/455233f28a51bbfd5491.jpg"></span><span class="related-label">Зена</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с дизайном интерьера магазинов одежды, на основе коллекции торгового оборудования “BLACK STAR”.</p><p>Разработала дизайн магазина и дизайн торгового оборудования компания “Искусство интерьеров”. Узнать больше о наших коллекциях оборудования для одежды Вы можете на странице торговой мебели для одежды.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет оборудования для одежды следуя вашим пожеланиям.</p><p>Ключевое правило правильного оформления торгового объекта гласит: обстановка в магазине одежды не должна впечатлять покупателей больше, чем представленные товары. Ведь, по сути, целью посетителей таких заведений является приобретение обновок, а не желание увидеть оригинальный интерьер. Поэтому следует подбирать в первую очередь функциональное торговое оборудование и такое оформление, которое поможет презентовать одежду в магазине наилучшим образом. Кстати, если говорить про интерьеры коммерческих объектов, сегодня в тренде минимализм и лаконичность.</p><h3>Советы по оформлению магазина одежды</h3><p>Многие полагают, что выделиться на фоне конкурентов можно с помощью очень необычного дизайна. Между тем целевой аудитории необходимы при совершении покупок комфорт, удобство, чистота и порядок в магазине. Когда торговая мебель и остальные составляющие интерьера помогают покупателям быстро сориентироваться в ассортименте товаров и найти необходимые вещи, уже одно это вызывает у них положительные впечатления о заведении.</p><p>Для сторонников эксклюзивного оборудования для магазина одежды сегодня нет проблемы заказать уникальное оснащение. Так, в компании «Искусство интерьеров» дизайнеры по желанию клиентов разрабатывают оригинальную торговую мебель по индивидуальным размерам. У нас можно подать заявку на создание уникального оформления коммерческого заведения (магазина, салона красоты, офиса и т.д.).</p><p>Порой индивидуальность торговому интерьеру может придать элемент, который, по сути, не является ключевым. Так, в дизайн магазина одежды можно включить красивые букеты в летний сезон или искусственный снег на витрине в зимний период. При этом важно не переборщить с количеством предметов. Предпочтительно сохранить свободное пространство в торговом зале. Особенно важен данный аспект в тех случаях, когда разрабатывается дизайн магазина детской одежды. В таких заведениях рекомендуется не перегружать интерьер предметами, без которых можно обойтись.</p><p>Гораздо эффективнее правильно использовать пространство в торговом зале: разместить товары на видных и доступных покупателям местах, применяя в этих целях торговые стеллажи и другое функциональное оборудование.</p><h3>Интерьерные стили в дизайне магазина одежды</h3><p>Сложностей в создании привлекательного торгового интерьера будет меньше, если предварительно подобрать определенный стиль. К примеру, некоторые предприниматели предпочитают дизайн магазина в лофте. Другим нравится классика в интерьере. Рассмотрим те стили, которые помогут выигрышно презентовать одежду в магазине.</p><ul><li>1. Минимализм. Дизайн торгового зала в этом направлении выполняется с применением нейтральных оттенков и мебели с лаконичными формами. Преимущество оформления магазина в стиле минимализм заключается прежде всего в том, что такая обстановка не отвлекает покупателей от того, ради чего они посетили заведение. Другими словами, главными элементами в магазине продолжают оставаться представленные модели одежды.</li><li>2. Лофт. Данное интерьерное направление предполагает нарочитую простоту в оформлении магазина. Дизайн в лофт стиле предполагает отделку стен такими облицовочными материалами, как кирпич или бетон. При этом в торговом зале создается весьма стильная обстановка, вызывающая у посетителей желание изучить ассортимент товаров.</li><li>3. Эко-стиль. Смотрится очень привлекательно. Такое оформление выполняется с применением древесины, а для декора уместно использовать немного живых растений или цветов. В эко-стиле преобладает обилие светлых оттенков. В целом получается очень уютная атмосфера.</li></ul><p>Стоит отметить, что товары лучше продаются в просторных заведениях. Поэтому торговая мебель для одежды должна применяться в достаточном, но не в избыточном количестве. Также следует не забывать о таком полезном приеме, как зонирование территории магазина. Разделение на функциональные зоны значительно упрощает покупателям поиск нужных изделий, а также облегчает персоналу заведения работу по выкладке товаров. Если в магазине обеспечен отличный обзор моделей одежды и созданы комфортные условия для ее примерки, случайные, однажды посетившие торговый объект покупатели с большой вероятностью станут постоянными клиентами.</p><p>В том же случае, когда оформление интерьера выполнено по принципу ответа на вопрос: «что желает увидеть и получить целевая аудитория?», можно надеяться в ближайшее время увеличить поток посетителей и, соответственно, ожидать высоких продаж.</p><h3>Торговая мебель для магазина одежды коллекции BLACK STAR</h3><p>Наши дизайнеры творчески подходят к выполнению своей работы. Поэтому каждая созданная ими коллекция – это сочетание эстетики и функциональности, креатива и практичности. Посмотрите на фото, размещенные на данной странице. Это дизайн интерьера магазинов одежды на основе коллекции BLACK STAR. Обратите внимание на современный стиль торговых конструкций и их лаконичные формы. Такая торговая мебель отлично подходит для демонстрации одежды. Конструкции выполнены из качественных прочных материалов. На них нанесено покрытие в виде черной порошковой краски с матовым отливом. Смотрится оборудование эффектно.</p><p>На сайте представлены выполненные нашими специалистами дизайн-проекты магазинов одежды. Вы можете заказать для своего торгового заведения тот вариант, который вам понравится, или эксклюзивное оформление.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">Торговой мебели для одежды <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-magazinov-odezhdy/">Специалистами дизайн-проекты магазинов одежды <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-odezhdy/">На страницу дизайна интерьера магазинов одежды <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovaya-mebel-dlya-magazinov-odezhdy-kollekcii-black-star/">Посмотреть коллекцию BLACK STAR полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-odezhdy/">На страницу фотографий торгового оборудования в магазинах одежды <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-odezhdy-kollekciya-torgovogo-oborudovaniya-black-star/">Дизайн интерьера магазина одежды на основе коллекции торгового оборудования “BLACK STAR” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazina-odezhdy-rus-fashion-park-moskva-kollekciya-black-star/">Дизайн интерьера магазина одежды “Rus Fashion Park” в ТРК “VEGAS” Кунцево, г. Москва, на основе коллекции торгового оборудования “BLACK STAR” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-2-magazina-odezhdy-kollekciya-torgovogo-oborudovaniya-black-star/">Дизайн интерьера 2 магазина одежды на основе коллекции торгового оборудования “BLACK STAR” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-detskoj-odezhdy-oldos-kids-kollekciya-black-star/">Дизайн интерьера сетевых магазинов детской одежды “OLDOS KIDS” в ТРЦ “Каширская Плаза”, ТРК “Красный Кит”, на основе коллекции торгового оборудования “BLACK STAR” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
 <div class="bottom">

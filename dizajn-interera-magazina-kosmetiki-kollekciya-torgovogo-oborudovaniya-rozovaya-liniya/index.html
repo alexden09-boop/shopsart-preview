@@ -6,248 +6,7 @@
 <title>РОЗОВАЯ ЛИНИЯ · Дизайн · Магазин косметики · вариант 1 — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -301,23 +60,23 @@ document.addEventListener('error',function(e){
   </filter>
  </defs>
 </svg>
-<section class="split-shell"><div class="wrap split-intro detail-intro"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a><b>/</b><a href="/shopsart-preview/dizajn-interera-magazinov-kosmetiki/">Дизайн интерьера магазинов косметики</a></div><div class="eyebrow"><i></i>Коллекция</div><h1>РОЗОВАЯ ЛИНИЯ</h1><p>Дизайн интерьера магазина косметики коллекция торгового оборудования РОЗОВАЯ ЛИНИЯ</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/dizajn-interera-magazinov-kosmetiki/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.415330"><img data-grade="996,987,986,1,54,40" fetchpriority="high" sizes="(max-width:760px) 94vw, 50vw" srcset="/shopsart-preview/shared/lite/57ed22d4a201637560f7-780q83.webp 780w, /shopsart-photos/media/archive/60da263cffe8005793.jpg 794w" src="/shopsart-photos/media/archive/60da263cffe8005793.jpg" alt="РОЗОВАЯ ЛИНИЯ" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img data-grade="996,987,986,1,54,40" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/57ed22d4a201637560f7-192q78.webp 1x" src="/shopsart-photos/media/archive/60da263cffe8005793.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption=""><span class="sketch "><img data-grade="988,987,1007,0,47,35" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/d530f618a77b1d3b2fa5-192q78.webp 1x" src="/shopsart-photos/media/archive/f14be3862caf9bd461.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption=""><span class="sketch "><img data-grade="983,987,1004,1,46,44" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/5f149041e96c6be63664-192q78.webp 1x" src="/shopsart-photos/media/archive/397a89ebcb853d5d40.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption=""><span class="sketch "><img data-grade="988,987,987,2,54,44" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/648404ab4ff00b67e3a7-192q78.webp 1x" src="/shopsart-photos/media/archive/b35bea20272155f756.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption=""><span class="sketch "><img data-grade="1012,987,977,1,50,41" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/6fd979d06745e760f385-192q78.webp 1x" src="/shopsart-photos/media/archive/3d8fb0649a8e3f2bfb.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption=""><span class="sketch "><img data-grade="988,987,998,1,48,38" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/16b447dd72b87b202a46-192q78.webp 1x" src="/shopsart-photos/media/archive/7d718b8a24e027cf56.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 7" aria-pressed="false" data-select="6" data-photo-caption=""><span class="sketch "><img data-grade="1006,987,976,1,50,40" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/6267dcf730d14e6526d7-192q78.webp 1x" src="/shopsart-photos/media/archive/4d22c4df83d7aae4ee.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 8" aria-pressed="false" data-select="7" data-photo-caption=""><span class="sketch "><img data-grade="964,987,1006,1,47,34" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/3fad86f90fb231c1a4b7-192q78.webp 1x" src="/shopsart-photos/media/archive/38a55f9dca0e8fb401.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 9" aria-pressed="false" data-select="8" data-photo-caption=""><span class="sketch "><img data-grade="991,987,995,1,55,42" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/c825aed5507805b5be7a-192q78.webp 1x" src="/shopsart-photos/media/archive/20f586008578257f7a.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 10" aria-pressed="false" data-select="9" data-photo-caption=""><span class="sketch "><img data-grade="974,987,997,1,51,41" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/550da15d6d7f36ec77ad-192q78.webp 1x" src="/shopsart-photos/media/archive/3a9696a02b92dca22b.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 11" aria-pressed="false" data-select="10" data-photo-caption=""><span class="sketch "><img data-grade="1006,987,992,1,51,42" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/693bb454fe18963dcfd5-192q78.webp 1x" src="/shopsart-photos/media/archive/9d1196849702a62b96.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 12" aria-pressed="false" data-select="11" data-photo-caption=""><span class="sketch "><img data-grade="1001,987,981,1,53,46" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/a0e9bfdd0847298f578b-192q78.webp 1x" src="/shopsart-photos/media/archive/b9d32ddc6687850544.jpg" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 12</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (12)</button></div></div></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap album-equipment" id="equipment" aria-labelledby="equipment-title">
+<section class="split-shell"><div class="wrap split-intro detail-intro"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a><b>/</b><a href="/shopsart-preview/dizajn-interera-magazinov-kosmetiki/">Дизайн интерьера магазинов косметики</a></div><div class="eyebrow"><i></i>Коллекция</div><h1>РОЗОВАЯ ЛИНИЯ</h1><p>Дизайн интерьера магазина косметики коллекция торгового оборудования РОЗОВАЯ ЛИНИЯ</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="/shopsart-preview/dizajn-interera-magazinov-kosmetiki/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.415330"><img data-fidelity="fine" width="794" height="561" data-grade="996,987,986,1,54,40" fetchpriority="high" src="/shopsart-photos/media/archive/60da263cffe8005793.jpg" alt="РОЗОВАЯ ЛИНИЯ" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/57ed22d4a201637560f7-192q78.webp 192w, /shopsart-photos/media/archive/60da263cffe8005793.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="996,987,986,1,54,40" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/60da263cffe8005793.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/d530f618a77b1d3b2fa5-192q78.webp 192w, /shopsart-photos/media/archive/f14be3862caf9bd461.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="988,987,1007,0,47,35" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/f14be3862caf9bd461.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/5f149041e96c6be63664-192q78.webp 192w, /shopsart-photos/media/archive/397a89ebcb853d5d40.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="983,987,1004,1,46,44" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/397a89ebcb853d5d40.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/648404ab4ff00b67e3a7-192q78.webp 192w, /shopsart-photos/media/archive/b35bea20272155f756.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="988,987,987,2,54,44" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/b35bea20272155f756.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/6fd979d06745e760f385-192q78.webp 192w, /shopsart-photos/media/archive/3d8fb0649a8e3f2bfb.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="1012,987,977,1,50,41" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/3d8fb0649a8e3f2bfb.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/16b447dd72b87b202a46-192q78.webp 192w, /shopsart-photos/media/archive/7d718b8a24e027cf56.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="988,987,998,1,48,38" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/7d718b8a24e027cf56.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 7" aria-pressed="false" data-select="6" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/6267dcf730d14e6526d7-192q78.webp 192w, /shopsart-photos/media/archive/4d22c4df83d7aae4ee.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="1006,987,976,1,50,40" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/4d22c4df83d7aae4ee.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 8" aria-pressed="false" data-select="7" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/3fad86f90fb231c1a4b7-192q78.webp 192w, /shopsart-photos/media/archive/38a55f9dca0e8fb401.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="964,987,1006,1,47,34" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/38a55f9dca0e8fb401.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 9" aria-pressed="false" data-select="8" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/c825aed5507805b5be7a-192q78.webp 192w, /shopsart-photos/media/archive/20f586008578257f7a.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="991,987,995,1,55,42" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/20f586008578257f7a.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 10" aria-pressed="false" data-select="9" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/550da15d6d7f36ec77ad-192q78.webp 192w, /shopsart-photos/media/archive/3a9696a02b92dca22b.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="974,987,997,1,51,41" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/3a9696a02b92dca22b.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 11" aria-pressed="false" data-select="10" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/693bb454fe18963dcfd5-192q78.webp 192w, /shopsart-photos/media/archive/9d1196849702a62b96.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="1006,987,992,1,51,42" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/9d1196849702a62b96.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 12" aria-pressed="false" data-select="11" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/a0e9bfdd0847298f578b-192q78.webp 192w, /shopsart-photos/media/archive/b9d32ddc6687850544.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="1001,987,981,1,53,46" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/b9d32ddc6687850544.jpg" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 12</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (12)</button></div></div></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap album-equipment" id="equipment" aria-labelledby="equipment-title">
 <div class="album-heading"><h2 id="equipment-title">Торговое оборудование для магазинов косметики на основе коллекции РОЗОВАЯ ЛИНИЯ</h2><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki-kollekcii-rozovaya-liniya/" class="txt">Вся коллекция <span aria-hidden="true">→</span></a></div>
 <div class="album-products"><article class="album-product" id="equipment-1">
 <button type="button" data-equipment data-enlarge data-photo-caption="Прилавок для парфюмерии радиусный (внутренний угол)" aria-label="Увеличить — Прилавок для парфюмерии радиусный (внутренний угол)" aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/75ad0fb9eecfc04145.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="soft" width="794" height="567" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/75ad0fb9eecfc04145.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>Прилавок для парфюмерии радиусный (внутренний угол)</strong></button></article><article class="album-product" id="equipment-2">
 <button type="button" data-equipment data-enlarge data-photo-caption="Стойка островная для косметики, со стеклянными полками и накопителями" aria-label="Увеличить — Стойка островная для косметики, со стеклянными полками и накопителями" aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/0d37b585f2333f9e0c.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="soft" width="794" height="567" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/0d37b585f2333f9e0c.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>Стойка островная для косметики, со стеклянными полками и накопителями</strong></button></article><article class="album-product" id="equipment-3">
 <button type="button" data-equipment data-enlarge data-photo-caption="Стеллажи для косметики с полками и накопителями" aria-label="Увеличить — Стеллажи для косметики с полками и накопителями" aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/afe48ef8edf6d4d9d8.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="photo" width="794" height="567" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/afe48ef8edf6d4d9d8.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>Стеллажи для косметики с полками и накопителями</strong></button></article></div></section><div class="wrap related-preview" id="related-examples"><section class="related-group" aria-labelledby="related-title-1">
 <div class="related-head"><h2 id="related-title-1" title="Фотографии торгового оборудования в открытых магазинах косметики на основе коллекции РОЗОВАЯ ЛИНИЯ">Магазины с коллекцией РОЗОВАЯ ЛИНИЯ</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-1" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-1" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-1"><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-kosmetiki-aromat-stavropol-kollekciya-rozovaya-liniya/" title="Фотографии торгового оборудования в открытом магазине косметики “Аромат”, г. Ставрополь, ул. Ленина, д. 410, на основе коллекции “РОЗОВАЯ ЛИНИЯ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/94f331cff099ddc312fc.jpg"></span><span class="related-label">Аромат · г. Ставрополь</span></a><a class="related-item" href="/shopsart-preview/fotografii-otkrytogo-magazina-kosmetiki-aromat-v-g-cherkessk-na-osnove-kollekcii-rozovaya-liniya/" title="Фотографии открытого магазина косметики “Аромат” в г. Черкесск на основе коллекции “РОЗОВАЯ ЛИНИЯ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/dd8a1443544b92206837.jpg"></span><span class="related-label">Аромат · в г. Черкесск</span></a><a class="related-item" href="/shopsart-preview/magazin-kosmetiki-aromat-v-g-cherkessk/" title="Фотографии открытого магазина косметики “Аромат+” в г. Черкесск на основе коллекции “РОЗОВАЯ ЛИНИЯ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-photos/media/archive/a306ad593247c0a24d.jpg"></span><span class="related-label">Аромат+</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>Разработала дизайн магазина косметики и дизайн торгового оборудования компания “Искусство интерьеров”. Узнать больше о наших коллекциях торговой мебели для косметики Вы можете на странице оборудование для косметики.</p><p>На производстве мы можем изготовить торговую мебель на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>Бьюти-продукцию иначе называют товарами для красоты. Поэтому обстановка в заведении, реализующем косметику, должна быть соответствующей, т.е. привлекательной и эстетичной. На самом деле, эффектная палитра теней, помад и других декоративных, а также уходовых средств вряд ли будет уместно смотреться на фоне грубой отделки коммерческого помещения или в брутальном интерьере. Дизайн магазина косметики должен быть изящным и элегантным. Такая обстановка в торговом зале однозначно привлечет целевую аудиторию.</p><h3>Цветовые и световые решения в интерьере магазина косметики</h3><p>Специалисты рекомендуют при выборе дизайнерского оформления торгового объекта брать за основу светлые тона в отделке помещения и минималистичные торговые конструкции. Преимуществом магазинов косметики является то, что для подбора привлекательного интерьера довольно легко представить себе портрет потенциального покупателя. Как правило, постоянными посетителями таких заведений являются ухоженные женщины, которые ценят все красивое и полезное для кожи, волос и тела. Поскольку такие дамы любят себя, то расценивают поход в магазин косметики как интересное путешествие в мир красоты.</p><p>Какие цветовые решения лучше использовать в интерьере торговых объектов, реализующих бьюти-продукцию? Предпочтительными можно назвать следующие цвета:</p><ul><li>белый;</li><li>небесно-голубой;</li><li>бежевый;</li><li>нежно-розовый;</li><li>бирюзовый.</li></ul><p>Стоит отметить, что отделка светлых тонов визуально увеличивает пространство помещения. Также можно использовать торговое оборудование в пастельных оттенках (витрины, стеллажи и др.).</p><p>Применяемые для отделки поверхностей и в оснащении материалы должны соответствовать специфике представленной бьюти-продукции. Так, если в магазине продается натуральная косметика, то для ее размещения и демонстрации подойдет торговая мебель из шпона настоящего дерева. Отделку стен можно выполнить с использованием “вагонки”. Льняная ткань также будет гармонично смотреться в таком интерьере.</p><p>Сегодня многие предприниматели предпочитают использовать оборудование для косметики, выполненное в стиле минимализм. Такая мебель во многом похожа на стиль хай тек. Это тот самый случай, когда в оформление магазина косметики уместно включать металл, пластик и полимерные материалы. Если данную работу выполняет опытный дизайнер, результат будет потрясающий. Вы получите стильный и современный интерьер.</p><h3>Зонирование в дизайне магазина косметики</h3><p>Правильное разделение территории торгового заведения поможет выстроить маршрут следования покупателей. В современных магазинах косметики представлен огромный ассортимент бьюти-товаров, а именно:</p><ul><li>уходовая продукция для кожи лица, рук и тела;</li><li>все для макияжа;</li><li>инструменты для маникюра и педикюра;</li><li>средства личной гигиены;</li><li>товары для ухода за волосами и для их укладки;</li><li>часто – парфюмерная продукция.</li></ul><p>Разумеется, все это разнообразие необходимо распределить по отделам, чтобы облегчить покупателям легкий поиск нужного им товара. Зонирование также упрощает работу персоналу магазина.</p><p>В торговых заведениях, реализующих исключительно профессиональную косметику, можно выполнить разделение территории по брендовому признаку. Как известно, у каждого производителя бьюти-продукции есть свой корпоративный стиль. Можно рассортировать ассортимент профессиональной косметики по отделам в соответствии с торговой маркой, использовав для каждой зоны фирменные цвета представленных брендов.</p><p>Определенные трудности могут возникнуть в обеспечении правильного баланса между большим ассортиментом товаров и минимализмом в интерьере. Битком заполненные торговые стеллажи и витрины неуместны, а пустоты на полках смотрятся как-то не презентабельно.</p><p>Интерьер магазина косметики должен привлекать, а не отталкивать покупателей. Поэтому важно доверить оформление коммерческого объекта профессионалам. В компании «Искусство интерьеров» не только изготовят стильное торговое оборудование по индивидуальным размерам, но и разработают оригинальный дизайн магазина. Заказав оформление заведения у нас, вы получите рациональное проектирование пространства коммерческого помещения. Интерьер магазина косметики будет выполнен в соответствии с вашими предпочтениями. Специалисты компании заранее подготавливают все расчеты и ориентируют заказчиков по стоимости выполняемых услуг.</p><p>Если у вас возникли вопросы, наши менеджеры готовы поделиться детальной информацией об ассортименте производимой нами продукции. Для обратной связи используйте контактные данные компании. Они указаны на сайте.</p><h3>Торговая мебель для магазинов косметики коллекции РОЗОВАЯ ЛИНИЯ</h3><p>Обратите внимание на фотографии, размещенные на данной странице. Это дизайн интерьера магазина косметики коллекция торгового оборудования РОЗОВАЯ ЛИНИЯ. Специалисты применили при разработке оснащения нежную и в то же время эффектную цветовую гамму – белый с пастельно-розовым. Получилось очень красиво. Для изготовления мебели применяются прочные и практичные материалы – ЛДСП и МДФ (окрашенный). Это функциональное торговое оборудование. В коллекцию входят вместительные торговые стеллажи, оснащенные полками, выполненными из стекла или из ЛДСП (по желанию заказчика). Также серия торговой мебели «Розовая линия» включает в себя витрины, стойки-ресепшн и подиумы. Она удобна в применении.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki/">Оборудование для косметики <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-kosmetiki/">На страницу дизайна интерьера магазинов косметики <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki-kollekcii-rozovaya-liniya/">Посмотреть коллекцию РОЗОВАЯ ЛИНИЯ полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-kosmetiki/">На страницу фотографий торгового оборудования в открытых магазинах косметики <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<div class="related-row" data-count="3" id="related-row-1"><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-kosmetiki-aromat-stavropol-kollekciya-rozovaya-liniya/" title="Фотографии торгового оборудования в открытом магазине косметики “Аромат”, г. Ставрополь, ул. Ленина, д. 410, на основе коллекции “РОЗОВАЯ ЛИНИЯ”"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/94f331cff099ddc312fc.jpg"></span><span class="related-label">Аромат · г. Ставрополь</span></a><a class="related-item" href="/shopsart-preview/fotografii-otkrytogo-magazina-kosmetiki-aromat-v-g-cherkessk-na-osnove-kollekcii-rozovaya-liniya/" title="Фотографии открытого магазина косметики “Аромат” в г. Черкесск на основе коллекции “РОЗОВАЯ ЛИНИЯ”"><span class="related-photo"><img data-fidelity="fine" width="240" height="145" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/dd8a1443544b92206837.jpg"></span><span class="related-label">Аромат · в г. Черкесск</span></a><a class="related-item" href="/shopsart-preview/magazin-kosmetiki-aromat-v-g-cherkessk/" title="Фотографии открытого магазина косметики “Аромат+” в г. Черкесск на основе коллекции “РОЗОВАЯ ЛИНИЯ”"><span class="related-photo"><img data-fidelity="fine" width="794" height="548" loading="lazy" decoding="async" alt="" src="/shopsart-photos/media/archive/a306ad593247c0a24d.jpg"></span><span class="related-label">Аромат+</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>Разработала дизайн магазина косметики и дизайн торгового оборудования компания “Искусство интерьеров”. Узнать больше о наших коллекциях торговой мебели для косметики Вы можете на странице оборудование для косметики.</p><p>На производстве мы можем изготовить торговую мебель на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>Бьюти-продукцию иначе называют товарами для красоты. Поэтому обстановка в заведении, реализующем косметику, должна быть соответствующей, т.е. привлекательной и эстетичной. На самом деле, эффектная палитра теней, помад и других декоративных, а также уходовых средств вряд ли будет уместно смотреться на фоне грубой отделки коммерческого помещения или в брутальном интерьере. Дизайн магазина косметики должен быть изящным и элегантным. Такая обстановка в торговом зале однозначно привлечет целевую аудиторию.</p><h3>Цветовые и световые решения в интерьере магазина косметики</h3><p>Специалисты рекомендуют при выборе дизайнерского оформления торгового объекта брать за основу светлые тона в отделке помещения и минималистичные торговые конструкции. Преимуществом магазинов косметики является то, что для подбора привлекательного интерьера довольно легко представить себе портрет потенциального покупателя. Как правило, постоянными посетителями таких заведений являются ухоженные женщины, которые ценят все красивое и полезное для кожи, волос и тела. Поскольку такие дамы любят себя, то расценивают поход в магазин косметики как интересное путешествие в мир красоты.</p><p>Какие цветовые решения лучше использовать в интерьере торговых объектов, реализующих бьюти-продукцию? Предпочтительными можно назвать следующие цвета:</p><ul><li>белый;</li><li>небесно-голубой;</li><li>бежевый;</li><li>нежно-розовый;</li><li>бирюзовый.</li></ul><p>Стоит отметить, что отделка светлых тонов визуально увеличивает пространство помещения. Также можно использовать торговое оборудование в пастельных оттенках (витрины, стеллажи и др.).</p><p>Применяемые для отделки поверхностей и в оснащении материалы должны соответствовать специфике представленной бьюти-продукции. Так, если в магазине продается натуральная косметика, то для ее размещения и демонстрации подойдет торговая мебель из шпона настоящего дерева. Отделку стен можно выполнить с использованием “вагонки”. Льняная ткань также будет гармонично смотреться в таком интерьере.</p><p>Сегодня многие предприниматели предпочитают использовать оборудование для косметики, выполненное в стиле минимализм. Такая мебель во многом похожа на стиль хай тек. Это тот самый случай, когда в оформление магазина косметики уместно включать металл, пластик и полимерные материалы. Если данную работу выполняет опытный дизайнер, результат будет потрясающий. Вы получите стильный и современный интерьер.</p><h3>Зонирование в дизайне магазина косметики</h3><p>Правильное разделение территории торгового заведения поможет выстроить маршрут следования покупателей. В современных магазинах косметики представлен огромный ассортимент бьюти-товаров, а именно:</p><ul><li>уходовая продукция для кожи лица, рук и тела;</li><li>все для макияжа;</li><li>инструменты для маникюра и педикюра;</li><li>средства личной гигиены;</li><li>товары для ухода за волосами и для их укладки;</li><li>часто – парфюмерная продукция.</li></ul><p>Разумеется, все это разнообразие необходимо распределить по отделам, чтобы облегчить покупателям легкий поиск нужного им товара. Зонирование также упрощает работу персоналу магазина.</p><p>В торговых заведениях, реализующих исключительно профессиональную косметику, можно выполнить разделение территории по брендовому признаку. Как известно, у каждого производителя бьюти-продукции есть свой корпоративный стиль. Можно рассортировать ассортимент профессиональной косметики по отделам в соответствии с торговой маркой, использовав для каждой зоны фирменные цвета представленных брендов.</p><p>Определенные трудности могут возникнуть в обеспечении правильного баланса между большим ассортиментом товаров и минимализмом в интерьере. Битком заполненные торговые стеллажи и витрины неуместны, а пустоты на полках смотрятся как-то не презентабельно.</p><p>Интерьер магазина косметики должен привлекать, а не отталкивать покупателей. Поэтому важно доверить оформление коммерческого объекта профессионалам. В компании «Искусство интерьеров» не только изготовят стильное торговое оборудование по индивидуальным размерам, но и разработают оригинальный дизайн магазина. Заказав оформление заведения у нас, вы получите рациональное проектирование пространства коммерческого помещения. Интерьер магазина косметики будет выполнен в соответствии с вашими предпочтениями. Специалисты компании заранее подготавливают все расчеты и ориентируют заказчиков по стоимости выполняемых услуг.</p><p>Если у вас возникли вопросы, наши менеджеры готовы поделиться детальной информацией об ассортименте производимой нами продукции. Для обратной связи используйте контактные данные компании. Они указаны на сайте.</p><h3>Торговая мебель для магазинов косметики коллекции РОЗОВАЯ ЛИНИЯ</h3><p>Обратите внимание на фотографии, размещенные на данной странице. Это дизайн интерьера магазина косметики коллекция торгового оборудования РОЗОВАЯ ЛИНИЯ. Специалисты применили при разработке оснащения нежную и в то же время эффектную цветовую гамму – белый с пастельно-розовым. Получилось очень красиво. Для изготовления мебели применяются прочные и практичные материалы – ЛДСП и МДФ (окрашенный). Это функциональное торговое оборудование. В коллекцию входят вместительные торговые стеллажи, оснащенные полками, выполненными из стекла или из ЛДСП (по желанию заказчика). Также серия торговой мебели «Розовая линия» включает в себя витрины, стойки-ресепшн и подиумы. Она удобна в применении.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki/">Оборудование для косметики <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-kosmetiki/">На страницу дизайна интерьера магазинов косметики <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-kosmetiki-kollekcii-rozovaya-liniya/">Посмотреть коллекцию РОЗОВАЯ ЛИНИЯ полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-kosmetiki/">На страницу фотографий торгового оборудования в открытых магазинах косметики <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
 <div class="bottom">

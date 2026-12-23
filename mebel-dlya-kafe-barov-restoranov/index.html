@@ -6,248 +6,7 @@
 <title>Мебель для кафе баров пабов и ресторанов — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -305,20 +64,20 @@ document.addEventListener('error',function(e){
    <div class="eyebrow"><i></i>Коллекция</div><h1>Мебель для кафе баров пабов и ресторанов</h1>
    <div class="shelf-line"><div class="shelf-count"><span data-tally aria-live="polite">1 проект</span></div><a class="txt" href="/shopsart-preview/dizajn-interera-magazinov/">Все направления <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
    <div class="samples "><article class="sample" data-group="">
-   <a href="/shopsart-preview/mebel-dlya-kafe-barov-restoranov-kollekcii-loft/" class="piece"><span class="sketch " style="--mobile-frame:1.473098"><img data-grade="1062,1080,995,1,49,52" data-trace-src="/shopsart-preview/shared/contour/b4062e81c22ff729b74c.jpg.json" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/d45ae3391e41fc6b60f0-496q80.webp 496w, /shopsart-preview/shared/lite/d45ae3391e41fc6b60f0-794q83.webp 794w" src="/shopsart-preview/shared/lists/b4062e81c22ff729b74c.jpg" alt="Мебель для кафе баров ресторанов ЛОФТ"></span><span class="sample-caption"><strong>Коллекция мебели “ЛОФТ” для кафе, баров, ресторанов</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/mebel-dlya-kafe-barov-restoranov-kollekcii-loft/" class="piece"><span class="sketch " style="--mobile-frame:1.473098"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/d45ae3391e41fc6b60f0-496q80.webp 496w, /shopsart-preview/shared/lists/b4062e81c22ff729b74c.jpg 794w" data-fidelity="fine" width="794" height="539" data-grade="1062,1080,995,1,49,52" data-trace-src="/shopsart-preview/shared/contour/b4062e81c22ff729b74c.jpg.json" loading="lazy" decoding="async" src="/shopsart-preview/shared/lists/b4062e81c22ff729b74c.jpg" alt="Мебель для кафе баров ресторанов ЛОФТ"></span><span class="sample-caption"><strong>Коллекция мебели “ЛОФТ” для кафе, баров, ресторанов</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article></div><div hidden class="no-projects"><p>По вашему запросу ничего не найдено.</p><button class="under" data-reset>Сбросить фильтры</button></div></section><div class="wrap related-preview" id="related-examples"><section class="related-group" aria-labelledby="related-title-1">
 <div class="related-head"><h2 id="related-title-1" title="Дизайн проекты для кафе баров ресторанов">Дизайн проекты для кафе баров ресторанов</h2></div>
-<div class="related-row" data-count="1" id="related-row-1"><a class="related-item" href="/shopsart-preview/dizajn-proekt-bara-za-pivom-i-za-dymom-moskva-kollekciya-mebeli-loft/" title="Дизайн-проект бара “За пивом и за дымом”, г. Москва, Измайловский проезд, д. 5/1, корп. 4, на основе коллекции мебели “ЛОФТ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/0572d71b3cf2ade3.jpg"></span><span class="related-label">За пивом и за дымом<small>Дизайн-проект бара “За пивом и за дымом”, г. Москва, Измайловский проезд, д. 5/1, корп. 4, на основе коллекции мебели “ЛОФТ”</small></span></a></div></section><section class="related-group" aria-labelledby="related-title-2">
+<div class="related-row" data-count="1" id="related-row-1"><a class="related-item" href="/shopsart-preview/dizajn-proekt-bara-za-pivom-i-za-dymom-moskva-kollekciya-mebeli-loft/" title="Дизайн-проект бара “За пивом и за дымом”, г. Москва, Измайловский проезд, д. 5/1, корп. 4, на основе коллекции мебели “ЛОФТ”"><span class="related-photo"><img data-fidelity="line" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/0572d71b3cf2ade3.jpg"></span><span class="related-label">За пивом и за дымом<small>Дизайн-проект бара “За пивом и за дымом”, г. Москва, Измайловский проезд, д. 5/1, корп. 4, на основе коллекции мебели “ЛОФТ”</small></span></a></div></section><section class="related-group" aria-labelledby="related-title-2">
 <div class="related-head"><h2 id="related-title-2" title="Дизайн интерьера для баров кафе и ресторанов">Дизайн интерьера для баров кафе и ресторанов</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-2" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-2" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-2"><a class="related-item" href="/shopsart-preview/dizajn-interera-dlya-detskogo-kafe/" title="Дизайн интерьера для детского кафе"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/posts/114e21fd883d010c.jpg"></span><span class="related-label">Для детского кафе</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-dlya-kafe-barov-restoranov-kollekciya-mebeli-loft/" title="Дизайн интерьера для кафе, баров, ресторанов на основе коллекции мебели “ЛОФТ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/5179d81a32b2fd35.jpg"></span><span class="related-label">ЛОФТ</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-kafe-dlya-vinoteki/" title="Дизайн интерьера кафе для винотеки"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/0a72b36f0f84cabf25da.jpg"></span><span class="related-label">Кафе для винотеки</span></a></div></section><section class="related-group" aria-labelledby="related-title-3">
+<div class="related-row" data-count="3" id="related-row-2"><a class="related-item" href="/shopsart-preview/dizajn-interera-dlya-detskogo-kafe/" title="Дизайн интерьера для детского кафе"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/posts/114e21fd883d010c.jpg"></span><span class="related-label">Для детского кафе</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-dlya-kafe-barov-restoranov-kollekciya-mebeli-loft/" title="Дизайн интерьера для кафе, баров, ресторанов на основе коллекции мебели “ЛОФТ”"><span class="related-photo"><img data-fidelity="fine" width="794" height="539" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/5179d81a32b2fd35.jpg"></span><span class="related-label">ЛОФТ</span></a><a class="related-item" data-sa-link href="/shopsart-preview/dizajn-interera-kafe-dlya-vinoteki/" title="Дизайн интерьера кафе для винотеки"><span class="related-photo"><img data-fidelity="photo" width="822" height="567" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/0a72b36f0f84cabf25da.jpg"></span><span class="related-label">Кафе для винотеки</span></a></div></section><section class="related-group" aria-labelledby="related-title-3">
 <div class="related-head"><h2 id="related-title-3" title="Фотографии мебели для кафе баров и ресторанов">Фотографии мебели для кафе баров и ресторанов</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-3" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-3" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-3"><a class="related-item" href="/shopsart-preview/fotografii-mebeli-gastrobutika/" title="Фотографии мебели гастробутика: витрины и кафе-зона"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/5568b8ae3b035a07.webp"></span><span class="related-label">Фотографии мебели гастробутика</span></a><a class="related-item" href="/shopsart-preview/fotografii-mebeli-kafe-gruziny-zdes-tc-columbus/" title="Фотографии кафе «Грузины здесь» в ТЦ Columbus на Варшавском шоссе"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/63dea586583bc900.webp"></span><span class="related-label">Грузины здесь</span></a><a class="related-item" href="/shopsart-preview/fotografii-mebeli-pekarni-bon-appetit/" title="Фотографии пекарни «Бон аппетит»: витрина и зал"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/bd031732b162ec94.webp"></span><span class="related-label">Бон аппетит</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с коллекциями мебели для кафе, баров, пабов и ресторанов. Мебель на основе этих коллекций разработала компания “Искусство интерьеров”.</p><p>Узнать больше о наших коллекциях мебели для магазинов Вы можете на странице торгового оборудования для магазинов.</p><p>Оснащение ресторанов – это ответственная задача. От обстановки в помещении будет зависеть атмосфера в заведении и комфорт посетителей. При изготовлении мебели для кафе и ресторанов важно сразу выбрать ведущий стиль, дизайн. Большинство современных заведений выбирают стиль лофт, а также другие модные направления. Дизайнерская мебель для таких заведений производится из ЛДСП, стальной трубы, массива, иногда – из МДФ.</p><p>Мы занимаемся производством мебели в Москве для кафе, баров, пабов и ресторанов. Производитель предлагает оснащение мебелью из металла и ЛДСП под заказ целых залов. При этом формируется единый облик пространства. Компания работает под ключ и создает полные комплекты предметов интерьера.</p><p>В комплекты входят столы для кафе и ресторанов разных форм и размеров, стулья, барные столики и табуреты, барные стойки, тумбы официанта, столики с диванами и креслами, кассовый стол и другие товары.</p><p>На производстве мы можем изготовить мебель на заказ конкретно для вашего помещения по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя Вашим пожеланиям.</p><p>Мебель для кафе, бара или ресторана — это не просто часть интерьера, а инструмент, который влияет на впечатление гостей, удобство персонала и коммерческую эффективность заведения. Посетитель может не знать, из каких материалов изготовлены столы и стойки, но он сразу чувствует, насколько комфортно сидеть, легко ли пройти к своему месту, удобно ли сделать заказ, есть ли в зале атмосфера и продуманность. Именно поэтому мебель для заведений общественного питания должна проектироваться не отдельно от концепции, а вместе с ней: под формат кухни, средний чек, поток гостей, стиль обслуживания и особенности помещения.</p><p>На странице нашего сайта ShopsArt представлено направление мебели для кафе, баров, пабов и ресторанов: столы, стулья, барные стойки, ресепшн, кассовые зоны, тумбы официанта, посадочные группы и другие элементы, которые можно изготовить под конкретный проект. В этой статье рассмотрим мебель для таких заведений как систему решений, где важны эргономика, прочность, визуальная цельность и способность поддерживать настроение бренда.</p><h3>Мебель как часть концепции заведения</h3><p>У каждого кафе, бара или ресторана есть свой сценарий. Где-то гость приходит на быстрый завтрак и проводит за столом 20 минут, где-то встречается с друзьями вечером, а где-то бронирует стол для долгого ужина. Мебель должна соответствовать этому сценарию. Если заведение рассчитано на быстрый оборот посадочных мест, особенно важны компактные столы, удобные проходы и простые посадочные решения. Если формат предполагает долгие встречи, нужны мягкие кресла, диваны, более глубокая посадка, увеличенные столешницы и зоны, где гость не будет чувствовать спешки.</p><p>Столы — основа планировки зала. Их размер и форма определяют, сколько гостей можно разместить, насколько удобно официантам обслуживать посадку и как легко перестраивать зал под разные компании. Круглые столы создают более камерное общение, квадратные и прямоугольные удобны для плотной посадки и объединения, длинные столы подходят для банкетов, пабов, семейных кафе и заведений с дружеской атмосферой. Важно, чтобы столешница была не только красивой, но и практичной: выдерживала горячую посуду, влажную уборку, случайные удары и частое перемещение приборов.</p><p>Стулья и кресла отвечают за физический комфорт. В ресторане с длительным пребыванием экономить на посадке опасно: даже красивый интерьер проиграет, если гость устает через полчаса. В кафе с высокой проходимостью, наоборот, важна лёгкость, компактность и устойчивость. Барные стулья и табуреты должны иметь удобную высоту, опору для ног и устойчивую конструкцию, потому что ими пользуются чаще и активнее, чем кажется. Хорошая мебель незаметна в хорошем смысле: она не мешает гостю наслаждаться едой и общением.</p><h3>Барная стойка, касса и рабочие зоны персонала</h3><p>В любом заведении есть точки, которые организуют весь поток: вход, касса, бар, зона выдачи, место администратора и рабочие участки официантов. Именно поэтому мебель для персонала не менее важна, чем мебель для гостей. Барная стойка, например, может быть главным визуальным акцентом зала, но одновременно она должна быть удобной рабочей машиной: с местом под оборудование, напитки, посуду, кассу, мойку, хранение, подсветку и коммуникации.</p><p>Кассовая зона в кафе или ресторане должна быть понятной с первого взгляда. Гость не должен искать, где оплатить заказ или к кому обратиться. Поэтому стойка, кассовый стол или ресепшн должны находиться в визуально доступной точке и соответствовать общему стилю заведения. Если пространство маленькое, касса может быть совмещена с барной зоной. Если ресторан работает с бронированием и встречей гостей, нужна отдельная стойка администратора, которая создаёт первое впечатление и помогает управлять посадкой.</p><p>Тумбы официанта и сервисные модули часто недооценивают, хотя именно они повышают скорость обслуживания. В них можно хранить меню, приборы, салфетки, специи, дополнительные бокалы, упаковку для еды навынос и другие мелочи. Когда такие элементы спроектированы правильно, официанту не приходится постоянно возвращаться на кухню или к бару, а значит, обслуживание становится быстрее и спокойнее.</p><p>Рабочие поверхности должны быть стойкими к нагрузкам. В ресторане мебель сталкивается с постоянной влагой, чистящими средствами, посудой, горячими предметами, случайными ударами и интенсивной уборкой. Поэтому важно заранее продумать материалы: где нужен металл, где уместен МДФ или ЛДСП, где лучше использовать массив, стекло, искусственный камень или комбинированные решения. Хорошая мебель для HoReCa отличается от бытовой именно тем, что рассчитана на ежедневную эксплуатацию в коммерческом режиме.</p><h3>Посадочные зоны: как сделать зал удобным и прибыльным</h3><p>Правильная посадка — это баланс между количеством мест и комфортом. Можно поставить больше столов, но если проходы станут тесными, гости будут задевать друг друга, официанты начнут испытывать трудности, а впечатление от заведения ухудшится. Поэтому грамотная расстановка мебели всегда начинается с маршрутов: от входа к столам, от столов к санузлам, от кухни к залу, от бара к посадке. Мебель должна помогать движению, а не создавать препятствия.</p><p>В кафе и ресторанах хорошо работают разные типы посадки. Парные столики подходят для небольших компаний и дают гибкость: их можно объединять или разъединять. Диванные зоны у стен помогают экономить место и создают уют. Высокие столы у барной зоны формируют быстрый и более динамичный сценарий. Кресла и мягкие посадочные группы подходят для лаунж-зон, винных баров и заведений, где гости задерживаются дольше. Комбинирование этих решений делает зал живым: посетитель выбирает не только блюда, но и удобный для себя способ провести время.</p><p>Важно учитывать и психологию пространства. Столы у окна часто выбирают первыми, угловые места воспринимаются более приватными, посадка в центре зала требует особой уверенности в дизайне и освещении. Мебель может поддержать эти сценарии: спинки диванов создают ощущение защищённости, стеллажи и невысокие перегородки мягко зонируют пространство, а разные высоты столов помогают разделить зал без глухих стен. Даже небольшой ресторан можно сделать многослойным, если мебель работает не только как предмет, но и как инструмент планировки.</p><p>Для баров и пабов важна прочность и устойчивость. Здесь мебель чаще перемещают, гости активнее пользуются высокими стульями, а столы подвергаются большей нагрузке. Для семейных кафе важны безопасность, закруглённые элементы, устойчивость стульев и возможность легко убирать поверхность. Для ресторанов с презентационной подачей важны столешницы, которые красиво выглядят при сервировке и не спорят с посудой. В каждом случае мебель должна подстраиваться под формат, а не наоборот.</p><h3>Индивидуальное изготовление и единый стиль интерьера</h3><p>Главное преимущество мебели на заказ для кафе, баров и ресторанов — возможность собрать интерьер как единую систему. Типовая мебель часто решает только одну задачу: «поставить столы и стулья». Индивидуальный проект позволяет сделать больше: использовать сложные ниши, обойти колонны, встроить барную стойку в конкретную планировку, согласовать высоту посадки, подобрать цвет фасадов, продумать хранение и сделать мебель частью фирменного стиля.</p><p>Для заведений это особенно важно, потому что интерьер становится частью бренда. Гость может не запомнить название материала, но запомнит ощущение: уютно, дорого, современно, спокойно, энергично, камерно, семейно. Цвет, форма, фактура и расстановка мебели работают вместе с меню, светом, музыкой и сервисом. Если мебель выбрана случайно, даже хороший ремонт может выглядеть разрозненно. Если мебель спроектирована как часть концепции, зал воспринимается цельным и профессиональным.</p><p>Индивидуальное производство также помогает контролировать практические детали. Можно заранее заложить нужное количество ящиков в тумбе официанта, предусмотреть место для кассового оборудования, сделать барную стойку удобной для конкретных процессов, выбрать износостойкие покрытия, подобрать металлический каркас в нужном цвете и спроектировать столешницы под реальную нагрузку. Это снижает риск переделок после открытия, когда каждая ошибка уже влияет на обслуживание и выручку.</p><p>Отдельную ценность имеет предварительная 3D-расстановка. Она позволяет увидеть будущий зал до производства мебели: проверить расстояния между столами, оценить видимость барной стойки, понять, не мешает ли мебель проходам, где лучше разместить ресепшн, а где сделать уютную посадку. Для ресторатора это способ принять решение не «на глаз», а на основе понятной планировки. Чем точнее продумана мебель до запуска, тем меньше хаоса возникает после открытия.</p><h3>Заключение</h3><p>Мебель для кафе, баров и ресторанов — это основа атмосферы и ежедневной работы заведения. Она влияет на то, насколько гостю удобно сидеть, насколько быстро персонал обслуживает зал, как воспринимается бренд и насколько рационально используется площадь. Столы, стулья, диваны, барные стойки, кассовые зоны, ресепшн, тумбы официанта и сервисные модули должны быть связаны между собой общей логикой: визуальной, функциональной и коммерческой.</p><p>Хороший интерьер начинается не с покупки отдельных предметов, а с понимания формата заведения. Именно поэтому мебель на заказ становится практичным решением: она позволяет учесть планировку, поток гостей, задачи персонала и фирменный стиль.</p><p>Другие направления работы нашей компании представлены в каталоге мебели для коммерческих и общественных интерьеров.</p><h3>Изготовление мебели для кафе и ресторанов на заказ от компании Искусство интерьеров</h3><p>Для производства надо найти хорошего поставщика. Лучше покупать у производителя.</p><p>Заказать у нас изготовление дизайнерской мебели для кафе или ресторана под заказ несложно. В компании “Искусство интерьеров” процесс проходит в несколько этапов:</p><p>Специалистам нужно знать особенности помещения, специфику заведения, расположение в пространстве. О размещении мебели может позаботиться дизайнер интерьеров, если клиент закажет дизайн-проект. В соответствии с проектом будет разработана и создана коллекция мебели для вашего помещения. Изделия для пабов и баров отличаются от предметов, используемых в обстановке ресторанов. Этот момент тоже надо учесть.</p><p>После того, как собрана информация об объекте, специалисты начинают работать над комплектом мебели для баров, ресторанов. Формируется оптимальный комплект со столиком официанта или барной стойкой. Компания производит мебель из окрашенной стальной трубы, причем основную дизайнерскую нагрузку несут именно каркасы изделий. До мелочей продумывается форма стальных конструкций стульев, столов, стоек.</p><p>Когда создан проект расстановки мебели в помещении, его переносят в 3D. Клиент может посмотреть, как будет выглядеть готовый комплект в пространстве. На этом этапе несложно внести правки.</p><p>После всех правок, когда клиент всем доволен, и подписан договор запускается производство мебели. Этот этап не занимает много времени. Мебель из металла производят относительно быстро – компания больше времени тратит на этап разработки.</p><p>Барная мебель, комплект для ресторана или мебель для паба доставляется на место. Специалисты компании установят её так, как это было задумано.</p><p>Если вам понравился конкретный вариант, можно взять за основу уже существующий проект. Однако комплект мебели будет всё равно разрабатываться именно под ваше заведение. За основу возьмут только стиль и его основные детали. Мебель для баров на заказ создается для конкретного помещения.</p><h3>Материалы для производства мебели для кафе и ресторанов</h3><h3>Материалы</h3><p>Производитель мебели для кафе на заказ использует при изготовлении ЛДСП, высокоглянцевый МДФ, окрашеный МДФ, сварную трубу квадратного сечения. Размеры металлопроката могут подбираться индивидуально, по умолчанию сечение трубы – 25×25 мм. Также в производстве используют стекло толщиной 8 мм.</p><h3>Покрытие стали</h3><p>Для покрытия стальной трубы используется порошковая краска любого цвета по палитре RAL, в том числе чёрного. Мы можем окрасить оборудование в выбранный вами цвет по RAL. Порошковое покрытие защищает металл от коррозии.</p><h3>Размеры и цвета</h3><p>Наша компания производит предметы интерьера для пабов и ресторанов в соответствии с размерами помещения клиента. Поэтому размеры изделий индивидуальные, не существует универсальных решений. Цвета также выбираются по желанию заказчика. При продаже мебели мы не предлагаем то, что есть. Покупатель сам делает выбор.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО МЕБЕЛИ ДЛЯ БАРОВ, РЕСТОРАНОВ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы).</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры мебели, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего бара, ресторана, паба или кафе.</p><h3>ПРОДАЖА МЕБЕЛИ ДЛЯ БАРОВ, РЕСТОРАНОВ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления мебели для бара, ресторана от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж мебели в Вашем баре, ресторане. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем мебель для баров, ресторанов транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/dizajn-proekty-dlya-kafe-barov-restoranov/">На страницу дизайн-проектов кафе, баров, ресторанов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-dlya-kafe-barov-restoranov/">На страницу дизайна интерьера кафе баров ресторанов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-mebeli-dlya-kafe-barov-i-restoranov/">На страницу фотографий мебели для кафе баров и ресторанов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/mebel-dlya-kafe-barov-restoranov-kollekcii-loft/">Коллекция мебели “ЛОФТ” для кафе, баров, ресторанов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<div class="related-row" data-count="3" id="related-row-3"><a class="related-item" href="/shopsart-preview/fotografii-mebeli-gastrobutika/" title="Фотографии мебели гастробутика: витрины и кафе-зона"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/5568b8ae3b035a07.webp"></span><span class="related-label">Фотографии мебели гастробутика</span></a><a class="related-item" data-sa-link href="/shopsart-preview/fotografii-mebeli-kafe-gruziny-zdes-tc-columbus/" title="Фотографии кафе «Грузины здесь» в ТЦ Columbus на Варшавском шоссе"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/63dea586583bc900.webp"></span><span class="related-label">Грузины здесь</span></a><a class="related-item" href="/shopsart-preview/fotografii-mebeli-pekarni-bon-appetit/" title="Фотографии пекарни «Бон аппетит»: витрина и зал"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/bd031732b162ec94.webp"></span><span class="related-label">Бон аппетит</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с коллекциями мебели для кафе, баров, пабов и ресторанов. Мебель на основе этих коллекций разработала компания “Искусство интерьеров”.</p><p>Узнать больше о наших коллекциях мебели для магазинов Вы можете на странице торгового оборудования для магазинов.</p><p>Оснащение ресторанов – это ответственная задача. От обстановки в помещении будет зависеть атмосфера в заведении и комфорт посетителей. При изготовлении мебели для кафе и ресторанов важно сразу выбрать ведущий стиль, дизайн. Большинство современных заведений выбирают стиль лофт, а также другие модные направления. Дизайнерская мебель для таких заведений производится из ЛДСП, стальной трубы, массива, иногда – из МДФ.</p><p>Мы занимаемся производством мебели в Москве для кафе, баров, пабов и ресторанов. Производитель предлагает оснащение мебелью из металла и ЛДСП под заказ целых залов. При этом формируется единый облик пространства. Компания работает под ключ и создает полные комплекты предметов интерьера.</p><p>В комплекты входят столы для кафе и ресторанов разных форм и размеров, стулья, барные столики и табуреты, барные стойки, тумбы официанта, столики с диванами и креслами, кассовый стол и другие товары.</p><p>На производстве мы можем изготовить мебель на заказ конкретно для вашего помещения по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя Вашим пожеланиям.</p><p>Мебель для кафе, бара или ресторана — это не просто часть интерьера, а инструмент, который влияет на впечатление гостей, удобство персонала и коммерческую эффективность заведения. Посетитель может не знать, из каких материалов изготовлены столы и стойки, но он сразу чувствует, насколько комфортно сидеть, легко ли пройти к своему месту, удобно ли сделать заказ, есть ли в зале атмосфера и продуманность. Именно поэтому мебель для заведений общественного питания должна проектироваться не отдельно от концепции, а вместе с ней: под формат кухни, средний чек, поток гостей, стиль обслуживания и особенности помещения.</p><p>На странице нашего сайта ShopsArt представлено направление мебели для кафе, баров, пабов и ресторанов: столы, стулья, барные стойки, ресепшн, кассовые зоны, тумбы официанта, посадочные группы и другие элементы, которые можно изготовить под конкретный проект. В этой статье рассмотрим мебель для таких заведений как систему решений, где важны эргономика, прочность, визуальная цельность и способность поддерживать настроение бренда.</p><h3>Мебель как часть концепции заведения</h3><p>У каждого кафе, бара или ресторана есть свой сценарий. Где-то гость приходит на быстрый завтрак и проводит за столом 20 минут, где-то встречается с друзьями вечером, а где-то бронирует стол для долгого ужина. Мебель должна соответствовать этому сценарию. Если заведение рассчитано на быстрый оборот посадочных мест, особенно важны компактные столы, удобные проходы и простые посадочные решения. Если формат предполагает долгие встречи, нужны мягкие кресла, диваны, более глубокая посадка, увеличенные столешницы и зоны, где гость не будет чувствовать спешки.</p><p>Столы — основа планировки зала. Их размер и форма определяют, сколько гостей можно разместить, насколько удобно официантам обслуживать посадку и как легко перестраивать зал под разные компании. Круглые столы создают более камерное общение, квадратные и прямоугольные удобны для плотной посадки и объединения, длинные столы подходят для банкетов, пабов, семейных кафе и заведений с дружеской атмосферой. Важно, чтобы столешница была не только красивой, но и практичной: выдерживала горячую посуду, влажную уборку, случайные удары и частое перемещение приборов.</p><p>Стулья и кресла отвечают за физический комфорт. В ресторане с длительным пребыванием экономить на посадке опасно: даже красивый интерьер проиграет, если гость устает через полчаса. В кафе с высокой проходимостью, наоборот, важна лёгкость, компактность и устойчивость. Барные стулья и табуреты должны иметь удобную высоту, опору для ног и устойчивую конструкцию, потому что ими пользуются чаще и активнее, чем кажется. Хорошая мебель незаметна в хорошем смысле: она не мешает гостю наслаждаться едой и общением.</p><h3>Барная стойка, касса и рабочие зоны персонала</h3><p>В любом заведении есть точки, которые организуют весь поток: вход, касса, бар, зона выдачи, место администратора и рабочие участки официантов. Именно поэтому мебель для персонала не менее важна, чем мебель для гостей. Барная стойка, например, может быть главным визуальным акцентом зала, но одновременно она должна быть удобной рабочей машиной: с местом под оборудование, напитки, посуду, кассу, мойку, хранение, подсветку и коммуникации.</p><p>Кассовая зона в кафе или ресторане должна быть понятной с первого взгляда. Гость не должен искать, где оплатить заказ или к кому обратиться. Поэтому стойка, кассовый стол или ресепшн должны находиться в визуально доступной точке и соответствовать общему стилю заведения. Если пространство маленькое, касса может быть совмещена с барной зоной. Если ресторан работает с бронированием и встречей гостей, нужна отдельная стойка администратора, которая создаёт первое впечатление и помогает управлять посадкой.</p><p>Тумбы официанта и сервисные модули часто недооценивают, хотя именно они повышают скорость обслуживания. В них можно хранить меню, приборы, салфетки, специи, дополнительные бокалы, упаковку для еды навынос и другие мелочи. Когда такие элементы спроектированы правильно, официанту не приходится постоянно возвращаться на кухню или к бару, а значит, обслуживание становится быстрее и спокойнее.</p><p>Рабочие поверхности должны быть стойкими к нагрузкам. В ресторане мебель сталкивается с постоянной влагой, чистящими средствами, посудой, горячими предметами, случайными ударами и интенсивной уборкой. Поэтому важно заранее продумать материалы: где нужен металл, где уместен МДФ или ЛДСП, где лучше использовать массив, стекло, искусственный камень или комбинированные решения. Хорошая мебель для HoReCa отличается от бытовой именно тем, что рассчитана на ежедневную эксплуатацию в коммерческом режиме.</p><h3>Посадочные зоны: как сделать зал удобным и прибыльным</h3><p>Правильная посадка — это баланс между количеством мест и комфортом. Можно поставить больше столов, но если проходы станут тесными, гости будут задевать друг друга, официанты начнут испытывать трудности, а впечатление от заведения ухудшится. Поэтому грамотная расстановка мебели всегда начинается с маршрутов: от входа к столам, от столов к санузлам, от кухни к залу, от бара к посадке. Мебель должна помогать движению, а не создавать препятствия.</p><p>В кафе и ресторанах хорошо работают разные типы посадки. Парные столики подходят для небольших компаний и дают гибкость: их можно объединять или разъединять. Диванные зоны у стен помогают экономить место и создают уют. Высокие столы у барной зоны формируют быстрый и более динамичный сценарий. Кресла и мягкие посадочные группы подходят для лаунж-зон, винных баров и заведений, где гости задерживаются дольше. Комбинирование этих решений делает зал живым: посетитель выбирает не только блюда, но и удобный для себя способ провести время.</p><p>Важно учитывать и психологию пространства. Столы у окна часто выбирают первыми, угловые места воспринимаются более приватными, посадка в центре зала требует особой уверенности в дизайне и освещении. Мебель может поддержать эти сценарии: спинки диванов создают ощущение защищённости, стеллажи и невысокие перегородки мягко зонируют пространство, а разные высоты столов помогают разделить зал без глухих стен. Даже небольшой ресторан можно сделать многослойным, если мебель работает не только как предмет, но и как инструмент планировки.</p><p>Для баров и пабов важна прочность и устойчивость. Здесь мебель чаще перемещают, гости активнее пользуются высокими стульями, а столы подвергаются большей нагрузке. Для семейных кафе важны безопасность, закруглённые элементы, устойчивость стульев и возможность легко убирать поверхность. Для ресторанов с презентационной подачей важны столешницы, которые красиво выглядят при сервировке и не спорят с посудой. В каждом случае мебель должна подстраиваться под формат, а не наоборот.</p><h3>Индивидуальное изготовление и единый стиль интерьера</h3><p>Главное преимущество мебели на заказ для кафе, баров и ресторанов — возможность собрать интерьер как единую систему. Типовая мебель часто решает только одну задачу: «поставить столы и стулья». Индивидуальный проект позволяет сделать больше: использовать сложные ниши, обойти колонны, встроить барную стойку в конкретную планировку, согласовать высоту посадки, подобрать цвет фасадов, продумать хранение и сделать мебель частью фирменного стиля.</p><p>Для заведений это особенно важно, потому что интерьер становится частью бренда. Гость может не запомнить название материала, но запомнит ощущение: уютно, дорого, современно, спокойно, энергично, камерно, семейно. Цвет, форма, фактура и расстановка мебели работают вместе с меню, светом, музыкой и сервисом. Если мебель выбрана случайно, даже хороший ремонт может выглядеть разрозненно. Если мебель спроектирована как часть концепции, зал воспринимается цельным и профессиональным.</p><p>Индивидуальное производство также помогает контролировать практические детали. Можно заранее заложить нужное количество ящиков в тумбе официанта, предусмотреть место для кассового оборудования, сделать барную стойку удобной для конкретных процессов, выбрать износостойкие покрытия, подобрать металлический каркас в нужном цвете и спроектировать столешницы под реальную нагрузку. Это снижает риск переделок после открытия, когда каждая ошибка уже влияет на обслуживание и выручку.</p><p>Отдельную ценность имеет предварительная 3D-расстановка. Она позволяет увидеть будущий зал до производства мебели: проверить расстояния между столами, оценить видимость барной стойки, понять, не мешает ли мебель проходам, где лучше разместить ресепшн, а где сделать уютную посадку. Для ресторатора это способ принять решение не «на глаз», а на основе понятной планировки. Чем точнее продумана мебель до запуска, тем меньше хаоса возникает после открытия.</p><h3>Заключение</h3><p>Мебель для кафе, баров и ресторанов — это основа атмосферы и ежедневной работы заведения. Она влияет на то, насколько гостю удобно сидеть, насколько быстро персонал обслуживает зал, как воспринимается бренд и насколько рационально используется площадь. Столы, стулья, диваны, барные стойки, кассовые зоны, ресепшн, тумбы официанта и сервисные модули должны быть связаны между собой общей логикой: визуальной, функциональной и коммерческой.</p><p>Хороший интерьер начинается не с покупки отдельных предметов, а с понимания формата заведения. Именно поэтому мебель на заказ становится практичным решением: она позволяет учесть планировку, поток гостей, задачи персонала и фирменный стиль.</p><p>Другие направления работы нашей компании представлены в каталоге мебели для коммерческих и общественных интерьеров.</p><h3>Изготовление мебели для кафе и ресторанов на заказ от компании Искусство интерьеров</h3><p>Для производства надо найти хорошего поставщика. Лучше покупать у производителя.</p><p>Заказать у нас изготовление дизайнерской мебели для кафе или ресторана под заказ несложно. В компании “Искусство интерьеров” процесс проходит в несколько этапов:</p><p>Специалистам нужно знать особенности помещения, специфику заведения, расположение в пространстве. О размещении мебели может позаботиться дизайнер интерьеров, если клиент закажет дизайн-проект. В соответствии с проектом будет разработана и создана коллекция мебели для вашего помещения. Изделия для пабов и баров отличаются от предметов, используемых в обстановке ресторанов. Этот момент тоже надо учесть.</p><p>После того, как собрана информация об объекте, специалисты начинают работать над комплектом мебели для баров, ресторанов. Формируется оптимальный комплект со столиком официанта или барной стойкой. Компания производит мебель из окрашенной стальной трубы, причем основную дизайнерскую нагрузку несут именно каркасы изделий. До мелочей продумывается форма стальных конструкций стульев, столов, стоек.</p><p>Когда создан проект расстановки мебели в помещении, его переносят в 3D. Клиент может посмотреть, как будет выглядеть готовый комплект в пространстве. На этом этапе несложно внести правки.</p><p>После всех правок, когда клиент всем доволен, и подписан договор запускается производство мебели. Этот этап не занимает много времени. Мебель из металла производят относительно быстро – компания больше времени тратит на этап разработки.</p><p>Барная мебель, комплект для ресторана или мебель для паба доставляется на место. Специалисты компании установят её так, как это было задумано.</p><p>Если вам понравился конкретный вариант, можно взять за основу уже существующий проект. Однако комплект мебели будет всё равно разрабатываться именно под ваше заведение. За основу возьмут только стиль и его основные детали. Мебель для баров на заказ создается для конкретного помещения.</p><h3>Материалы для производства мебели для кафе и ресторанов</h3><h3>Материалы</h3><p>Производитель мебели для кафе на заказ использует при изготовлении ЛДСП, высокоглянцевый МДФ, окрашеный МДФ, сварную трубу квадратного сечения. Размеры металлопроката могут подбираться индивидуально, по умолчанию сечение трубы – 25×25 мм. Также в производстве используют стекло толщиной 8 мм.</p><h3>Покрытие стали</h3><p>Для покрытия стальной трубы используется порошковая краска любого цвета по палитре RAL, в том числе чёрного. Мы можем окрасить оборудование в выбранный вами цвет по RAL. Порошковое покрытие защищает металл от коррозии.</p><h3>Размеры и цвета</h3><p>Наша компания производит предметы интерьера для пабов и ресторанов в соответствии с размерами помещения клиента. Поэтому размеры изделий индивидуальные, не существует универсальных решений. Цвета также выбираются по желанию заказчика. При продаже мебели мы не предлагаем то, что есть. Покупатель сам делает выбор.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО МЕБЕЛИ ДЛЯ БАРОВ, РЕСТОРАНОВ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы).</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры мебели, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего бара, ресторана, паба или кафе.</p><h3>ПРОДАЖА МЕБЕЛИ ДЛЯ БАРОВ, РЕСТОРАНОВ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления мебели для бара, ресторана от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж мебели в Вашем баре, ресторане. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем мебель для баров, ресторанов транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/dizajn-proekty-dlya-kafe-barov-restoranov/">На страницу дизайн-проектов кафе, баров, ресторанов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-dlya-kafe-barov-restoranov/">На страницу дизайна интерьера кафе баров ресторанов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-mebeli-dlya-kafe-barov-i-restoranov/">На страницу фотографий мебели для кафе баров и ресторанов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/mebel-dlya-kafe-barov-restoranov-kollekcii-loft/">Коллекция мебели “ЛОФТ” для кафе, баров, ресторанов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
 <div class="bottom">

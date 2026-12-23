@@ -6,248 +6,7 @@
 <title>Дизайн интерьера магазина одежды Yuki Yan Москва коллекция торгового оборудования ЛОФТ — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -301,25 +60,25 @@ document.addEventListener('error',function(e){
   </filter>
  </defs>
 </svg>
-<section class="split-shell"><div class="wrap split-intro detail-intro article-top"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a><b>/</b><a href="/shopsart-preview/dizajn-interera-magazinov-odezhdy/">Дизайн интерьера магазинов одежды</a></div><div class="eyebrow"><i></i>Дизайн интерьера</div><h1>Дизайн интерьера магазина одежды Yuki Yan Москва коллекция торгового оборудования ЛОФТ</h1><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt ed-route" href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/?story=yuki-yan&amp;step=2#stories">Все этапы проекта <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="txt" href="/shopsart-preview/dizajn-interera-magazinov-odezhdy/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.415330"><img data-grade="1016,987,1013,1,51,48" fetchpriority="high" sizes="(max-width:760px) 94vw, 50vw" srcset="/shopsart-preview/shared/lite/17db70126bc359244220-780q83.webp 780w, /shopsart-photos/media/archive/256ad1491ca187acee.jpg 794w" src="/shopsart-photos/media/archive/256ad1491ca187acee.jpg" alt="Дизайн интерьера магазина одежды Yuki Yan Москва коллекция торгового оборудования ЛОФТ" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img data-grade="1016,987,1013,1,51,48" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/17db70126bc359244220-192q78.webp 1x" src="/shopsart-photos/media/archive/256ad1491ca187acee.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption=""><span class="sketch "><img data-grade="990,1080,997,1,47,48" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/8752913abeb8761f7dc3-192q78.webp 1x" src="/shopsart-photos/media/archive/163620262c488e08a4.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption=""><span class="sketch "><img data-grade="976,987,1018,1,52,45" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/91e8dc5b894de80cd84e-192q78.webp 1x" src="/shopsart-photos/media/archive/17227eba5825bd99fa.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption=""><span class="sketch "><img data-grade="1008,987,1004,1,62,48" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/f3543f11770afe7f2bf7-192q78.webp 1x" src="/shopsart-photos/media/archive/853f3a68b74e4edf69.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption=""><span class="sketch "><img data-grade="1001,1005,1010,1,41,43" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/65a09586dd71a5cbe80c-192q78.webp 1x" src="/shopsart-photos/media/archive/868e28daf3cf614407.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption=""><span class="sketch "><img data-grade="1033,987,958,1,48,41" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/c3e3338950a578060907-192q78.webp 1x" src="/shopsart-photos/media/archive/a58bf6c01ba77b5208.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 7" aria-pressed="false" data-select="6" data-photo-caption=""><span class="sketch "><img data-grade="963,987,1020,2,46,46" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/fee0f87a4b88c8b003cf-192q78.webp 1x" src="/shopsart-photos/media/archive/11d2ed4cb584b92246.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 8" aria-pressed="false" data-select="7" data-photo-caption=""><span class="sketch "><img data-grade="995,987,985,2,51,49" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/8b61d27833d114b45cb0-192q78.webp 1x" src="/shopsart-photos/media/archive/261348e97b3b1bf169.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 9" aria-pressed="false" data-select="8" data-photo-caption=""><span class="sketch "><img data-grade="998,987,968,1,51,49" data-aligned="41,65,62,64,148" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/7ef9613ca60f0be994dd-192q78.webp 1x" src="/shopsart-photos/media/archive/7be273a253319f2c92.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 10" aria-pressed="false" data-select="9" data-photo-caption=""><span class="sketch "><img data-grade="990,987,1024,1,52,54" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/9feb40b2981def9f3976-192q78.webp 1x" src="/shopsart-photos/media/archive/a9d3af3a527abab997.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 11" aria-pressed="false" data-select="10" data-photo-caption=""><span class="sketch "><img data-grade="1043,1080,1019,1,55,56" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/9a36c809e7e604bdcce4-192q78.webp 1x" src="/shopsart-photos/media/archive/b34f0607e2b9bfb1e1.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 12" aria-pressed="false" data-select="11" data-photo-caption=""><span class="sketch "><img data-grade="1036,987,1021,1,49,57" loading="lazy" decoding="async" srcset="/shopsart-preview/shared/lite/179dd6a5bd9d715c5dbc-192q78.webp 1x" src="/shopsart-photos/media/archive/fd3fc0e3732aa6c0a4.jpg" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 12</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (12)</button></div></div></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap album-equipment" id="equipment" aria-labelledby="equipment-title">
+<section class="split-shell"><div class="wrap split-intro detail-intro article-top"><div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a><b>/</b><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайн</a><b>/</b><a href="/shopsart-preview/dizajn-interera-magazinov-odezhdy/">Дизайн интерьера магазинов одежды</a></div><div class="eyebrow"><i></i>Дизайн интерьера</div><h1>Дизайн интерьера магазина одежды Yuki Yan Москва коллекция торгового оборудования ЛОФТ</h1><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt ed-route" href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/?story=yuki-yan&amp;step=2#stories">Все этапы проекта <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="txt" href="/shopsart-preview/dizajn-interera-magazinov-odezhdy/">Весь раздел <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div><div class="detail-photos"><button type="button" class="big-photo" data-enlarge aria-label="Увеличить фотографию"><span class="sketch detail-main" style="--mobile-frame:1.415330"><img data-fidelity="photo" width="794" height="561" data-grade="1016,987,1013,1,51,48" fetchpriority="high" src="/shopsart-photos/media/archive/256ad1491ca187acee.jpg" alt="Дизайн интерьера магазина одежды Yuki Yan Москва коллекция торгового оборудования ЛОФТ" data-photo-view="print"></span><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div class="thumbnails"><button type="button" class="small-photo" aria-label="Ракурс 1" aria-pressed="true" data-select="0" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/17db70126bc359244220-192q78.webp 192w, /shopsart-photos/media/archive/256ad1491ca187acee.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="1016,987,1013,1,51,48" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/256ad1491ca187acee.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 2" aria-pressed="false" data-select="1" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/8752913abeb8761f7dc3-192q78.webp 192w, /shopsart-photos/media/archive/163620262c488e08a4.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="990,1080,997,1,47,48" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/163620262c488e08a4.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 3" aria-pressed="false" data-select="2" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/91e8dc5b894de80cd84e-192q78.webp 192w, /shopsart-photos/media/archive/17227eba5825bd99fa.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="976,987,1018,1,52,45" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/17227eba5825bd99fa.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 4" aria-pressed="false" data-select="3" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/f3543f11770afe7f2bf7-192q78.webp 192w, /shopsart-photos/media/archive/853f3a68b74e4edf69.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="1008,987,1004,1,62,48" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/853f3a68b74e4edf69.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 5" aria-pressed="false" data-select="4" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/65a09586dd71a5cbe80c-192q78.webp 192w, /shopsart-photos/media/archive/868e28daf3cf614407.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="1001,1005,1010,1,41,43" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/868e28daf3cf614407.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 6" aria-pressed="false" data-select="5" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/c3e3338950a578060907-192q78.webp 192w, /shopsart-photos/media/archive/a58bf6c01ba77b5208.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="1033,987,958,1,48,41" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/a58bf6c01ba77b5208.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 7" aria-pressed="false" data-select="6" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/fee0f87a4b88c8b003cf-192q78.webp 192w, /shopsart-photos/media/archive/11d2ed4cb584b92246.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="963,987,1020,2,46,46" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/11d2ed4cb584b92246.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 8" aria-pressed="false" data-select="7" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/8b61d27833d114b45cb0-192q78.webp 192w, /shopsart-photos/media/archive/261348e97b3b1bf169.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="995,987,985,2,51,49" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/261348e97b3b1bf169.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 9" aria-pressed="false" data-select="8" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/7ef9613ca60f0be994dd-192q78.webp 192w, /shopsart-photos/media/archive/7be273a253319f2c92.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="998,987,968,1,51,49" data-aligned="41,65,62,64,148" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/7be273a253319f2c92.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 10" aria-pressed="false" data-select="9" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/9feb40b2981def9f3976-192q78.webp 192w, /shopsart-photos/media/archive/a9d3af3a527abab997.jpg 794w" data-fidelity="photo" width="794" height="561" data-grade="990,987,1024,1,52,54" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/a9d3af3a527abab997.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 11" aria-pressed="false" data-select="10" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/9a36c809e7e604bdcce4-192q78.webp 192w, /shopsart-photos/media/archive/b34f0607e2b9bfb1e1.jpg 822w" data-fidelity="photo" width="822" height="595" data-grade="1043,1080,1019,1,55,56" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/b34f0607e2b9bfb1e1.jpg" alt="" data-photo-view="print"></span></button><button type="button" class="small-photo" aria-label="Ракурс 12" aria-pressed="false" data-select="11" data-photo-caption=""><span class="sketch "><img sizes="(max-width:760px) 16vw, min(7.6vw, 122px)" srcset="/shopsart-preview/shared/lite/179dd6a5bd9d715c5dbc-192q78.webp 192w, /shopsart-photos/media/archive/fd3fc0e3732aa6c0a4.jpg 822w" data-fidelity="photo" width="822" height="595" data-grade="1036,987,1021,1,49,57" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/fd3fc0e3732aa6c0a4.jpg" alt="" data-photo-view="print"></span></button></div><div class="photo-controls"><div class="strip-actions"><button type="button" aria-label="Предыдущий ракурс" data-step="-1"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><span class="step-index">1 / 12</span><button type="button" aria-label="Следующий ракурс" data-step="1"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><button class="under" data-all-shots aria-expanded="false">Все фото (12)</button></div></div></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap album-equipment" id="equipment" aria-labelledby="equipment-title">
 <div class="album-heading"><h2 id="equipment-title">Торговое оборудование для магазинов одежды на основе коллекции ЛОФТ</h2><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy-kollekcii-loft/" class="txt">Вся коллекция <span aria-hidden="true">→</span></a></div>
 <div class="album-products"><article class="album-product" id="equipment-1">
 <button type="button" data-equipment data-enlarge data-photo-caption="02 ЛОФТ. Торговая мебель Лофт для магазинов одежды." aria-label="Увеличить — 02 ЛОФТ. Торговая мебель Лофт для магазинов одежды." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/d4d48a52814bbcb923.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="photo" width="794" height="567" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/d4d48a52814bbcb923.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>02 ЛОФТ. Торговая мебель Лофт для магазинов одежды.</strong></button></article><article class="album-product" id="equipment-2">
 <button type="button" data-equipment data-enlarge data-photo-caption="03 ЛОФТ. Блок торговых стеллажей для одежды с накопителями." aria-label="Увеличить — 03 ЛОФТ. Блок торговых стеллажей для одежды с накопителями." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/19561a56df1b41473f.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="fine" width="794" height="567" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/19561a56df1b41473f.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>03 ЛОФТ. Блок торговых стеллажей для одежды с накопителями.</strong></button></article><article class="album-product" id="equipment-3">
 <button type="button" data-equipment data-enlarge data-photo-caption="17 ЛОФТ. Стойка островная для навески и выкладки одежды, универсальная." aria-label="Увеличить — 17 ЛОФТ. Стойка островная для навески и выкладки одежды, универсальная." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/e8a1706d394847e12a.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="photo" width="794" height="567" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/e8a1706d394847e12a.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>17 ЛОФТ. Стойка островная для навески и выкладки одежды, универсальная.</strong></button></article></div></section><div class="wrap related-preview" id="related-examples"><section class="related-group" aria-labelledby="related-title-1">
 <div class="related-head"><h2 id="related-title-1" title="Дизайн проект магазина одежды на основе коллекции торгового оборудования ЛОФТ">Проект с коллекцией ЛОФТ</h2></div>
-<div class="related-row" data-count="1" id="related-row-1"><a class="related-item" href="/shopsart-preview/dizajn-proekt-magazina-odezhdy-yuki-yan-moskva-na-osnove-torgovogo-oborudovaniya-loft/" title="Дизайн-проект магазина одежды “Yuki &amp; Yan” г. Москва, ТРЦ “Каширская плаза” на основе коллекции торгового оборудования “ЛОФТ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/6ed7558dbbe22b8975b8.jpg"></span><span class="related-label">Yuki &amp; Yan<small>Дизайн-проект магазина одежды “Yuki &amp; Yan” г. Москва, ТРЦ “Каширская плаза” на основе коллекции торгового оборудования “ЛОФТ”</small></span></a></div></section><section class="related-group" aria-labelledby="related-title-2">
+<div class="related-row" data-count="1" id="related-row-1"><a class="related-item" href="/shopsart-preview/dizajn-proekt-magazina-odezhdy-yuki-yan-moskva-na-osnove-torgovogo-oborudovaniya-loft/" title="Дизайн-проект магазина одежды “Yuki &amp; Yan” г. Москва, ТРЦ “Каширская плаза” на основе коллекции торгового оборудования “ЛОФТ”"><span class="related-photo"><img data-fidelity="line" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/6ed7558dbbe22b8975b8.jpg"></span><span class="related-label">Yuki &amp; Yan<small>Дизайн-проект магазина одежды “Yuki &amp; Yan” г. Москва, ТРЦ “Каширская плаза” на основе коллекции торгового оборудования “ЛОФТ”</small></span></a></div></section><section class="related-group" aria-labelledby="related-title-2">
 <div class="related-head"><h2 id="related-title-2" title="Фотографии открытых магазинов одежды на основе коллекции торгового оборудования ЛОФТ">Магазины с коллекцией ЛОФТ</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-2" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-2" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-2"><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-odezhdy-femme-kollekciya-loft/" title="Фотографии торгового оборудования в открытом магазине одежды “Femme”, ТРЦ “Райкин Плаза”, г. Москва, Шереметьевская ул., д. 6, к. 1, на основе коллекции “ЛОФТ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/2a4ecb882e1f889e36a7.jpg"></span><span class="related-label">Femme</span></a><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-odezhdy-funky-dunky-kollekciya-loft/" title="Фотографии торгового оборудования в открытом магазине одежды “Funky Dunky”, БК “Арма”, г. Москва, на основе коллекции торговой мебели “ЛОФТ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/7648843aa2a4ce0c9789.jpg"></span><span class="related-label">Funky Dunky</span></a><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-butika-sportivnoj-odezhdy-putin-team-kollekciya-loft/" title="Фотографии торгового оборудования в открытом бутике спортивной одежды “PUTIN TEAM”, г. Геленджик, ул. Мира, д. 23/В, на основе коллекции “ЛОФТ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/508079e662f20ba869b9.jpg"></span><span class="related-label">PUTIN TEAM</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с дизайном интерьера и дизайном торговой мебели магазина одежды “Yuki &amp; Yan”, находящегося в ТРЦ “Каширская плаза”, город Москва, Каширское шоссе, д. 61Г, на основе коллекции торговой мебели “ЛОФТ”.</p><p>Разработала дизайн магазина одежды и дизайн торгового оборудования компания “Искусство интерьеров”. Узнать больше о наших коллекциях мебели для магазинов одежды Вы можете на странице торгового оборудования для магазинов одежды.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>Оформление зала магазина одежды стеллажами и островными стойками, выполненными в стиле Лофт, можно назвать одной из самых востребованных услуг в студиях дизайна. Почему наблюдается столь высокий спрос на торговое оборудование данного направления? Многим нравится его стильный дизайн, соответствующий современным тенденциям. Других такая торговая мебель привлекает сочетанием компактных размеров и функциональности. Компания «Искусство интерьеров» предлагает услуги по разработке и созданию стеллажей и других конструкций для демонстрации одежды. Также вы можете здесь заказать мебель для магазина из представленного в каталоге ассортимента.</p><p>Специалисты нашей компании разрабатывают дизайн магазина с учетом архитектурных особенностей помещения и специфики товаров, которые будут в нем продаваться.</p><h3>Особенности и преимущества торговой мебели в стиле Лофт</h3><p>Интерьер в стиле Лофт предполагает сочетание большого пространства и оптимального освещения на всей территории зала. Однако это не все. Дизайн интерьера магазина, оформленный в данном направлении, требует наличия особых аксессуаров. Преимуществом Лофта является не только современный стиль, но и удобство в использовании. К тому же применение такой мебели значительно повышает комфорт посетителей торговых площадок и продавцов. Это очень удобное оборудование. Дизайн магазина одежды в стиле Лофт предполагает минимальное наличие перегородок даже на огромной торговой территории.</p><p>Визуальное зонирование коммерческой площадки выполняется с помощью резких цветовых контрастов, а также посредством оснащения зала торговой мебелью.</p><p>Дизайн магазина одежды в Лофте отлично подойдет для помещения с высокими потолками и широкими окнами. Как правило, специалисты начинают свою работу над созданием дизайна с оценки освещенности коммерческого помещения. В идеале готовый результат должен обеспечить отличное освещение в магазине. Достаточное наличие света можно получить как естественным способом (при наличии больших окон в помещении), так и с помощью использования осветительных приборов (так называемого дополнительного освещения). Далее следует разработка торговой мебели. Пристенные стеллажи, вешала, островные стойки и другое оборудование выгодно представит выставленные к продаже изделия.</p><p>Стиль Лофт – это удачное сочетание грубой незатейливой отделки с новыми элементами. Это позволяет производителям продавать торговое оборудование данного типа по сравнительно низким ценам. В результате дизайн магазина одежды в стиле Лофт обойдется недорого даже при большой площади помещения.</p><h3>Торговое оборудование коллекции Лофт</h3><p>Компания «Искусство интерьеров» разработала серию торговой мебели в стиле Лофт, которая отлично впишется в интерьер магазина одежды. В коллекцию входит широкое разнообразие оборудования для продажи:</p><ul><li>островные стойки;</li><li>островные вешала;</li><li>торговые столы;</li><li>стеллажи для выкладки и навески одежды;</li><li>шкафы для рубашек;</li><li>кассовые столы;</li><li>полки;</li><li>подиумы</li></ul><p>и т.д. В том случае, если по каким-либо причинам вашему помещению не подходит оборудование, выполненное по типовым размерам, компания «Искусство интерьеров» готова изготовить конструкции из коллекции Лофт по тем размерам и цвету, которые предпочтительны заказчику. Для примера мы представили на данной странице дизайн интерьера магазина одежды «Yuki yan», Москва, коллекция торгового оборудования Лофт, чтобы наглядно показать, как преображает интерьер мебель данной серии. Боле подробную информацию о коллекции и услугах по созданию дизайна интерьера магазина вы можете уточнить, обратившись к менеджерам компании по контактным данным, указанным на сайте.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">Торгового оборудования <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-odezhdy-na-osnove-kollekcii-loft/">Ещё дизайн интерьера магазинов одежды коллекции ЛОФТ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy-kollekcii-loft/">Посмотреть коллекцию ЛОФТ полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-magazinov-odezhdy/">На страницу дизайн-проектов магазинов одежды <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-kollekcii-loft-v-otkrytyx-magazinax-odezhdy/">Ещё фотографии магазинов одежды коллекции ЛОФТ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<div class="related-row" data-count="3" id="related-row-2"><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-odezhdy-femme-kollekciya-loft/" title="Фотографии торгового оборудования в открытом магазине одежды “Femme”, ТРЦ “Райкин Плаза”, г. Москва, Шереметьевская ул., д. 6, к. 1, на основе коллекции “ЛОФТ”"><span class="related-photo"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/2a4ecb882e1f889e36a7.jpg"></span><span class="related-label">Femme</span></a><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-odezhdy-funky-dunky-kollekciya-loft/" title="Фотографии торгового оборудования в открытом магазине одежды “Funky Dunky”, БК “Арма”, г. Москва, на основе коллекции торговой мебели “ЛОФТ”"><span class="related-photo"><img data-fidelity="fine" width="822" height="595" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/7648843aa2a4ce0c9789.jpg"></span><span class="related-label">Funky Dunky</span></a><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-butika-sportivnoj-odezhdy-putin-team-kollekciya-loft/" title="Фотографии торгового оборудования в открытом бутике спортивной одежды “PUTIN TEAM”, г. Геленджик, ул. Мира, д. 23/В, на основе коллекции “ЛОФТ”"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/508079e662f20ba869b9.jpg"></span><span class="related-label">PUTIN TEAM</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с дизайном интерьера и дизайном торговой мебели магазина одежды “Yuki &amp; Yan”, находящегося в ТРЦ “Каширская плаза”, город Москва, Каширское шоссе, д. 61Г, на основе коллекции торговой мебели “ЛОФТ”.</p><p>Разработала дизайн магазина одежды и дизайн торгового оборудования компания “Искусство интерьеров”. Узнать больше о наших коллекциях мебели для магазинов одежды Вы можете на странице торгового оборудования для магазинов одежды.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>Оформление зала магазина одежды стеллажами и островными стойками, выполненными в стиле Лофт, можно назвать одной из самых востребованных услуг в студиях дизайна. Почему наблюдается столь высокий спрос на торговое оборудование данного направления? Многим нравится его стильный дизайн, соответствующий современным тенденциям. Других такая торговая мебель привлекает сочетанием компактных размеров и функциональности. Компания «Искусство интерьеров» предлагает услуги по разработке и созданию стеллажей и других конструкций для демонстрации одежды. Также вы можете здесь заказать мебель для магазина из представленного в каталоге ассортимента.</p><p>Специалисты нашей компании разрабатывают дизайн магазина с учетом архитектурных особенностей помещения и специфики товаров, которые будут в нем продаваться.</p><h3>Особенности и преимущества торговой мебели в стиле Лофт</h3><p>Интерьер в стиле Лофт предполагает сочетание большого пространства и оптимального освещения на всей территории зала. Однако это не все. Дизайн интерьера магазина, оформленный в данном направлении, требует наличия особых аксессуаров. Преимуществом Лофта является не только современный стиль, но и удобство в использовании. К тому же применение такой мебели значительно повышает комфорт посетителей торговых площадок и продавцов. Это очень удобное оборудование. Дизайн магазина одежды в стиле Лофт предполагает минимальное наличие перегородок даже на огромной торговой территории.</p><p>Визуальное зонирование коммерческой площадки выполняется с помощью резких цветовых контрастов, а также посредством оснащения зала торговой мебелью.</p><p>Дизайн магазина одежды в Лофте отлично подойдет для помещения с высокими потолками и широкими окнами. Как правило, специалисты начинают свою работу над созданием дизайна с оценки освещенности коммерческого помещения. В идеале готовый результат должен обеспечить отличное освещение в магазине. Достаточное наличие света можно получить как естественным способом (при наличии больших окон в помещении), так и с помощью использования осветительных приборов (так называемого дополнительного освещения). Далее следует разработка торговой мебели. Пристенные стеллажи, вешала, островные стойки и другое оборудование выгодно представит выставленные к продаже изделия.</p><p>Стиль Лофт – это удачное сочетание грубой незатейливой отделки с новыми элементами. Это позволяет производителям продавать торговое оборудование данного типа по сравнительно низким ценам. В результате дизайн магазина одежды в стиле Лофт обойдется недорого даже при большой площади помещения.</p><h3>Торговое оборудование коллекции Лофт</h3><p>Компания «Искусство интерьеров» разработала серию торговой мебели в стиле Лофт, которая отлично впишется в интерьер магазина одежды. В коллекцию входит широкое разнообразие оборудования для продажи:</p><ul><li>островные стойки;</li><li>островные вешала;</li><li>торговые столы;</li><li>стеллажи для выкладки и навески одежды;</li><li>шкафы для рубашек;</li><li>кассовые столы;</li><li>полки;</li><li>подиумы</li></ul><p>и т.д. В том случае, если по каким-либо причинам вашему помещению не подходит оборудование, выполненное по типовым размерам, компания «Искусство интерьеров» готова изготовить конструкции из коллекции Лофт по тем размерам и цвету, которые предпочтительны заказчику. Для примера мы представили на данной странице дизайн интерьера магазина одежды «Yuki yan», Москва, коллекция торгового оборудования Лофт, чтобы наглядно показать, как преображает интерьер мебель данной серии. Боле подробную информацию о коллекции и услугах по созданию дизайна интерьера магазина вы можете уточнить, обратившись к менеджерам компании по контактным данным, указанным на сайте.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy/">Торгового оборудования <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-odezhdy-na-osnove-kollekcii-loft/">Ещё дизайн интерьера магазинов одежды коллекции ЛОФТ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-odezhdy-kollekcii-loft/">Посмотреть коллекцию ЛОФТ полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-magazinov-odezhdy/">На страницу дизайн-проектов магазинов одежды <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-kollekcii-loft-v-otkrytyx-magazinax-odezhdy/">Ещё фотографии магазинов одежды коллекции ЛОФТ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
 <div class="bottom">

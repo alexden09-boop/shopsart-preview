@@ -6,248 +6,7 @@
 <title>Фотографии торгового оборудования коллекции СТИЛЬ ЛОФТ в открытых магазинах обуви — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -305,36 +64,36 @@ document.addEventListener('error',function(e){
    <div class="eyebrow"><i></i>Коллекция</div><h1>Фотографии торгового оборудования коллекции СТИЛЬ ЛОФТ в открытых магазинах обуви</h1>
    <div class="shelf-line"><div class="shelf-count"><span data-tally aria-live="polite">6 проектов</span></div><a class="txt" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-obuvi/">Все направления <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
    <div class="samples "><article class="sample" data-group="">
-   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-obuvi-funky-dunky-kollekciya-stil-loft/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1062,987,1040,2,47,57" data-trace-src="/shopsart-preview/shared/contour/6cc4c0c25f14117661db.jpg.json" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/62b2eaa17700135509a7-496q80.webp 496w, /shopsart-preview/shared/lists/6cc4c0c25f14117661db.jpg 794w" src="/shopsart-preview/shared/lists/6cc4c0c25f14117661db.jpg" alt="Торговое оборудование магазина обуви Funky Dunky коллекция СТИЛЬ ЛОФТ Фото"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом магазине обуви “Funky Dunky”, БК “Арма”, г. Москва, на основе коллекции “СТИЛЬ ЛОФТ”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-obuvi-funky-dunky-kollekciya-stil-loft/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/62b2eaa17700135509a7-496q80.webp 496w, /shopsart-preview/shared/lists/6cc4c0c25f14117661db.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="1062,987,1040,2,47,57" data-trace-src="/shopsart-preview/shared/contour/6cc4c0c25f14117661db.jpg.json" loading="lazy" decoding="async" src="/shopsart-preview/shared/lists/6cc4c0c25f14117661db.jpg" alt="Торговое оборудование магазина обуви Funky Dunky коллекция СТИЛЬ ЛОФТ Фото"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом магазине обуви “Funky Dunky”, БК “Арма”, г. Москва, на основе коллекции “СТИЛЬ ЛОФТ”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-obuvi-kollekciya-stil-loft/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1062,987,951,2,49,51" data-trace-src="/shopsart-preview/shared/contour/819676a56f20c22f1540.webp.json" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/5aee561512c398f24ed3-496q80.webp 496w, /shopsart-preview/shared/lite/5aee561512c398f24ed3-794q83.webp 794w" src="/shopsart-preview/shared/lists/819676a56f20c22f1540.webp" alt="Торговое оборудование магазина обуви коллекция СТИЛЬ ЛОФТ Фото"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в магазине обуви на основе коллекции “СТИЛЬ ЛОФТ”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-obuvi-kollekciya-stil-loft/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/5aee561512c398f24ed3-496q80.webp 496w, /shopsart-preview/shared/lists/819676a56f20c22f1540.webp 794w" data-fidelity="fine" width="794" height="561" data-grade="1062,987,951,2,49,51" data-trace-src="/shopsart-preview/shared/contour/819676a56f20c22f1540.webp.json" loading="lazy" decoding="async" src="/shopsart-preview/shared/lists/819676a56f20c22f1540.webp" alt="Торговое оборудование магазина обуви коллекция СТИЛЬ ЛОФТ Фото"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в магазине обуви на основе коллекции “СТИЛЬ ЛОФТ”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-obuvi-sbalo-kollekciya-stil-loft/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="963,987,1036,1,46,47" data-trace-src="/shopsart-preview/shared/contour/b293c055891fdcea8af1.jpg.json" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/d7d97d8bcba0b6c3b6f1-496q80.webp 496w, /shopsart-preview/shared/lite/d7d97d8bcba0b6c3b6f1-794q83.webp 794w" src="/shopsart-preview/shared/lists/b293c055891fdcea8af1.jpg" alt="Торговое оборудование магазина обуви Sbalo коллекция СТИЛЬ ЛОФТ Фото"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом магазине обуви “Sbalo”, ТРЦ “Спектр”, г. Москва, Новоясеневский пр., на основе коллекции “СТИЛЬ ЛОФТ”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-obuvi-sbalo-kollekciya-stil-loft/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/d7d97d8bcba0b6c3b6f1-496q80.webp 496w, /shopsart-preview/shared/lists/b293c055891fdcea8af1.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="963,987,1036,1,46,47" data-trace-src="/shopsart-preview/shared/contour/b293c055891fdcea8af1.jpg.json" loading="lazy" decoding="async" src="/shopsart-preview/shared/lists/b293c055891fdcea8af1.jpg" alt="Торговое оборудование магазина обуви Sbalo коллекция СТИЛЬ ЛОФТ Фото"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом магазине обуви “Sbalo”, ТРЦ “Спектр”, г. Москва, Новоясеневский пр., на основе коллекции “СТИЛЬ ЛОФТ”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-detskoj-obuvi-kapika-trc-vesna-kollekciya-stil-loft/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="963,1010,1002,2,53,55" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/e381d6d8f1caf6b64417-496q80.webp 496w, /shopsart-preview/media/cat/266ef8c165dfcea4.jpg 794w" src="/shopsart-preview/media/cat/266ef8c165dfcea4.jpg" alt="Торговое оборудование для магазина обуви Kapika ТРЦ Весна коллекция СТИЛЬ ЛОФТ Фото" data-photo-view="print"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом сетевом магазине детской обуви “Kapika”, г. Москва, ТРЦ “Весна”, на основе коллекции “СТИЛЬ ЛОФТ”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-detskoj-obuvi-kapika-trc-vesna-kollekciya-stil-loft/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/e381d6d8f1caf6b64417-496q80.webp 496w, /shopsart-preview/media/cat/266ef8c165dfcea4.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="963,1010,1002,2,53,55" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/266ef8c165dfcea4.jpg" alt="Торговое оборудование для магазина обуви Kapika ТРЦ Весна коллекция СТИЛЬ ЛОФТ Фото" data-photo-view="print"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом сетевом магазине детской обуви “Kapika”, г. Москва, ТРЦ “Весна”, на основе коллекции “СТИЛЬ ЛОФТ”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-setevogo-magazina-detskoj-obuvi-kapika-sankt-peterburg-kollekciya-stil-loft/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="974,1071,1027,2,54,43" data-trace-src="/shopsart-preview/shared/contour/fd9557c3f934770998b0.jpg.json" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/efaa807e91dedc676282-496q80.webp 496w, /shopsart-preview/shared/lite/efaa807e91dedc676282-794q83.webp 794w" src="/shopsart-preview/shared/lists/fd9557c3f934770998b0.jpg" alt="Торговое оборудование магазина обуви Kapika Санкт-Петербург коллекция СТИЛЬ ЛОФТ Фото"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом сетевом магазине детской обуви “Kapika”, г. Санкт-Петербург, на основе коллекции “СТИЛЬ ЛОФТ”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-setevogo-magazina-detskoj-obuvi-kapika-sankt-peterburg-kollekciya-stil-loft/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/efaa807e91dedc676282-496q80.webp 496w, /shopsart-preview/shared/lists/fd9557c3f934770998b0.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="974,1071,1027,2,54,43" data-trace-src="/shopsart-preview/shared/contour/fd9557c3f934770998b0.jpg.json" loading="lazy" decoding="async" src="/shopsart-preview/shared/lists/fd9557c3f934770998b0.jpg" alt="Торговое оборудование магазина обуви Kapika Санкт-Петербург коллекция СТИЛЬ ЛОФТ Фото"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом сетевом магазине детской обуви “Kapika”, г. Санкт-Петербург, на основе коллекции “СТИЛЬ ЛОФТ”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-detskoj-obuvi-kapika-kollekciya-stil-loft/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="977,1071,1011,2,49,45" data-trace-src="/shopsart-preview/shared/contour/4df191c6133d5ec3d324.jpg.json" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/559307ea12ec6c5398ed-496q80.webp 496w, /shopsart-preview/shared/lite/559307ea12ec6c5398ed-794q83.webp 794w" src="/shopsart-preview/shared/lists/4df191c6133d5ec3d324.jpg" alt="Торговое оборудование магазина обуви Kapika коллекция СТИЛЬ ЛОФТ Фото"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом магазине детской обуви “Kapika”, г. Краснодар, на основе коллекции “СТИЛЬ ЛОФТ”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-detskoj-obuvi-kapika-kollekciya-stil-loft/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/559307ea12ec6c5398ed-496q80.webp 496w, /shopsart-preview/shared/lists/4df191c6133d5ec3d324.jpg 794w" data-fidelity="fine" width="794" height="561" data-grade="977,1071,1011,2,49,45" data-trace-src="/shopsart-preview/shared/contour/4df191c6133d5ec3d324.jpg.json" loading="lazy" decoding="async" src="/shopsart-preview/shared/lists/4df191c6133d5ec3d324.jpg" alt="Торговое оборудование магазина обуви Kapika коллекция СТИЛЬ ЛОФТ Фото"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом магазине детской обуви “Kapika”, г. Краснодар, на основе коллекции “СТИЛЬ ЛОФТ”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article></div><div hidden class="no-projects"><p>По вашему запросу ничего не найдено.</p><button class="under" data-reset>Сбросить фильтры</button></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap album-equipment" id="equipment" aria-labelledby="equipment-title">
 <div class="album-heading"><h2 id="equipment-title">Торговое оборудование для магазинов обуви на основе коллекции СТИЛЬ ЛОФТ</h2><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-obuvi-kollekcii-stil-loft/" class="txt">Вся коллекция <span aria-hidden="true">→</span></a></div>
 <div class="album-products"><article class="album-product" id="equipment-1">
 <button type="button" data-equipment data-enlarge data-photo-caption="27 ОЛ. Оборудование для магазина обуви." aria-label="Увеличить — 27 ОЛ. Оборудование для магазина обуви." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/3ec1db86e0293645e6.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/3ec1db86e0293645e6.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>27 ОЛ. Оборудование для магазина обуви.</strong></button></article><article class="album-product" id="equipment-2">
 <button type="button" data-equipment data-enlarge data-photo-caption="26 ОЛ. Торговая мебель для магазина обуви." aria-label="Увеличить — 26 ОЛ. Торговая мебель для магазина обуви." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/4ea922efcd3f0f4bc7.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/4ea922efcd3f0f4bc7.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>26 ОЛ. Торговая мебель для магазина обуви.</strong></button></article><article class="album-product" id="equipment-3">
 <button type="button" data-equipment data-enlarge data-photo-caption="28 ОЛ. Мебель для магазина обуви." aria-label="Увеличить — 28 ОЛ. Мебель для магазина обуви." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-photos/media/archive/921faa4e3eed22a589.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="photo" width="794" height="561" loading="lazy" decoding="async" src="/shopsart-photos/media/archive/921faa4e3eed22a589.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>28 ОЛ. Мебель для магазина обуви.</strong></button></article></div></section><div class="wrap related-preview" id="related-examples"><section class="related-group" aria-labelledby="related-title-1">
 <div class="related-head"><h2 id="related-title-1" title="Дизайн проект магазина обуви на основе коллекции торгового оборудования СТИЛЬ ЛОФТ">Проект с коллекцией СТИЛЬ ЛОФТ</h2></div>
-<div class="related-row" data-count="1" id="related-row-1"><a class="related-item" href="/shopsart-preview/dizajn-proekt-magazina-obuvi-sbalo-trc-spektr-na-osnove-torgovogo-oborudovaniya-stil-loft/" title="Дизайн-проект магазина обуви “Sbalo”, ТРЦ “Спектр”, г. Москва, на основе коллекции торгового оборудования “СТИЛЬ ЛОФТ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/f15ed60c3645cb15f721.jpg"></span><span class="related-label">Sbalo<small>Дизайн-проект магазина обуви “Sbalo”, ТРЦ “Спектр”, г. Москва, на основе коллекции торгового оборудования “СТИЛЬ ЛОФТ”</small></span></a></div></section><section class="related-group" aria-labelledby="related-title-2">
+<div class="related-row" data-count="1" id="related-row-1"><a class="related-item" href="/shopsart-preview/dizajn-proekt-magazina-obuvi-sbalo-trc-spektr-na-osnove-torgovogo-oborudovaniya-stil-loft/" title="Дизайн-проект магазина обуви “Sbalo”, ТРЦ “Спектр”, г. Москва, на основе коллекции торгового оборудования “СТИЛЬ ЛОФТ”"><span class="related-photo"><img data-fidelity="line" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/f15ed60c3645cb15f721.jpg"></span><span class="related-label">Sbalo<small>Дизайн-проект магазина обуви “Sbalo”, ТРЦ “Спектр”, г. Москва, на основе коллекции торгового оборудования “СТИЛЬ ЛОФТ”</small></span></a></div></section><section class="related-group" aria-labelledby="related-title-2">
 <div class="related-head"><h2 id="related-title-2" title="Дизайн интерьера магазинов обуви на основе коллекции торгового оборудования СТИЛЬ ЛОФТ">Интерьеры с коллекцией СТИЛЬ ЛОФТ</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-2" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-2" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-2"><a class="related-item" href="/shopsart-preview/dizajn-interera-magazina-obuvi-1-kollekciya-torgovogo-oborudovaniya-stil-loft/" title="Дизайн интерьера магазина обуви на основе коллекции торгового оборудования “СТИЛЬ ЛОФТ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/eb28db33da29a4ef4c5c.jpg"></span><span class="related-label">СТИЛЬ ЛОФТ</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-magazina-obuvi-2-kollekciya-torgovogo-oborudovaniya-stil-loft/" title="Дизайн интерьера 2 магазина обуви на основе коллекции торгового оборудования “СТИЛЬ ЛОФТ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/d819b45272363a9968e6.jpg"></span><span class="related-label">СТИЛЬ ЛОФТ · № 2</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-magazina-obuvi-sbalo-trc-spektr-moskva-kollekciya-torgovogo-oborudovaniya-stil-loft/" title="Дизайн интерьера магазина обуви “Sbalo”, ТРЦ “Спектр”, г. Москва, на основе коллекции торгового оборудования “СТИЛЬ ЛОФТ”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/7afd8ad41e0a28587ce3.jpg"></span><span class="related-label">Sbalo</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с фотографиями торгового оборудования в открытых магазинах обуви на основе коллекции торгового оборудования “СТИЛЬ ЛОФТ”.</p><p>Поставила оборудование для магазина: витрины для обуви, стеллажи для магазина обуви, острова для магазина обуви и другое оборудование для обуви компания “Искусство интерьеров”. Узнать больше о наших коллекциях оборудования для продажи Вы можете на странице торгового оборудования для магазинов обуви.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>Обувь, изготовленная из замши, а также из натуральной и эко-кожи требует бережного хранения. В противном случае она быстро потеряет товарный вид. Об этом стоит помнить владельцам обувных магазинов, ведь от презентабельности представленной продукции напрямую зависит уровень продаж. Сохранить первоначальный вид товаров поможет правильно подобранное торговое оборудование.</p><h3>Советы по оснащению оборудованием для обуви</h3><ul><li>1. Оборудование с подсветкой идеально подходит для демонстрации драгоценных украшений. Однако при оснащении обувного магазина подсветку следует использовать с большой осторожностью. Дело в том, что она выделяет тепло, приводящее к рассыханию обуви. Поэтому лучше выбирать мебель для продажи без подсветки. Если же вы все-таки решили использовать конструкции с подсветкой, то отдавайте предпочтение светодиодным светильникам которые не нагревают стекло.</li><li>2. Вы подобрали стильное и функциональное оборудование для обуви? Значит, вас можно поздравить с удачным выбором. Однако не забудьте про такую важную «мелочь», как распорки для витринных образцов сапог. Согласитесь, изделия с поникшими голенищами выглядят не очень презентабельно, и уж точно не стимулируют к совершению покупок.</li><li>3. Торговая мебель, используемая для размещения и презентации обуви, должна хорошо проветриваться. Поэтому лучше отдавать предпочтение открытым стеллажам и полкам.</li><li>4. При выборе торговых конструкций обращайте внимание на прочностные качества. Мебель для магазина обуви должна быть устойчивой к весовым нагрузкам, ведь она будет использоваться для размещения большого количества обуви. Нагрузки на конструкции значительно возрастают в осенне-зимний период. Как известно, обувь, предназначенная для ношения зимой и осенью, весит гораздо больше летних моделей.</li><li>5. Торговое оборудование должно сочетаться с общим дизайном коммерческого помещения. Однако можно использовать и универсальные конструкции, подходящие под любой стиль интерьера.</li></ul><h3>На какой высоте размещать полки в обувном магазине</h3><p>При установке торговой мебели следует ориентироваться на высоту среднего человеческого роста (примерно 170 см). Можно разместить полки еще выше, но так, чтобы посетители могли дотянуться рукой до размещенных моделей. Новинки сезона желательно размещать на уровне глаз покупателей. Так модели не ускользнут от взора посетителей.</p><p>Очень удобно хранить под каждым выставочным образцом коробки с разными размерами данной модели. Если же оборудование не оснащено дополнительными секциями для хранения товара, то можно просто указать на ценниках наличие тех или иных размеров данного изделия.</p><p>Можно понять желание владельцев магазинов наполнить торговый зал ассортиментом продукции. Однако не стоит переусердствовать в этом вопросе. Торговое оборудование для обуви должно размещать товар, а не нагромождать пространство в помещении настолько, чтобы у посетителей не оставалось свободной площади для передвижения по залу. Тем более, что свободное пространство необходимо и при примерке новой обуви.</p><p>Для оснащения обувного магазина нужно не только оборудование для продажи обуви, но и мебель для комфортной примерки изделий. Речь идет о пуфиках и небольших мягких диванах, а также зеркалах.</p><p>При решении установить полки на той или иной высоте не стоит забывать о том, что современные покупатели не любят просить продавцов достать им то или иное изделие. Они с большей вероятностью пройдут мимо высоко расположенного товара, чем будут спрашивать консультантов показать им ту самую обувь.</p><p>Компания «Искусство интерьеров» предлагает изготовление торговой мебели для магазинов на заказ. У нас производятся качественные и стильные конструкции: торговые стеллажи, торговые стойки, кронштейны, зеркала, пуфики, полки и т.д. У нас вы найдете все, что необходимо для оснащения обувного магазина.</p><h3>Как разместить торговое оборудование в магазине обуви</h3><p>По сути, торговая мебель, применяемая для размещения и презентации обуви, является визитной карточкой магазина. Товары, красующиеся на модном и функциональном оборудовании, непременно станут объектом внимания посетителей. Модели, расположенные на обычной, стандартной торговой мебели, будут выглядеть в глазах покупателей тоже как нечто посредственное и простое. Поэтому не стоит пренебрегать оригинальностью конструкций ради экономии денежных средств.</p><p>Какой вариант размещения торгового оборудования лучше выбрать? Однозначно, на стенах желательно установить наклонные полки. Такие конструкции демонстрируют всю красоту форм обуви. Посетители видят одновременно и каблук, и подошву, и носок той или иной модели.</p><p>Торговые стеллажи с зимней обувью следует установить отдельно о других конструкций. Рекомендуется выделить рядом с каждым видом обуви место для размещения сопутствующих товаров, таких как:</p><ul><li>кремы для обуви;</li><li>шнурки;</li><li>рожки</li></ul><p>и т.д.</p><p>Вполне уместно продавать в обувном магазине различные аксессуары, такие как перчатки, ремни или сумочки. Такой прием лишь повышает продажи и привлекает посетителей.</p><h3>Торговое оборудование для обувных магазинов коллекции Стиль Лофт</h3><p>Дизайнеры компании «Искусство интерьеров» являются авторами ряда интересных разработок в области торгового оборудования. Одна из коллекций, над созданием которой они кропотливо трудились, называется «Стиль Лофт». Эта серия конструкций воплотила в себе модные тенденции в сфере коммерческих интерьеров. Мебель идеально подходит для оснащения обувных магазинов. Это функциональное и долговечное оборудование станет эффективным инструментом развития вашего бизнеса. Благодаря лаконичным формам и строгому стилю конструкции полностью акцентируют внимание посетителей на преимуществах представленных изделий.</p><p>Мебель в стиле лофт для обуви подходит как нельзя лучше, и современные предприниматели это отлично понимают. Доказательством этому является востребованность конструкций данного стиля на рынке.</p><p>Фотографии торгового оборудования коллекции Стиль Лофт в открытых магазинах обуви являются наглядным доказательством того, как эстетично и современно смотрятся наши конструкции.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-obuvi/">На странице торгового оборудования для магазинов обуви <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-obuvi/">На страницу фотографий торгового оборудования в открытых магазинах обуви <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-obuvi-kollekcii-stil-loft/">Посмотреть коллекцию СТИЛЬ ЛОФТ полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-magazinov-obuvi/">На страницу дизайн-проектов магазинов обуви <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-obuvi/">На страницу дизайна интерьера магазинов обуви <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-obuvi-funky-dunky-kollekciya-stil-loft/">Фотографии торгового оборудования в открытом магазине обуви “Funky Dunky”, БК “Арма”, г. Москва, на основе коллекции “СТИЛЬ ЛОФТ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-obuvi-kollekciya-stil-loft/">Фотографии торгового оборудования в магазине обуви на основе коллекции “СТИЛЬ ЛОФТ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-obuvi-sbalo-kollekciya-stil-loft/">Фотографии торгового оборудования в открытом магазине обуви “Sbalo”, ТРЦ “Спектр”, г. Москва, Новоясеневский пр., на основе коллекции “СТИЛЬ ЛОФТ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-detskoj-obuvi-kapika-trc-vesna-kollekciya-stil-loft/">Фотографии торгового оборудования в открытом сетевом магазине детской обуви “Kapika”, г. Москва, ТРЦ “Весна”, на основе коллекции “СТИЛЬ ЛОФТ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-setevogo-magazina-detskoj-obuvi-kapika-sankt-peterburg-kollekciya-stil-loft/">Фотографии торгового оборудования в открытом сетевом магазине детской обуви “Kapika”, г. Санкт-Петербург, на основе коллекции “СТИЛЬ ЛОФТ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-detskoj-obuvi-kapika-kollekciya-stil-loft/">Фотографии торгового оборудования в открытом магазине детской обуви “Kapika”, г. Краснодар, на основе коллекции “СТИЛЬ ЛОФТ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<div class="related-row" data-count="3" id="related-row-2"><a class="related-item" href="/shopsart-preview/dizajn-interera-magazina-obuvi-1-kollekciya-torgovogo-oborudovaniya-stil-loft/" title="Дизайн интерьера магазина обуви на основе коллекции торгового оборудования “СТИЛЬ ЛОФТ”"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/eb28db33da29a4ef4c5c.jpg"></span><span class="related-label">СТИЛЬ ЛОФТ</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-magazina-obuvi-2-kollekciya-torgovogo-oborudovaniya-stil-loft/" title="Дизайн интерьера 2 магазина обуви на основе коллекции торгового оборудования “СТИЛЬ ЛОФТ”"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/d819b45272363a9968e6.jpg"></span><span class="related-label">СТИЛЬ ЛОФТ · № 2</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-magazina-obuvi-sbalo-trc-spektr-moskva-kollekciya-torgovogo-oborudovaniya-stil-loft/" title="Дизайн интерьера магазина обуви “Sbalo”, ТРЦ “Спектр”, г. Москва, на основе коллекции торгового оборудования “СТИЛЬ ЛОФТ”"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/7afd8ad41e0a28587ce3.jpg"></span><span class="related-label">Sbalo</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с фотографиями торгового оборудования в открытых магазинах обуви на основе коллекции торгового оборудования “СТИЛЬ ЛОФТ”.</p><p>Поставила оборудование для магазина: витрины для обуви, стеллажи для магазина обуви, острова для магазина обуви и другое оборудование для обуви компания “Искусство интерьеров”. Узнать больше о наших коллекциях оборудования для продажи Вы можете на странице торгового оборудования для магазинов обуви.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>Обувь, изготовленная из замши, а также из натуральной и эко-кожи требует бережного хранения. В противном случае она быстро потеряет товарный вид. Об этом стоит помнить владельцам обувных магазинов, ведь от презентабельности представленной продукции напрямую зависит уровень продаж. Сохранить первоначальный вид товаров поможет правильно подобранное торговое оборудование.</p><h3>Советы по оснащению оборудованием для обуви</h3><ul><li>1. Оборудование с подсветкой идеально подходит для демонстрации драгоценных украшений. Однако при оснащении обувного магазина подсветку следует использовать с большой осторожностью. Дело в том, что она выделяет тепло, приводящее к рассыханию обуви. Поэтому лучше выбирать мебель для продажи без подсветки. Если же вы все-таки решили использовать конструкции с подсветкой, то отдавайте предпочтение светодиодным светильникам которые не нагревают стекло.</li><li>2. Вы подобрали стильное и функциональное оборудование для обуви? Значит, вас можно поздравить с удачным выбором. Однако не забудьте про такую важную «мелочь», как распорки для витринных образцов сапог. Согласитесь, изделия с поникшими голенищами выглядят не очень презентабельно, и уж точно не стимулируют к совершению покупок.</li><li>3. Торговая мебель, используемая для размещения и презентации обуви, должна хорошо проветриваться. Поэтому лучше отдавать предпочтение открытым стеллажам и полкам.</li><li>4. При выборе торговых конструкций обращайте внимание на прочностные качества. Мебель для магазина обуви должна быть устойчивой к весовым нагрузкам, ведь она будет использоваться для размещения большого количества обуви. Нагрузки на конструкции значительно возрастают в осенне-зимний период. Как известно, обувь, предназначенная для ношения зимой и осенью, весит гораздо больше летних моделей.</li><li>5. Торговое оборудование должно сочетаться с общим дизайном коммерческого помещения. Однако можно использовать и универсальные конструкции, подходящие под любой стиль интерьера.</li></ul><h3>На какой высоте размещать полки в обувном магазине</h3><p>При установке торговой мебели следует ориентироваться на высоту среднего человеческого роста (примерно 170 см). Можно разместить полки еще выше, но так, чтобы посетители могли дотянуться рукой до размещенных моделей. Новинки сезона желательно размещать на уровне глаз покупателей. Так модели не ускользнут от взора посетителей.</p><p>Очень удобно хранить под каждым выставочным образцом коробки с разными размерами данной модели. Если же оборудование не оснащено дополнительными секциями для хранения товара, то можно просто указать на ценниках наличие тех или иных размеров данного изделия.</p><p>Можно понять желание владельцев магазинов наполнить торговый зал ассортиментом продукции. Однако не стоит переусердствовать в этом вопросе. Торговое оборудование для обуви должно размещать товар, а не нагромождать пространство в помещении настолько, чтобы у посетителей не оставалось свободной площади для передвижения по залу. Тем более, что свободное пространство необходимо и при примерке новой обуви.</p><p>Для оснащения обувного магазина нужно не только оборудование для продажи обуви, но и мебель для комфортной примерки изделий. Речь идет о пуфиках и небольших мягких диванах, а также зеркалах.</p><p>При решении установить полки на той или иной высоте не стоит забывать о том, что современные покупатели не любят просить продавцов достать им то или иное изделие. Они с большей вероятностью пройдут мимо высоко расположенного товара, чем будут спрашивать консультантов показать им ту самую обувь.</p><p>Компания «Искусство интерьеров» предлагает изготовление торговой мебели для магазинов на заказ. У нас производятся качественные и стильные конструкции: торговые стеллажи, торговые стойки, кронштейны, зеркала, пуфики, полки и т.д. У нас вы найдете все, что необходимо для оснащения обувного магазина.</p><h3>Как разместить торговое оборудование в магазине обуви</h3><p>По сути, торговая мебель, применяемая для размещения и презентации обуви, является визитной карточкой магазина. Товары, красующиеся на модном и функциональном оборудовании, непременно станут объектом внимания посетителей. Модели, расположенные на обычной, стандартной торговой мебели, будут выглядеть в глазах покупателей тоже как нечто посредственное и простое. Поэтому не стоит пренебрегать оригинальностью конструкций ради экономии денежных средств.</p><p>Какой вариант размещения торгового оборудования лучше выбрать? Однозначно, на стенах желательно установить наклонные полки. Такие конструкции демонстрируют всю красоту форм обуви. Посетители видят одновременно и каблук, и подошву, и носок той или иной модели.</p><p>Торговые стеллажи с зимней обувью следует установить отдельно о других конструкций. Рекомендуется выделить рядом с каждым видом обуви место для размещения сопутствующих товаров, таких как:</p><ul><li>кремы для обуви;</li><li>шнурки;</li><li>рожки</li></ul><p>и т.д.</p><p>Вполне уместно продавать в обувном магазине различные аксессуары, такие как перчатки, ремни или сумочки. Такой прием лишь повышает продажи и привлекает посетителей.</p><h3>Торговое оборудование для обувных магазинов коллекции Стиль Лофт</h3><p>Дизайнеры компании «Искусство интерьеров» являются авторами ряда интересных разработок в области торгового оборудования. Одна из коллекций, над созданием которой они кропотливо трудились, называется «Стиль Лофт». Эта серия конструкций воплотила в себе модные тенденции в сфере коммерческих интерьеров. Мебель идеально подходит для оснащения обувных магазинов. Это функциональное и долговечное оборудование станет эффективным инструментом развития вашего бизнеса. Благодаря лаконичным формам и строгому стилю конструкции полностью акцентируют внимание посетителей на преимуществах представленных изделий.</p><p>Мебель в стиле лофт для обуви подходит как нельзя лучше, и современные предприниматели это отлично понимают. Доказательством этому является востребованность конструкций данного стиля на рынке.</p><p>Фотографии торгового оборудования коллекции Стиль Лофт в открытых магазинах обуви являются наглядным доказательством того, как эстетично и современно смотрятся наши конструкции.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-obuvi/">На странице торгового оборудования для магазинов обуви <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-obuvi/">На страницу фотографий торгового оборудования в открытых магазинах обуви <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazinov-obuvi-kollekcii-stil-loft/">Посмотреть коллекцию СТИЛЬ ЛОФТ полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-magazinov-obuvi/">На страницу дизайн-проектов магазинов обуви <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-magazinov-obuvi/">На страницу дизайна интерьера магазинов обуви <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-obuvi-funky-dunky-kollekciya-stil-loft/">Фотографии торгового оборудования в открытом магазине обуви “Funky Dunky”, БК “Арма”, г. Москва, на основе коллекции “СТИЛЬ ЛОФТ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-obuvi-kollekciya-stil-loft/">Фотографии торгового оборудования в магазине обуви на основе коллекции “СТИЛЬ ЛОФТ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-obuvi-sbalo-kollekciya-stil-loft/">Фотографии торгового оборудования в открытом магазине обуви “Sbalo”, ТРЦ “Спектр”, г. Москва, Новоясеневский пр., на основе коллекции “СТИЛЬ ЛОФТ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-detskoj-obuvi-kapika-trc-vesna-kollekciya-stil-loft/">Фотографии торгового оборудования в открытом сетевом магазине детской обуви “Kapika”, г. Москва, ТРЦ “Весна”, на основе коллекции “СТИЛЬ ЛОФТ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-setevogo-magazina-detskoj-obuvi-kapika-sankt-peterburg-kollekciya-stil-loft/">Фотографии торгового оборудования в открытом сетевом магазине детской обуви “Kapika”, г. Санкт-Петербург, на основе коллекции “СТИЛЬ ЛОФТ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-magazina-detskoj-obuvi-kapika-kollekciya-stil-loft/">Фотографии торгового оборудования в открытом магазине детской обуви “Kapika”, г. Краснодар, на основе коллекции “СТИЛЬ ЛОФТ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
 <div class="bottom">

@@ -6,248 +6,7 @@
 <title>Фотографии торгового оборудования коллекции ОХОТА И РЫБАЛКА в открытых магазинах оружия и рыбалки — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -305,30 +64,30 @@ document.addEventListener('error',function(e){
    <div class="eyebrow"><i></i>Коллекция</div><h1>Фотографии торгового оборудования коллекции ОХОТА И РЫБАЛКА в открытых магазинах оружия и рыбалки</h1>
    <div class="shelf-line"><div class="shelf-count"><span data-tally aria-live="polite">4 проекта</span></div><a class="txt" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-oruzhiya-i-rybalki/">Все направления <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
    <div class="samples duo"><article class="sample" data-group="">
-   <a href="/shopsart-preview/foto-torgovoj-mebeli-magazina-rybomaniya-zal-odezhdy-kollekcii-oxota-i-rybalka/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.655172"><img data-grade="1023,1080,991,2,46,57" data-trace-src="/shopsart-preview/shared/contour/caec68cf85fdfa2e62c2.jpg.json" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/1040d2fe41023968724a-240q80.webp 240w" src="/shopsart-preview/shared/lists/caec68cf85fdfa2e62c2.jpg" alt="Торговое оборудование для рыбалки Рыбомания одежда ОХОТА И РЫБАЛКА"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом магазине рыбалки “Рыбомания”, зал одежды, в ТВК “Спорт Хит”, Москва, Сколковское ш., коллекция “ОХОТА И РЫБАЛКА”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/foto-torgovoj-mebeli-magazina-rybomaniya-zal-odezhdy-kollekcii-oxota-i-rybalka/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.655172"><img data-fidelity="fine" width="240" height="145" data-grade="1023,1080,991,2,46,57" data-trace-src="/shopsart-preview/shared/contour/caec68cf85fdfa2e62c2.jpg.json" loading="lazy" decoding="async" src="/shopsart-preview/shared/lists/caec68cf85fdfa2e62c2.jpg" alt="Торговое оборудование для рыбалки Рыбомания одежда ОХОТА И РЫБАЛКА"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом магазине рыбалки “Рыбомания”, зал одежды, в ТВК “Спорт Хит”, Москва, Сколковское ш., коллекция “ОХОТА И РЫБАЛКА”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/foto-torgovoj-mebeli-oruzhejnogo-salona-na-lyusinovskoj-zal-odezhdy-kollekcii-oxota-i-rybalka/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.655172"><img data-grade="963,1080,981,3,50,41" data-trace-src="/shopsart-preview/shared/contour/851095c4448e40c35ef5.jpg.json" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/3a7512b1874bae7324b2-240q80.webp 240w" src="/shopsart-preview/shared/lists/851095c4448e40c35ef5.jpg" alt="Торговое оборудование для оружейного салона На Люсиновской одежда ОХОТА И РЫБАЛКА"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом оружейном салоне “На Люсиновской”, зал одежды, Москва, Люсиновская ул., на основе коллекции “ОХОТА И РЫБАЛКА”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/foto-torgovoj-mebeli-oruzhejnogo-salona-na-lyusinovskoj-zal-odezhdy-kollekcii-oxota-i-rybalka/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.655172"><img data-fidelity="fine" width="240" height="145" data-grade="963,1080,981,3,50,41" data-trace-src="/shopsart-preview/shared/contour/851095c4448e40c35ef5.jpg.json" loading="lazy" decoding="async" src="/shopsart-preview/shared/lists/851095c4448e40c35ef5.jpg" alt="Торговое оборудование для оружейного салона На Люсиновской одежда ОХОТА И РЫБАЛКА"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом оружейном салоне “На Люсиновской”, зал одежды, Москва, Люсиновская ул., на основе коллекции “ОХОТА И РЫБАЛКА”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/foto-torgovoj-mebeli-rybolovnogo-magazina-pravilnye-snasti-kollekcii-ohota-i-rybalka/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.655172"><img data-grade="1023,1080,951,2,52,47" data-trace-src="/shopsart-preview/shared/contour/7f87c971ed28a3c88b00.jpg.json" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/0fdf436d7bb2dfed381c-240q80.webp 240w" src="/shopsart-preview/shared/lists/7f87c971ed28a3c88b00.jpg" alt="Торговое оборудование для рыболовного магазина Правильные снасти ОХОТА И РЫБАЛКА"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом рыболовном магазине “Правильные снасти”, Москва, на основе коллекции “ОХОТА И РЫБАЛКА”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/foto-torgovoj-mebeli-rybolovnogo-magazina-pravilnye-snasti-kollekcii-ohota-i-rybalka/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.655172"><img data-fidelity="fine" width="240" height="145" data-grade="1023,1080,951,2,52,47" data-trace-src="/shopsart-preview/shared/contour/7f87c971ed28a3c88b00.jpg.json" loading="lazy" decoding="async" src="/shopsart-preview/shared/lists/7f87c971ed28a3c88b00.jpg" alt="Торговое оборудование для рыболовного магазина Правильные снасти ОХОТА И РЫБАЛКА"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом рыболовном магазине “Правильные снасти”, Москва, на основе коллекции “ОХОТА И РЫБАЛКА”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/foto-torgovoj-mebeli-magazina-voentorg-kollekcii-oxota-i-rybalka/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.655172"><img data-grade="1011,987,1018,-2,47,47" data-trace-src="/shopsart-preview/shared/contour/5adb06938b837e2c08f7.jpg.json" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/27f05d7edbbb9ecacdc0-240q80.webp 240w" src="/shopsart-preview/shared/lists/5adb06938b837e2c08f7.jpg" alt="Торговое оборудование для магазина Военторг ОХОТА И РЫБАЛКА"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом магазине “Военторг”, Москва, м. Белорусская, на основе коллекции “ОХОТА И РЫБАЛКА”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/foto-torgovoj-mebeli-magazina-voentorg-kollekcii-oxota-i-rybalka/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.655172"><img data-fidelity="fine" width="240" height="145" data-grade="1011,987,1018,-2,47,47" data-trace-src="/shopsart-preview/shared/contour/5adb06938b837e2c08f7.jpg.json" loading="lazy" decoding="async" src="/shopsart-preview/shared/lists/5adb06938b837e2c08f7.jpg" alt="Торговое оборудование для магазина Военторг ОХОТА И РЫБАЛКА"></span><span class="sample-caption"><strong>Фотографии торгового оборудования в открытом магазине “Военторг”, Москва, м. Белорусская, на основе коллекции “ОХОТА И РЫБАЛКА”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article></div><div hidden class="no-projects"><p>По вашему запросу ничего не найдено.</p><button class="under" data-reset>Сбросить фильтры</button></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap album-equipment" id="equipment" aria-labelledby="equipment-title">
 <div class="album-heading"><h2 id="equipment-title">Торговое оборудование для магазинов оружия и рыбалки на основе коллекции ОХОТА И РЫБАЛКА</h2><a href="/shopsart-preview/torgovaya-mebel-dlya-magazinov-oruzhiya-i-rybalki-oxota-i-rybalka/" class="txt">Вся коллекция <span aria-hidden="true">→</span></a></div>
 <div class="album-products"><article class="album-product" id="equipment-1">
 <button type="button" data-equipment data-enlarge data-photo-caption="03. Блок шкафов для выкладки пневматического оружия и аксессуаров." aria-label="Увеличить — 03. Блок шкафов для выкладки пневматического оружия и аксессуаров." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/album-groups/f00a4d06fde26efc46fe.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="fine" width="240" height="145" loading="lazy" decoding="async" src="/shopsart-preview/shared/album-groups/f00a4d06fde26efc46fe.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>03. Блок шкафов для выкладки пневматического оружия и аксессуаров.</strong></button></article><article class="album-product" id="equipment-2">
 <button type="button" data-equipment data-enlarge data-photo-caption="11. Прилавок для товаров охоты и рыбалки." aria-label="Увеличить — 11. Прилавок для товаров охоты и рыбалки." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/album-groups/157b3f35fffbf92931c9.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="photo" width="240" height="145" loading="lazy" decoding="async" src="/shopsart-preview/shared/album-groups/157b3f35fffbf92931c9.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>11. Прилавок для товаров охоты и рыбалки.</strong></button></article><article class="album-product" id="equipment-3">
 <button type="button" data-equipment data-enlarge data-photo-caption="13. Стойка для удилищ, островная." aria-label="Увеличить — 13. Стойка для удилищ, островная." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-preview/shared/album-groups/f7f6d567eb32e8a2550f.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="photo" width="240" height="145" loading="lazy" decoding="async" src="/shopsart-preview/shared/album-groups/f7f6d567eb32e8a2550f.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>13. Стойка для удилищ, островная.</strong></button></article></div></section><div class="wrap related-preview" id="related-examples"><section class="related-group" aria-labelledby="related-title-1">
 <div class="related-head"><h2 id="related-title-1" title="Дизайн интерьера магазинов оружия и рыбалки на основе коллекции торгового оборудования ОХОТА И РЫБАЛКА">Интерьеры с коллекцией ОХОТА И РЫБАЛКА</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-1" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-1" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-1"><a class="related-item" href="/shopsart-preview/dizajn-torgovoj-mebeli-dlya-rybalki-magazina-oxotnik-kollekcii-oxota-i-rybalka/" title="Дизайн торгового оборудования для магазина оружия и рыбалки “Охотник”, зал рыбалки, г. Москва, Профсоюзная ул., на основе коллекции “ОХОТА И РЫБАЛКА”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/14677a9e9814cb788b88.jpg"></span><span class="related-label">Охотник · зал рыбалки</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-magazina-oruzhiya-i-snastej-kollekciya-torgovogo-oborudovaniya-oxota-i-rybalka/" title="Дизайн интерьера магазина оружия и рыболовных снастей на основе коллекции торгового оборудования “ОХОТА И РЫБАЛКА”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/9e9bfcccac8a66327240.jpg"></span><span class="related-label">ОХОТА И РЫБАЛКА</span></a><a class="related-item" href="/shopsart-preview/dizajn-torgovoj-mebeli-dlya-oruzhiya-magazina-oxotnik-kollekcii-oxota-i-rybalka/" title="Дизайн торгового оборудования для магазина оружия и рыбалки “Охотник”, зал оружия, г. Москва, Профсоюзная ул., на основе коллекции “ОХОТА И РЫБАЛКА”"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/6ea814e4e68032c24d03.jpg"></span><span class="related-label">Охотник · зал оружия</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с фотографиями торгового оборудования в открытых магазинах оружия и рыбалки.</p><p>Торговую мебель для магазинов, на основе коллекции оборудования “ОХОТА И РЫБАЛКА”, поставила компания “Искусство интерьеров”. Узнать больше о наших коллекциях мебели для магазинов оружия и рыбалки вы можете на странице торгового оборудования для магазинов оружия и рыбалки.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>Страница с фотографиями торгового оборудования коллекции «ОХОТА И РЫБАЛКА» ценна тем, что показывает не отдельный модуль на белом фоне, а мебель в уже открытых магазинах оружия, рыбалки и армейской экипировки. На ней собраны реальные примеры внедрения коллекции в разных форматах: от зала одежды в «Рыбомании» и оружейного салона «На Люсиновской» до рыболовного магазина «Правильные снасти» и московского «Военторга». Такой формат особенно убедителен для будущего заказчика: можно увидеть, как одна и та же система работает при разной площади, разной плотности товара и разном характере ассортимента.</p><p>На самой странице также указано, что торговая мебель изготавливается по индивидуальному проекту, в нужных размерах, с возможностью изменить цвет и дизайн под конкретный магазин.</p><p>По сути, перед нами не просто фотоальбом, а визуальное подтверждение того, что специализированный магазин может быть одновременно тематическим, удобным и коммерчески эффективным. Здесь хорошо считывается общий подход нашей компании: оборудование не доминирует над товаром, а помогает выстроить логичную среду, где покупателю легко ориентироваться, а продавцу — поддерживать порядок, быстро пополнять выкладку и делать консультацию более предметной. Именно поэтому такие фотографии особенно полезны тем, кто выбирает не просто мебель, а рабочую торговую систему.</p><h3>Как коллекция торгового оборудования выглядит в разных магазинах и почему это важно</h3><p>Если внимательно смотреть на изображения, видно, что коллекция «ОХОТА И РЫБАЛКА» не навязывает магазинам один и тот же шаблон, а адаптируется под конкретную задачу. В зале одежды «Рыбомании» интерьер строится на зелёной палитре, длинных настенных линиях с одеждой и тематическом декоре под потолком: волнообразные подвесные элементы, свет, картины и ритмичные пристенные секции создают атмосферу активного отдыха и не мешают обзору товара.</p><p>В «Правильных снастях» характер совсем иной: здесь на первый план выходит плотная профессиональная выкладка приманок, оснастки и аксессуаров на древесных панелях с навеской, а прилавочная линия собирает консультационную зону и делает ассортимент понятным даже при очень высокой товарной насыщенности.</p><p>Совсем по другому коллекция раскрывается в оружейном салоне «На Люсиновской» и в «Военторге». В первом случае акцент сделан на стеклянные витрины с внутренней подсветкой, светлые панели для навески и чистую «салонную» подачу, где аксессуары и сопутствующие товары выглядят строго и аккуратно. Во втором — на длинные белые стеллажи, плотную навеску камуфляжной одежды, верхние полки под запас и линейное освещение, которое подчёркивает дисциплинированную, почти складскую точность выкладки, но при этом не делает зал тяжёлым. Получается важный эффект: визуальный язык магазинов различается, а мебельная логика остаётся общей и узнаваемой.</p><p>Для страницы, посвящённой фотографиям открытых магазинов, это, пожалуй, главный аргумент в пользу коллекции. Покупатель сайта видит не абстрактную серию шкафов и прилавков, а уже реализованные сценарии: одежда и аксессуары, рыболовные снасти, армейский ассортимент, оружейная тематика. Именно такие примеры лучше всего показывают, что торговое оборудование подходит и для эмоционального интерьерного решения, и для очень плотной, почти технической выкладки. А значит, коллекция годится не только для красивой презентации, но и для реальной торговли с разной товарной матрицей.</p><h3>Какие элементы торговой мебели задают логику магазина</h3><p>На этой странице нашего сайта отдельно выделены три характерных элемента коллекции: блок шкафов для выкладки пневматического оружия и аксессуаров, прилавок для товаров охоты и рыбалки и островная стойка для удилищ. Это очень показательный набор. Блок шкафов решает задачу вертикальной демонстрации и организованного хранения; прилавок создаёт точку консультации, где можно показывать мелкий и ценный товар; островная стойка для удилищ помогает компактно экспонировать длинномерный ассортимент, не перегружая периметр зала.</p><p>Даже по небольшим изображениям этих модулей понятно, что коллекция проектировалась не «в общем», а под конкретные категории товаров, характерные именно для магазинов охоты и рыбалки.</p><p>Но особенно хорошо достоинства этих модулей раскрываются именно в фотографиях открытых магазинов. В «Правильных снастях» длинная линия стеклянных прилавков превращается в центр общения с покупателем: под стеклом удобно держать мелкие товары, на поверхности — показывать комплектацию, а за прилавком — консультировать и быстро выдавать нужные позиции. В оружейном салоне стеклянные витрины с подсветкой делают товар визуально дороже и чище, а светлые экономпанели позволяют гибко перестраивать навеску под одежду и аксессуары.</p><p>В «Военторге» ту же задачу порядка решают длинные открытые полки и штанги: они показывают большой объём одежды без визуального хаоса, а верхние ярусы берут на себя запас и коробочный товар.</p><p>Важен и другой момент: коллекция помогает выстроить правильный маршрут покупателя. Пристенные линии задают основной ассортимент, острова и стойки в центре зала создают дополнительные точки внимания, а прилавок или витрина фиксируют место консультации и завершения покупки. Для магазинов оружия и рыбалки это особенно важно, потому что здесь редко покупают «вслепую»: клиенту нужно сравнить, рассмотреть, задать вопрос, иногда подобрать комплект. Чем понятнее торговая мебель организует пространство, тем спокойнее проходит выбор и тем выше шанс, что покупатель не ограничится одной позицией, а соберёт полный набор — от одежды и аксессуаров до снастей и сопутствующих товаров.</p><h3>Практическая ценность этой страницы: от идеи до реального запуска магазина</h3><p>Ещё одно достоинство этой страницы в том, что она не заканчивается вдохновляющими фотографиями. Ниже подробно указано, из чего производится торговое оборудование: окрашенный и высокоглянцевый МДФ, ЛДСП, отделка массивом дерева, стекло 8 мм, сварная квадратная труба 25×25 мм, накладки из нержавеющей стали. Покрытие изделий из металла выполняется порошковой краской по палитре RAL, а конструктив, размеры и цвет можно менять под конкретный проект. Для заказчика это принципиально: фотографии дают представление о стиле и логике, а производственный блок сразу показывает, что увиденное можно адаптировать под собственный магазин, а не пытаться «подогнать» помещение под готовый шаблон.</p><p>Страница также закрывает важные практические вопросы запуска. На ней есть предложение бесплатной 3D расстановки оборудования на плане магазина, расчёт стоимости, сроки изготовления от 2,5 недель, информация о разгрузке и монтаже, включая ночные работы, гарантия один год, постгарантийное обслуживание и отправка в регионы транспортными компаниями. Это превращает фотогалерею в полноценную точку входа в проект: человек сначала смотрит, как коллекция выглядит в реальных магазинах, затем понимает, какие модули лежат в её основе, и сразу видит, как можно перейти к расчёту и реализации собственного зала.</p><p>Такой путь особенно удобен для специализированной розницы, где ошибки в планировке, хранении и демонстрации товара быстро становятся заметны и для покупателей, и для персонала.</p><h3>Заключение</h3><p>Фотографии торгового оборудования коллекции «ОХОТА И РЫБАЛКА» в открытых магазинах оружия и рыбалки показывают главное: хорошая специализированная мебель должна не просто соответствовать теме, а помогать реальной продаже. На этой странице видно, как одна коллекция уверенно работает в очень разных форматах — от зала одежды и аксессуаров до насыщенного рыболовного магазина и армейского военторга. Где то на первый план выходят стеклянные витрины и подсветка, где то — навеска, длинные стеллажные линии и стойки для удилищ, но во всех случаях сохраняются порядок, обзорность, логичное зонирование и ощущение профессионально собранного пространства.</p><p>Именно поэтому страница производит впечатление не каталога, а доказательства того, что коллекция уже проверена практикой.</p><p>Если вам нужен магазин, в котором торговая мебель будет работать не сама по себе, а вместе с ассортиментом и логикой продаж, смотреть стоит именно на такие реализованные примеры.</p><p>Больше коллекций, готовых проектов и вариантов индивидуального изготовления можно увидеть на сайте производителя с коллекциями торговой мебели.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-oruzhiya-i-rybalki/">Торгового оборудования <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-oruzhiya-i-rybalki/">На страницу фотографий торгового оборудования в открытых магазинах оружия и рыбалки <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovaya-mebel-dlya-magazinov-oruzhiya-i-rybalki-oxota-i-rybalka/">Посмотреть коллекцию ОХОТА И РЫБАЛКА полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-torgovoj-mebeli-dlya-magazinov-oruzhiya-i-rybalki/">На страницу дизайна интерьера магазинов оружия и рыбалки <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/foto-torgovoj-mebeli-magazina-rybomaniya-zal-odezhdy-kollekcii-oxota-i-rybalka/">Фотографии торгового оборудования в открытом магазине рыбалки “Рыбомания”, зал одежды, в ТВК “Спорт Хит”, Москва, Сколковское ш., коллекция “ОХОТА И РЫБАЛКА” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/foto-torgovoj-mebeli-oruzhejnogo-salona-na-lyusinovskoj-zal-odezhdy-kollekcii-oxota-i-rybalka/">Фотографии торгового оборудования в открытом оружейном салоне “На Люсиновской”, зал одежды, Москва, Люсиновская ул., на основе коллекции “ОХОТА И РЫБАЛКА” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/foto-torgovoj-mebeli-rybolovnogo-magazina-pravilnye-snasti-kollekcii-ohota-i-rybalka/">Фотографии торгового оборудования в открытом рыболовном магазине “Правильные снасти”, Москва, на основе коллекции “ОХОТА И РЫБАЛКА” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/foto-torgovoj-mebeli-magazina-voentorg-kollekcii-oxota-i-rybalka/">Фотографии торгового оборудования в открытом магазине “Военторг”, Москва, м. Белорусская, на основе коллекции “ОХОТА И РЫБАЛКА” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<div class="related-row" data-count="3" id="related-row-1"><a class="related-item" href="/shopsart-preview/dizajn-torgovoj-mebeli-dlya-rybalki-magazina-oxotnik-kollekcii-oxota-i-rybalka/" title="Дизайн торгового оборудования для магазина оружия и рыбалки “Охотник”, зал рыбалки, г. Москва, Профсоюзная ул., на основе коллекции “ОХОТА И РЫБАЛКА”"><span class="related-photo"><img data-fidelity="photo" width="756" height="567" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/14677a9e9814cb788b88.jpg"></span><span class="related-label">Охотник · зал рыбалки</span></a><a class="related-item" href="/shopsart-preview/dizajn-interera-magazina-oruzhiya-i-snastej-kollekciya-torgovogo-oborudovaniya-oxota-i-rybalka/" title="Дизайн интерьера магазина оружия и рыболовных снастей на основе коллекции торгового оборудования “ОХОТА И РЫБАЛКА”"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/9e9bfcccac8a66327240.jpg"></span><span class="related-label">ОХОТА И РЫБАЛКА</span></a><a class="related-item" href="/shopsart-preview/dizajn-torgovoj-mebeli-dlya-oruzhiya-magazina-oxotnik-kollekcii-oxota-i-rybalka/" title="Дизайн торгового оборудования для магазина оружия и рыбалки “Охотник”, зал оружия, г. Москва, Профсоюзная ул., на основе коллекции “ОХОТА И РЫБАЛКА”"><span class="related-photo"><img data-fidelity="photo" width="756" height="567" loading="lazy" decoding="async" alt="" src="/shopsart-preview/shared/lists/6ea814e4e68032c24d03.jpg"></span><span class="related-label">Охотник · зал оружия</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с фотографиями торгового оборудования в открытых магазинах оружия и рыбалки.</p><p>Торговую мебель для магазинов, на основе коллекции оборудования “ОХОТА И РЫБАЛКА”, поставила компания “Искусство интерьеров”. Узнать больше о наших коллекциях мебели для магазинов оружия и рыбалки вы можете на странице торгового оборудования для магазинов оружия и рыбалки.</p><p>На производстве мы можем изготовить торговое оборудование на заказ, конкретно для вашего магазина, по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>Страница с фотографиями торгового оборудования коллекции «ОХОТА И РЫБАЛКА» ценна тем, что показывает не отдельный модуль на белом фоне, а мебель в уже открытых магазинах оружия, рыбалки и армейской экипировки. На ней собраны реальные примеры внедрения коллекции в разных форматах: от зала одежды в «Рыбомании» и оружейного салона «На Люсиновской» до рыболовного магазина «Правильные снасти» и московского «Военторга». Такой формат особенно убедителен для будущего заказчика: можно увидеть, как одна и та же система работает при разной площади, разной плотности товара и разном характере ассортимента.</p><p>На самой странице также указано, что торговая мебель изготавливается по индивидуальному проекту, в нужных размерах, с возможностью изменить цвет и дизайн под конкретный магазин.</p><p>По сути, перед нами не просто фотоальбом, а визуальное подтверждение того, что специализированный магазин может быть одновременно тематическим, удобным и коммерчески эффективным. Здесь хорошо считывается общий подход нашей компании: оборудование не доминирует над товаром, а помогает выстроить логичную среду, где покупателю легко ориентироваться, а продавцу — поддерживать порядок, быстро пополнять выкладку и делать консультацию более предметной. Именно поэтому такие фотографии особенно полезны тем, кто выбирает не просто мебель, а рабочую торговую систему.</p><h3>Как коллекция торгового оборудования выглядит в разных магазинах и почему это важно</h3><p>Если внимательно смотреть на изображения, видно, что коллекция «ОХОТА И РЫБАЛКА» не навязывает магазинам один и тот же шаблон, а адаптируется под конкретную задачу. В зале одежды «Рыбомании» интерьер строится на зелёной палитре, длинных настенных линиях с одеждой и тематическом декоре под потолком: волнообразные подвесные элементы, свет, картины и ритмичные пристенные секции создают атмосферу активного отдыха и не мешают обзору товара.</p><p>В «Правильных снастях» характер совсем иной: здесь на первый план выходит плотная профессиональная выкладка приманок, оснастки и аксессуаров на древесных панелях с навеской, а прилавочная линия собирает консультационную зону и делает ассортимент понятным даже при очень высокой товарной насыщенности.</p><p>Совсем по другому коллекция раскрывается в оружейном салоне «На Люсиновской» и в «Военторге». В первом случае акцент сделан на стеклянные витрины с внутренней подсветкой, светлые панели для навески и чистую «салонную» подачу, где аксессуары и сопутствующие товары выглядят строго и аккуратно. Во втором — на длинные белые стеллажи, плотную навеску камуфляжной одежды, верхние полки под запас и линейное освещение, которое подчёркивает дисциплинированную, почти складскую точность выкладки, но при этом не делает зал тяжёлым. Получается важный эффект: визуальный язык магазинов различается, а мебельная логика остаётся общей и узнаваемой.</p><p>Для страницы, посвящённой фотографиям открытых магазинов, это, пожалуй, главный аргумент в пользу коллекции. Покупатель сайта видит не абстрактную серию шкафов и прилавков, а уже реализованные сценарии: одежда и аксессуары, рыболовные снасти, армейский ассортимент, оружейная тематика. Именно такие примеры лучше всего показывают, что торговое оборудование подходит и для эмоционального интерьерного решения, и для очень плотной, почти технической выкладки. А значит, коллекция годится не только для красивой презентации, но и для реальной торговли с разной товарной матрицей.</p><h3>Какие элементы торговой мебели задают логику магазина</h3><p>На этой странице нашего сайта отдельно выделены три характерных элемента коллекции: блок шкафов для выкладки пневматического оружия и аксессуаров, прилавок для товаров охоты и рыбалки и островная стойка для удилищ. Это очень показательный набор. Блок шкафов решает задачу вертикальной демонстрации и организованного хранения; прилавок создаёт точку консультации, где можно показывать мелкий и ценный товар; островная стойка для удилищ помогает компактно экспонировать длинномерный ассортимент, не перегружая периметр зала.</p><p>Даже по небольшим изображениям этих модулей понятно, что коллекция проектировалась не «в общем», а под конкретные категории товаров, характерные именно для магазинов охоты и рыбалки.</p><p>Но особенно хорошо достоинства этих модулей раскрываются именно в фотографиях открытых магазинов. В «Правильных снастях» длинная линия стеклянных прилавков превращается в центр общения с покупателем: под стеклом удобно держать мелкие товары, на поверхности — показывать комплектацию, а за прилавком — консультировать и быстро выдавать нужные позиции. В оружейном салоне стеклянные витрины с подсветкой делают товар визуально дороже и чище, а светлые экономпанели позволяют гибко перестраивать навеску под одежду и аксессуары.</p><p>В «Военторге» ту же задачу порядка решают длинные открытые полки и штанги: они показывают большой объём одежды без визуального хаоса, а верхние ярусы берут на себя запас и коробочный товар.</p><p>Важен и другой момент: коллекция помогает выстроить правильный маршрут покупателя. Пристенные линии задают основной ассортимент, острова и стойки в центре зала создают дополнительные точки внимания, а прилавок или витрина фиксируют место консультации и завершения покупки. Для магазинов оружия и рыбалки это особенно важно, потому что здесь редко покупают «вслепую»: клиенту нужно сравнить, рассмотреть, задать вопрос, иногда подобрать комплект. Чем понятнее торговая мебель организует пространство, тем спокойнее проходит выбор и тем выше шанс, что покупатель не ограничится одной позицией, а соберёт полный набор — от одежды и аксессуаров до снастей и сопутствующих товаров.</p><h3>Практическая ценность этой страницы: от идеи до реального запуска магазина</h3><p>Ещё одно достоинство этой страницы в том, что она не заканчивается вдохновляющими фотографиями. Ниже подробно указано, из чего производится торговое оборудование: окрашенный и высокоглянцевый МДФ, ЛДСП, отделка массивом дерева, стекло 8 мм, сварная квадратная труба 25×25 мм, накладки из нержавеющей стали. Покрытие изделий из металла выполняется порошковой краской по палитре RAL, а конструктив, размеры и цвет можно менять под конкретный проект. Для заказчика это принципиально: фотографии дают представление о стиле и логике, а производственный блок сразу показывает, что увиденное можно адаптировать под собственный магазин, а не пытаться «подогнать» помещение под готовый шаблон.</p><p>Страница также закрывает важные практические вопросы запуска. На ней есть предложение бесплатной 3D расстановки оборудования на плане магазина, расчёт стоимости, сроки изготовления от 2,5 недель, информация о разгрузке и монтаже, включая ночные работы, гарантия один год, постгарантийное обслуживание и отправка в регионы транспортными компаниями. Это превращает фотогалерею в полноценную точку входа в проект: человек сначала смотрит, как коллекция выглядит в реальных магазинах, затем понимает, какие модули лежат в её основе, и сразу видит, как можно перейти к расчёту и реализации собственного зала.</p><p>Такой путь особенно удобен для специализированной розницы, где ошибки в планировке, хранении и демонстрации товара быстро становятся заметны и для покупателей, и для персонала.</p><h3>Заключение</h3><p>Фотографии торгового оборудования коллекции «ОХОТА И РЫБАЛКА» в открытых магазинах оружия и рыбалки показывают главное: хорошая специализированная мебель должна не просто соответствовать теме, а помогать реальной продаже. На этой странице видно, как одна коллекция уверенно работает в очень разных форматах — от зала одежды и аксессуаров до насыщенного рыболовного магазина и армейского военторга. Где то на первый план выходят стеклянные витрины и подсветка, где то — навеска, длинные стеллажные линии и стойки для удилищ, но во всех случаях сохраняются порядок, обзорность, логичное зонирование и ощущение профессионально собранного пространства.</p><p>Именно поэтому страница производит впечатление не каталога, а доказательства того, что коллекция уже проверена практикой.</p><p>Если вам нужен магазин, в котором торговая мебель будет работать не сама по себе, а вместе с ассортиментом и логикой продаж, смотреть стоит именно на такие реализованные примеры.</p><p>Больше коллекций, готовых проектов и вариантов индивидуального изготовления можно увидеть на сайте производителя с коллекциями торговой мебели.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка торговой мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы), накладки из нержавеющей стали.</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры оборудования, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего магазина.</p><h3>ПРОДАЖА ТОРГОВОГО ОБОРУДОВАНИЯ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления торгового оборудования от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж торгового оборудования в Вашем магазине. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем торговое оборудование транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/torgovoe-oborudovanie-dlya-magazina-oruzhiya-i-rybalki/">Торгового оборудования <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-v-otkrytyx-magazinax-oruzhiya-i-rybalki/">На страницу фотографий торгового оборудования в открытых магазинах оружия и рыбалки <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/torgovaya-mebel-dlya-magazinov-oruzhiya-i-rybalki-oxota-i-rybalka/">Посмотреть коллекцию ОХОТА И РЫБАЛКА полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-torgovoj-mebeli-dlya-magazinov-oruzhiya-i-rybalki/">На страницу дизайна интерьера магазинов оружия и рыбалки <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/foto-torgovoj-mebeli-magazina-rybomaniya-zal-odezhdy-kollekcii-oxota-i-rybalka/">Фотографии торгового оборудования в открытом магазине рыбалки “Рыбомания”, зал одежды, в ТВК “Спорт Хит”, Москва, Сколковское ш., коллекция “ОХОТА И РЫБАЛКА” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/foto-torgovoj-mebeli-oruzhejnogo-salona-na-lyusinovskoj-zal-odezhdy-kollekcii-oxota-i-rybalka/">Фотографии торгового оборудования в открытом оружейном салоне “На Люсиновской”, зал одежды, Москва, Люсиновская ул., на основе коллекции “ОХОТА И РЫБАЛКА” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/foto-torgovoj-mebeli-rybolovnogo-magazina-pravilnye-snasti-kollekcii-ohota-i-rybalka/">Фотографии торгового оборудования в открытом рыболовном магазине “Правильные снасти”, Москва, на основе коллекции “ОХОТА И РЫБАЛКА” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/foto-torgovoj-mebeli-magazina-voentorg-kollekcii-oxota-i-rybalka/">Фотографии торгового оборудования в открытом магазине “Военторг”, Москва, м. Белорусская, на основе коллекции “ОХОТА И РЫБАЛКА” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
 <div class="bottom">

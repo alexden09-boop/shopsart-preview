@@ -6,248 +6,7 @@
 <title>Дизайн интерьера для автосалонов автотоваров автозапчастей — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -305,30 +64,30 @@ document.addEventListener('error',function(e){
    <div class="eyebrow"><i></i>Дизайн интерьера</div><h1>Дизайн интерьера для автосалонов автотоваров автозапчастей</h1><div class="type-links" role="navigation" aria-label="По этому направлению"><a href="/shopsart-preview/mebel-dlya-avtosalonov-avtotovarov-avtozapchastej/">Оборудование</a><span aria-current="page">Дизайн<small>3</small></span><a href="/shopsart-preview/fotografii-mebeli-dlya-avtotovarov/">Наши работы<small>3</small></a><a href="/shopsart-preview/dizajn-proekty-dlya-avtosalonov-avtoservisov-avtomagazinov/">Проектирование<small>1</small></a></div>
    <div class="shelf-line"><div class="shelf-count"><span data-tally aria-live="polite">3 проекта</span></div><a class="txt" href="/shopsart-preview/dizajn-interera-magazinov/">Все направления <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
    <div class="samples "><article class="sample" data-group="">
-   <a href="/shopsart-preview/dizajn-interera-dlya-avtoservisa-shinservis/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.449735"><img data-grade="1057,1080,951,2,46,40" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/b05fa56de02d4c077622-496q80.webp 496w, /shopsart-preview/shared/lite/b05fa56de02d4c077622-800q83.webp 800w" src="/shopsart-preview/media/cat/533472e59e55d049.jpg" alt="Дизайн интерьера автосервиса Шинсервис" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера для автосервиса “Шинсервис”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-dlya-avtoservisa-shinservis/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.449735"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/b05fa56de02d4c077622-496q80.webp 496w, /shopsart-preview/media/cat/533472e59e55d049.jpg 822w" data-fidelity="soft" width="822" height="567" data-grade="1057,1080,951,2,46,40" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/533472e59e55d049.jpg" alt="Дизайн интерьера автосервиса Шинсервис" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера для автосервиса “Шинсервис”</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/dizajn-interera-dlya-servisnogo-salona-michelin/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1025,1076,979,0,51,43" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/d04bff7163fb08b01e54-496q80.webp 496w, /shopsart-preview/media/cat/5e816bfb83320bf7.webp 794w" src="/shopsart-preview/media/cat/5e816bfb83320bf7.webp" alt="Ресепшн и клиентский зал в сервисном салоне Michelin" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера для сервисного салона «Michelin»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-dlya-servisnogo-salona-michelin/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/d04bff7163fb08b01e54-496q80.webp 496w, /shopsart-preview/media/cat/5e816bfb83320bf7.webp 794w" data-fidelity="fine" width="794" height="561" data-grade="1025,1076,979,0,51,43" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/5e816bfb83320bf7.webp" alt="Ресепшн и клиентский зал в сервисном салоне Michelin" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера для сервисного салона «Michelin»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="">
-   <a href="/shopsart-preview/dizajn-interera-dlya-servisnogo-salona-pirelli/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img data-grade="1062,1050,971,0,49,47" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/606873b73cbab2cf8866-496q80.webp 496w, /shopsart-preview/media/cat/3894c95f5f98676c.webp 794w" src="/shopsart-preview/media/cat/3894c95f5f98676c.webp" alt="Фасад с вывеской и сервисными воротами в сервисном салоне Pirelli" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера для сервисного салона «Pirelli»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-dlya-servisnogo-salona-pirelli/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.415330"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/606873b73cbab2cf8866-496q80.webp 496w, /shopsart-preview/media/cat/3894c95f5f98676c.webp 794w" data-fidelity="fine" width="794" height="561" data-grade="1062,1050,971,0,49,47" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/3894c95f5f98676c.webp" alt="Фасад с вывеской и сервисными воротами в сервисном салоне Pirelli" data-photo-view="print"></span><span class="sample-caption"><strong>Дизайн интерьера для сервисного салона «Pirelli»</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article></div><div hidden class="no-projects"><p>По вашему запросу ничего не найдено.</p><button class="under" data-reset>Сбросить фильтры</button></div></section><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><section class="wrap album-equipment" id="equipment" aria-labelledby="equipment-title">
 <div class="album-heading"><h2 id="equipment-title">Мебель для автосалонов автотоваров автозапчастей</h2><a href="/shopsart-preview/mebel-dlya-avtosalonov-avtotovarov-avtozapchastej/" class="txt">Вся коллекция <span aria-hidden="true">→</span></a></div>
 <div class="album-products"><article class="album-product" id="equipment-1">
 <button type="button" data-equipment data-enlarge data-photo-caption="01 ШИН. Стеллаж для колес." aria-label="Увеличить — 01 ШИН. Стеллаж для колес." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/07249e6491eee1f6.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="fine" width="822" height="567" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/07249e6491eee1f6.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>01 ШИН. Стеллаж для колес.</strong></button></article><article class="album-product" id="equipment-2">
 <button type="button" data-equipment data-enlarge data-photo-caption="12 ШИН. Стеллаж для запчастей." aria-label="Увеличить — 12 ШИН. Стеллаж для запчастей." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/d645ba483e720445.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="soft" width="822" height="567" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/d645ba483e720445.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>12 ШИН. Стеллаж для запчастей.</strong></button></article><article class="album-product" id="equipment-3">
 <button type="button" data-equipment data-enlarge data-photo-caption="26 ШИН. Ресепшн для автосалона радиусный, круговой." aria-label="Увеличить — 26 ШИН. Ресепшн для автосалона радиусный, круговой." aria-haspopup="dialog" aria-controls="album">
-<span class="sketch"><img loading="lazy" decoding="async" src="/shopsart-preview/media/cat/23221865663c7170.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
+<span class="sketch"><img data-fidelity="soft" width="822" height="567" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/23221865663c7170.jpg" alt=""><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></span>
 <strong>26 ШИН. Ресепшн для автосалона радиусный, круговой.</strong></button></article></div></section><div class="wrap related-preview" id="related-examples"><section class="related-group" aria-labelledby="related-title-1">
 <div class="related-head"><h2 id="related-title-1" title="Дизайн проекты для автосалонов автосервисов автомагазинов">Дизайн проекты для автосалонов автосервисов автомагазинов</h2></div>
-<div class="related-row" data-count="1" id="related-row-1"><a class="related-item" href="/shopsart-preview/dizajn-proekt-dlya-avtoservisa-shinservis/" title="Дизайн-проект автосервиса “Шинсервис” Москва Ленинградское ш."><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/e11b84bba8fc9cea.jpg"></span><span class="related-label">Шинсервис<small>Дизайн-проект автосервиса “Шинсервис” Москва Ленинградское ш.</small></span></a></div></section><section class="related-group" aria-labelledby="related-title-2">
+<div class="related-row" data-count="1" id="related-row-1"><a class="related-item" href="/shopsart-preview/dizajn-proekt-dlya-avtoservisa-shinservis/" title="Дизайн-проект автосервиса “Шинсервис” Москва Ленинградское ш."><span class="related-photo"><img data-fidelity="line" width="1142" height="787" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/e11b84bba8fc9cea.jpg"></span><span class="related-label">Шинсервис<small>Дизайн-проект автосервиса “Шинсервис” Москва Ленинградское ш.</small></span></a></div></section><section class="related-group" aria-labelledby="related-title-2">
 <div class="related-head"><h2 id="related-title-2" title="Фотографии мебели для автотоваров в открытых автосервисах">Фотографии мебели для автотоваров в открытых автосервисах</h2><div class="related-move" hidden>
 <button type="button" aria-controls="related-row-2" aria-label="Предыдущий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 <button type="button" aria-controls="related-row-2" aria-label="Следующий пример"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
 </div></div>
-<div class="related-row" data-count="3" id="related-row-2"><a class="related-item" href="/shopsart-preview/fotografii-mebeli-dlya-avtotovarov-v-avtoservise-shinservis/" title="Фотографии мебели для автотоваров в открытом автосервисе ШИНСЕРВИС, Москва, Ленинградское ш."><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/90387d301a306e11.jpg"></span><span class="related-label">Фотографии мебели для автотоваров в автосервисе ШИНСЕРВИС</span></a><a class="related-item" href="/shopsart-preview/fotografii-mebeli-dlya-avtotovarov-v-avtosalone-bn-motors-gorod-bryansk/" title="Фотографии мебели для автотоваров в открытом автосалоне “БН-Моторс”, г. Брянск, Московский проспект."><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/8ed4db17de45ae69.jpg"></span><span class="related-label">БН-Моторс</span></a><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-shinnogo-servisa-bridgestone/" title="Фотографии торгового оборудования шинного сервиса «Bridgestone»"><span class="related-photo"><img loading="lazy" decoding="async" alt="" src="/shopsart-photos/media/archive/380b297be0969cfe27.webp"></span><span class="related-label">Bridgestone</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с дизайном интерьера для автосалонов, автотоваров, автозапчастей, автоцентров. Разработала дизайн помещения и дизайн мебели компания “Искусство интерьеров”.</p><p>Разработаем для Вас дизайн автосалона, дизайн магазина автозапчастей, дизайн автомагазина, дизайн интерьера автосалона, дизайн магазина автотоваров и автозапчастей, произведем и поставим стеллажи для колес, стеллажи для шин, стеллажи для хранения колес, стеллажи для дисков и шин, стеллажи для запчастей, витрины для автозапчастей, мебель для автоцентра, мебель для автосалона.</p><p>Узнать больше о наших разработках в области дизайна интерьеров Вы можете на странице дизайна интерьера для магазинов и бизнеса.</p><p>На производстве мы можем изготовить мебель для автосалона на заказ, конкретно для вашего помещения по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя Вашим пожеланиям.</p><p>В наши дни предприниматели столкнулись с рядом трудностей, связанных с высокой конкуренцией на рынке. Найти нишу, которая всегда востребована потребителями и в то же время прибыльна, нелегко. В этих условиях автосервисы являются тем самым перспективным видом коммерческой деятельности, который может приглянуться начинающим предпринимателям. Однако для того чтобы этот бизнес стал прибыльным, следует с особой тщательностью продумать все аспекты, связанные с оформлением автосервиса.</p><h3>Каким должен быть дизайн автосервиса</h3><p>При оформлении интерьера СТО, автосалона или автомагазина специалисты руководствуются рядом правил. Расскажем о некоторых из них.</p><ul><li>1. Качественный дизайн автосалона или СТО должен соответствовать специфике деятельности. Это значит, что недопустимо применение вычурного помпезного интерьера. Напротив, дизайн магазина автозапчастей или автосервиса следует выполнить в строгом, лаконичном стиле. Клиенты должны видеть в оформлении простые и в то же время функциональные интерьерные решения. Оптимальным решением является дизайн автомагазина или СТО в минималистическом стилевом направлении. Такое оформление предполагает много пространства и мало предметов интерьера, а также отсутствие декора в помещении. Простота линий и ничего лишнего. Однако не стоит думать, что минимализм является единственно возможным вариантом оформления. Дизайн интерьера автосалона или СТО уместно выполнить в индустриальном или лофт стиле. Эти направления выгодно использовать ввиду их бюджетности в тех случаях, когда, к примеру, требуется ремонт помещения старой постройки. Индустриальный стиль предполагает наличие кирпичной кладки, конструкций из бетона и труб. Оформление в направлении хайтек будет стильно смотреться в помещениях с большой площадью, оснащенных стеклянными фасадами.</li><li>2. Большая территория и обилие света являются необходимыми условиями для правильного оснащения автосервиса. Следует понимать, что окна больших размеров и фасады из стекла на всю стену являются средствами, способствующими хорошей освещенности помещения. Однако даже в том случае, если вам приходится открыть автосервис в небольшом и темном здании, опытные дизайнеры способны сделать его светлее и с помощью определенных интерьерных приемов визуально увеличить пространство СТО. Обычно для достижения этих целей специалисты используют светлые цветовые решения и искусственное освещение.</li><li>3. Предпочтительно выполнить дизайн интерьера автомагазина и шинсервиса в нейтральных тонах. Такая атмосфера точно не будет нагнетающей. Напротив, интерьер в светлых тонах будет располагать посетителей автосалона и автосервиса к пребыванию в данном здании. Можно, к примеру, выполнить дизайн автотехцентра в голубом, светло-сером или белом цвете. Яркими штрихами станут в таком интерьере предметы черного, красного или синего цвета. Если СТО ремонтирует лишь автомобили определенного бренда или входит в сеть автосервисов, то его оформление необходимо выполнить с использованием корпоративных цветов.</li><li>4. Дизайн автоцентра должен быть не только привлекательным, но и долговечным. Этого можно достичь за счет применения качественного сырья. Выбирая для отделки помещения материалы низкого качества, вы рискуете вскоре увидеть потрескавшийся бетонный пол в мастерской или сырость на стенах. Качественный дизайн интерьера автотехцентра предполагает использование сырья, обладающего высокой влагоустойчивостью и прочностью.</li><li>5. В зале ожидания должна царить непринужденная атмосфера. Поэтому желательно подобрать для этой зоны элегантный интерьер без излишеств. Главная функция зала ожидания – обеспечить клиентам комфортное пребывание в помещении.</li></ul><h3>Планировка автосервиса</h3><p>Немаловажное значение имеет планировка СТО. Именно с нее начинают выполнение проектирования дизайнеры. Планировка – это, по сути, зонирование пространства автосервиса на парковочную зону и непосредственно мастерскую, а также зону ожидания и другие помещения, в которых будет осуществляться деятельность СТО. При грамотном дизайнерском подходе возможно рационально использовать каждый сантиметр площади объекта и правильно разместить оборудование для ремонта автомобилей.</p><p>В какую сумму уложатся все финансовые затраты, связанные с оформлением автосервиса – зависит от ряда факторов. Если предприниматель начинает бизнес с небольших вложений, то ему лучше открыть маленькую автомастерскую, в которой будет проводиться мелко-срочный ремонт. Для осуществления такой деятельности достаточно пространства, на котором может разместиться пара-тройка автомобилей. Крайне нежелательно арендовать для открытия автомастерской помещения, в котором возможно расположить лишь одну машину. С большой долей вероятности этот бизнес не будет прибыльным. В этом случае больше рисков, чем долгосрочных перспектив.</p><p>Объяснить такие неутешительные прогнозы можно высокой вероятностью задержки при выдаче машин после техобслуживания. Порой в небольшие мастерские попадают автомобили, нуждающиеся в длительном ремонте. До тех пор, пока не будут устранены все неисправности, сервис не сможет принять на техобслуживание другую машину. Бесспорно, стильный дизайн будет привлекать клиентов даже в такую мини-мастерскую. Однако перед дизайнерами открывается больше возможностей для креативного и функционального подхода, если в автосервисе достаточно пространства как минимум для двух-трех машин. Такое помещение более удобно как для клиентов СТО, так и для владельца данного объекта.</p><p>Важной зоной в планировании дизайна автосервиса является отделение компьютерной диагностики. Сегодня данная процедура актуальна для владельцев машин как никогда ранее, ведь модели последних лет практически напичканы электроникой. Рекомендуется разместить зону компьютерной диагностики подальше от зоны проведения ремонтных работ. В этом случае станет возможной удобная и свободная расстановка оборудования.</p><h3>Почему стоит заказать дизайн автосервиса у нас</h3><p>В компании «Искусство интерьеров» работают опытные дизайнеры. Мы не только выполняем оснащение торговым оборудованием магазинов, но также разрабатываем стильные и функциональные дизайн-проекты нежилых объектов. Наши специалисты готовы разработать оригинальное оформление автосервиса в соответствии с современными интерьерными тенденциями. При выполнении заказа учитываются предпочтения клиента и архитектурные особенности здания, в котором располагается СТО.</p><h3>5 причин заказать дизайн у нас</h3><ul><li>Мы сами производим необходимое торгово-выставочное оборудование, гармонично сочетающееся с основным интерьером помещения.</li><li>Предлагаем к рассмотрению несколько рабочих вариантов оформления и расстановки мебели на выбор.</li><li>Расстановка торгового оборудования на плане вашего помещения – бесплатна, действуют дополнительные скидки для постоянных клиентов.</li><li>Типовые коллекции оборудования из металла для магазинов и автомастерских всегда можно быстро произвести.</li><li>Работаем по Москве, Московской области и всей России поставляем торговую мебель от Мурманска до Сахалина транспортными компаниями.</li></ul><p>Пример стильного оформления техцентра представлен на данной странице. Функциональный дизайн интерьера для автосервиса «Шинсервис» был выполнен специалистами компании «Искусство интерьеров». Заказать эксклюзивное оформление нежилого объекта можно, используя наши контактные данные.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО МЕБЕЛИ ДЛЯ АВТОСАЛОНОВ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы).</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры мебели, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего автосалона.</p><h3>ПРОДАЖА МЕБЕЛИ ДЛЯ АВТОСАЛОНА</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления мебели для автосалона от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж мебели в Вашем автосалоне. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем мебель для автосалона транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайна интерьера для магазинов и бизнеса <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/mebel-dlya-avtosalonov-avtotovarov-avtozapchastej/">Посмотреть коллекцию мебели для АВТОСАЛОНОВ полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-dlya-avtosalonov-avtoservisov-avtomagazinov/">На страницу дизайн-проектов автосалонов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-mebeli-dlya-avtotovarov/">На страницу фотографий мебели для автотоваров <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-dlya-avtoservisa-shinservis/">Дизайн интерьера для автосервиса “Шинсервис” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-dlya-servisnogo-salona-michelin/">Дизайн интерьера для сервисного салона «Michelin» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-dlya-servisnogo-salona-pirelli/">Дизайн интерьера для сервисного салона «Pirelli» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
+<div class="related-row" data-count="3" id="related-row-2"><a class="related-item" href="/shopsart-preview/fotografii-mebeli-dlya-avtotovarov-v-avtoservise-shinservis/" title="Фотографии мебели для автотоваров в открытом автосервисе ШИНСЕРВИС, Москва, Ленинградское ш."><span class="related-photo"><img data-fidelity="soft" width="822" height="567" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/90387d301a306e11.jpg"></span><span class="related-label">Фотографии мебели для автотоваров в автосервисе ШИНСЕРВИС</span></a><a class="related-item" href="/shopsart-preview/fotografii-mebeli-dlya-avtotovarov-v-avtosalone-bn-motors-gorod-bryansk/" title="Фотографии мебели для автотоваров в открытом автосалоне “БН-Моторс”, г. Брянск, Московский проспект."><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-preview/media/cat/8ed4db17de45ae69.jpg"></span><span class="related-label">БН-Моторс</span></a><a class="related-item" href="/shopsart-preview/fotografii-torgovogo-oborudovaniya-shinnogo-servisa-bridgestone/" title="Фотографии торгового оборудования шинного сервиса «Bridgestone»"><span class="related-photo"><img data-fidelity="fine" width="794" height="561" loading="lazy" decoding="async" alt="" src="/shopsart-photos/media/archive/380b297be0969cfe27.webp"></span><span class="related-label">Bridgestone</span></a></div></section></div><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с дизайном интерьера для автосалонов, автотоваров, автозапчастей, автоцентров. Разработала дизайн помещения и дизайн мебели компания “Искусство интерьеров”.</p><p>Разработаем для Вас дизайн автосалона, дизайн магазина автозапчастей, дизайн автомагазина, дизайн интерьера автосалона, дизайн магазина автотоваров и автозапчастей, произведем и поставим стеллажи для колес, стеллажи для шин, стеллажи для хранения колес, стеллажи для дисков и шин, стеллажи для запчастей, витрины для автозапчастей, мебель для автоцентра, мебель для автосалона.</p><p>Узнать больше о наших разработках в области дизайна интерьеров Вы можете на странице дизайна интерьера для магазинов и бизнеса.</p><p>На производстве мы можем изготовить мебель для автосалона на заказ, конкретно для вашего помещения по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя Вашим пожеланиям.</p><p>В наши дни предприниматели столкнулись с рядом трудностей, связанных с высокой конкуренцией на рынке. Найти нишу, которая всегда востребована потребителями и в то же время прибыльна, нелегко. В этих условиях автосервисы являются тем самым перспективным видом коммерческой деятельности, который может приглянуться начинающим предпринимателям. Однако для того чтобы этот бизнес стал прибыльным, следует с особой тщательностью продумать все аспекты, связанные с оформлением автосервиса.</p><h3>Каким должен быть дизайн автосервиса</h3><p>При оформлении интерьера СТО, автосалона или автомагазина специалисты руководствуются рядом правил. Расскажем о некоторых из них.</p><ul><li>1. Качественный дизайн автосалона или СТО должен соответствовать специфике деятельности. Это значит, что недопустимо применение вычурного помпезного интерьера. Напротив, дизайн магазина автозапчастей или автосервиса следует выполнить в строгом, лаконичном стиле. Клиенты должны видеть в оформлении простые и в то же время функциональные интерьерные решения. Оптимальным решением является дизайн автомагазина или СТО в минималистическом стилевом направлении. Такое оформление предполагает много пространства и мало предметов интерьера, а также отсутствие декора в помещении. Простота линий и ничего лишнего. Однако не стоит думать, что минимализм является единственно возможным вариантом оформления. Дизайн интерьера автосалона или СТО уместно выполнить в индустриальном или лофт стиле. Эти направления выгодно использовать ввиду их бюджетности в тех случаях, когда, к примеру, требуется ремонт помещения старой постройки. Индустриальный стиль предполагает наличие кирпичной кладки, конструкций из бетона и труб. Оформление в направлении хайтек будет стильно смотреться в помещениях с большой площадью, оснащенных стеклянными фасадами.</li><li>2. Большая территория и обилие света являются необходимыми условиями для правильного оснащения автосервиса. Следует понимать, что окна больших размеров и фасады из стекла на всю стену являются средствами, способствующими хорошей освещенности помещения. Однако даже в том случае, если вам приходится открыть автосервис в небольшом и темном здании, опытные дизайнеры способны сделать его светлее и с помощью определенных интерьерных приемов визуально увеличить пространство СТО. Обычно для достижения этих целей специалисты используют светлые цветовые решения и искусственное освещение.</li><li>3. Предпочтительно выполнить дизайн интерьера автомагазина и шинсервиса в нейтральных тонах. Такая атмосфера точно не будет нагнетающей. Напротив, интерьер в светлых тонах будет располагать посетителей автосалона и автосервиса к пребыванию в данном здании. Можно, к примеру, выполнить дизайн автотехцентра в голубом, светло-сером или белом цвете. Яркими штрихами станут в таком интерьере предметы черного, красного или синего цвета. Если СТО ремонтирует лишь автомобили определенного бренда или входит в сеть автосервисов, то его оформление необходимо выполнить с использованием корпоративных цветов.</li><li>4. Дизайн автоцентра должен быть не только привлекательным, но и долговечным. Этого можно достичь за счет применения качественного сырья. Выбирая для отделки помещения материалы низкого качества, вы рискуете вскоре увидеть потрескавшийся бетонный пол в мастерской или сырость на стенах. Качественный дизайн интерьера автотехцентра предполагает использование сырья, обладающего высокой влагоустойчивостью и прочностью.</li><li>5. В зале ожидания должна царить непринужденная атмосфера. Поэтому желательно подобрать для этой зоны элегантный интерьер без излишеств. Главная функция зала ожидания – обеспечить клиентам комфортное пребывание в помещении.</li></ul><h3>Планировка автосервиса</h3><p>Немаловажное значение имеет планировка СТО. Именно с нее начинают выполнение проектирования дизайнеры. Планировка – это, по сути, зонирование пространства автосервиса на парковочную зону и непосредственно мастерскую, а также зону ожидания и другие помещения, в которых будет осуществляться деятельность СТО. При грамотном дизайнерском подходе возможно рационально использовать каждый сантиметр площади объекта и правильно разместить оборудование для ремонта автомобилей.</p><p>В какую сумму уложатся все финансовые затраты, связанные с оформлением автосервиса – зависит от ряда факторов. Если предприниматель начинает бизнес с небольших вложений, то ему лучше открыть маленькую автомастерскую, в которой будет проводиться мелко-срочный ремонт. Для осуществления такой деятельности достаточно пространства, на котором может разместиться пара-тройка автомобилей. Крайне нежелательно арендовать для открытия автомастерской помещения, в котором возможно расположить лишь одну машину. С большой долей вероятности этот бизнес не будет прибыльным. В этом случае больше рисков, чем долгосрочных перспектив.</p><p>Объяснить такие неутешительные прогнозы можно высокой вероятностью задержки при выдаче машин после техобслуживания. Порой в небольшие мастерские попадают автомобили, нуждающиеся в длительном ремонте. До тех пор, пока не будут устранены все неисправности, сервис не сможет принять на техобслуживание другую машину. Бесспорно, стильный дизайн будет привлекать клиентов даже в такую мини-мастерскую. Однако перед дизайнерами открывается больше возможностей для креативного и функционального подхода, если в автосервисе достаточно пространства как минимум для двух-трех машин. Такое помещение более удобно как для клиентов СТО, так и для владельца данного объекта.</p><p>Важной зоной в планировании дизайна автосервиса является отделение компьютерной диагностики. Сегодня данная процедура актуальна для владельцев машин как никогда ранее, ведь модели последних лет практически напичканы электроникой. Рекомендуется разместить зону компьютерной диагностики подальше от зоны проведения ремонтных работ. В этом случае станет возможной удобная и свободная расстановка оборудования.</p><h3>Почему стоит заказать дизайн автосервиса у нас</h3><p>В компании «Искусство интерьеров» работают опытные дизайнеры. Мы не только выполняем оснащение торговым оборудованием магазинов, но также разрабатываем стильные и функциональные дизайн-проекты нежилых объектов. Наши специалисты готовы разработать оригинальное оформление автосервиса в соответствии с современными интерьерными тенденциями. При выполнении заказа учитываются предпочтения клиента и архитектурные особенности здания, в котором располагается СТО.</p><h3>5 причин заказать дизайн у нас</h3><ul><li>Мы сами производим необходимое торгово-выставочное оборудование, гармонично сочетающееся с основным интерьером помещения.</li><li>Предлагаем к рассмотрению несколько рабочих вариантов оформления и расстановки мебели на выбор.</li><li>Расстановка торгового оборудования на плане вашего помещения – бесплатна, действуют дополнительные скидки для постоянных клиентов.</li><li>Типовые коллекции оборудования из металла для магазинов и автомастерских всегда можно быстро произвести.</li><li>Работаем по Москве, Московской области и всей России поставляем торговую мебель от Мурманска до Сахалина транспортными компаниями.</li></ul><p>Пример стильного оформления техцентра представлен на данной странице. Функциональный дизайн интерьера для автосервиса «Шинсервис» был выполнен специалистами компании «Искусство интерьеров». Заказать эксклюзивное оформление нежилого объекта можно, используя наши контактные данные.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО МЕБЕЛИ ДЛЯ АВТОСАЛОНОВ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы).</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры мебели, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего автосалона.</p><h3>ПРОДАЖА МЕБЕЛИ ДЛЯ АВТОСАЛОНА</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления мебели для автосалона от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж мебели в Вашем автосалоне. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем мебель для автосалона транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/dizajn-interera-magazinov/">Дизайна интерьера для магазинов и бизнеса <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/mebel-dlya-avtosalonov-avtotovarov-avtozapchastej/">Посмотреть коллекцию мебели для АВТОСАЛОНОВ полностью <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-proekty-dlya-avtosalonov-avtoservisov-avtomagazinov/">На страницу дизайн-проектов автосалонов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/fotografii-mebeli-dlya-avtotovarov/">На страницу фотографий мебели для автотоваров <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-dlya-avtoservisa-shinservis/">Дизайн интерьера для автосервиса “Шинсервис” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-dlya-servisnogo-salona-michelin/">Дизайн интерьера для сервисного салона «Michelin» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-dlya-servisnogo-salona-pirelli/">Дизайн интерьера для сервисного салона «Pirelli» <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
 <div class="bottom">

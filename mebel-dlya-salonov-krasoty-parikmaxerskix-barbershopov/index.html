@@ -6,248 +6,7 @@
 <title>Салоны красоты — Искусство интерьеров</title>
 <link href="/shopsart-preview/shared/site.css" rel="stylesheet"/>
 
-<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow">// Переход между локальными страницами. Контент сменяется одним планом под общей шапкой.
-(()=>{
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const key='shopsart.section';
- let next=null,timer=0,guard=0,fromDialog=null;
- const stop=()=>{
-  clearTimeout(timer);clearTimeout(guard);
-  next=null;
-  if(fromDialog?.open)fromDialog.close();
-  fromDialog=null;
-  root.classList.remove('section-leaving','section-entering','section-full');
- };
- // Включаем вход до первого кадра только для ссылки из этой же вкладки.
- try{
-  const memo=JSON.parse(sessionStorage.getItem(key));
-  sessionStorage.removeItem(key);
-  const kind=performance.getEntriesByType?.('navigation')[0]?.type;
-  if(memo&&memo.to===location.pathname&&(!document.referrer||memo.from===document.referrer.split('#')[0])&&
-     (!kind||kind==='navigate')&&!reduced.matches&&Date.now()-memo.time<2500&&location.pathname!=='/shopsart-preview/'){
-   root.classList.toggle('section-full',!!memo.full);
-   root.classList.add('section-entering');
-   guard=setTimeout(stop,950);
-  }
- }catch{}
- document.addEventListener('animationend',e=>{
-  if(e.animationName==='section-in'&&e.target===document.body&&root.classList.contains('section-entering'))stop();
- });
- function go(){
-  if(!next)return;
-  const url=next;
-  next=null;
-  try{
-   sessionStorage.setItem(key,JSON.stringify({from:location.href.split('#')[0],to:url.pathname,
-    time:Date.now(),full:root.classList.contains('section-full')}));
-  }catch{}
-  // При отмене перехода в самом браузере страница должна остаться доступной.
-  guard=setTimeout(stop,800);
-  location.assign(url.href);
- }
- function choose(e){
-  const a=e.target.closest?.('a[href]');
-  if(!a||reduced.matches||e.defaultPrevented||!e.cancelable||e.button!==0||
-     e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||a.hasAttribute('download')||a.hasAttribute('data-project')||window.shopsartNativePhoto?.matches(a)||
-     (a.target&&a.target!=='_self')||a.origin!==location.origin||a.pathname===location.pathname||
-     !a.pathname.endsWith('/')||a.hash||a.search||document.hidden)return;
-  stop();
-  next=new URL(a.href);
-  e.preventDefault();
-  fromDialog=a.closest('dialog[open]');
-  if(fromDialog)e.stopPropagation();
-  const bar=document.querySelector('.site-header');
-  root.classList.toggle('section-full',!bar||bar.getBoundingClientRect().top < -2);
-  root.classList.add('section-leaving');
-  timer=setTimeout(go,128);
- }
- // Оставляем меню видимым на время смены фона, чтобы под ним не мелькала прежняя страница.
- document.addEventListener('click',e=>{
-  if(e.target.closest?.('#menu[open] a,#find[open] a'))choose(e);
- },true);
- window.addEventListener('click',choose);
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',e=>{if(e.persisted)stop()});
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
- window.addEventListener('pointerdown',()=>{if(next||root.classList.contains('section-entering'))stop()},{passive:true});
- reduced.addEventListener?.('change',()=>{if(next)go();stop()});
-})();
-
-// The browser still navigates immediately. On arrival the native compositor
-// animates just the two photo frames, never a frozen copy of the full document.
-(()=>{
- if(!document.startViewTransition||!window.navigation||!('onpageswap' in window)||
-    !CSS.supports('view-transition-name: sa-selected-shot'))return;
- const root=document.documentElement;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const selector='a.piece:is([data-project],[data-photo-link])';
- const key='shopsart.photo.v1';
- let picked=null,release=null;
- function matches(a){
-  return a.matches(selector)&&!a.hasAttribute('download')&&(!a.target||a.target==='_self')&&
-    a.origin===location.origin&&a.pathname!==location.pathname&&!a.search&&!a.hash;
- }
- // If storage is unavailable, the existing project link fallback remains active.
- try{sessionStorage.getItem(key)}catch{return}
- window.shopsartNativePhoto={matches};
- window.addEventListener('click',e=>{
-  const a=e.target.closest?.(selector);
-  picked=a&&matches(a)&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&
-   !e.altKey&&!reduced.matches?a:null;
- });
- const cards=()=>Array.from(document.querySelectorAll(selector));
- const detail=()=>document.querySelector('main .detail-main');
- const visible=r=>r.width>0&&r.height>0&&r.bottom>20&&r.top<innerHeight-20&&r.left<innerWidth&&r.right>0;
- function read(){
-  const state=JSON.parse(sessionStorage.getItem(key)||'{}');
-  return Array.isArray(state.pairs)?state:{pairs:[]};
- }
- function save(state){sessionStorage.setItem(key,JSON.stringify(state))}
- function capture(box){
-  const img=box?.querySelector('img');
-  if(!img?.naturalWidth||!img.complete||document.querySelector('dialog[open]'))return;
-  const r=box.getBoundingClientRect();
-  if(!visible(r))return;
-  const rect=img.getBoundingClientRect();
-  const css=getComputedStyle(img);
-  return {x:r.x,y:r.y,w:r.width,h:r.height,fit:css.objectFit,
-   grade:img.dataset.grade||'',position:css.objectPosition,padX:css.paddingLeft,padY:css.paddingTop,
-   src:img.currentSrc||img.src,zoom:rect.width/r.width,vw:innerWidth,vh:innerHeight};
- }
- function swap(event){
-  const a=event.activation,to=a?.entry,from=a?.from||navigation.currentEntry;
-  if(!to||!from?.key||reduced.matches)return;
-  const state=read();
-  let pair,back=false,box;
-  if(a.navigationType==='traverse'){
-   // Chromium may omit the URL on traversal. Entry keys distinguish nested lists
-   // and the same project visited from two different cards in a single tab.
-   pair=state.pairs.find(p=>p.list===from.key&&p.detail===to.key||p.detail===from.key&&p.list===to.key);
-   if(!pair)return;
-   back=to.key===pair.list;
-   box=back?detail():cards()[pair.index]?.querySelector('.sketch');
-  }else if(picked&&picked.href===to.url&&matches(picked)){
-   const index=cards().indexOf(picked);
-   if(index<0)return;
-   pair={list:from.key,index,url:to.url,src:location.href,
-         filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
-         query:document.querySelector('#list-query')?.value||''};
-   box=picked.querySelector('.sketch');
-  }else return;
-  if(to.url&&to.url!==(back?pair.src:pair.url))return;
-  const frame=capture(box);
-  if(back&&!frame){
-   // When a reader scrolls below the big photo, still restore the list filter.
-   state.returning={pair,time:Date.now()};save(state);return;
-  }
-  if(!frame)return;
-  state.next={pair,back,time:Date.now(),frame};
-  save(state);
- }
- function restore(pair){
-  const input=document.querySelector('#list-query');
-  const buttons=Array.from(document.querySelectorAll('.filters button'));
-  if(pair.query&&input)input.value=pair.query;
-  if(pair.filter)for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===pair.filter));
-  if(pair.query||pair.filter)window.applyList?.();
-  const link=cards()[pair.index];
-  if(link?.href===pair.url)return link.querySelector('.sketch');
- }
- function fly({frame,back},box){
-  const img=box?.querySelector('img');
-  if(!img||document.querySelector('dialog[open]')||new URL(frame.src).origin!==location.origin||
-     Math.abs(frame.vw-innerWidth)>30||Math.abs(frame.vh-innerHeight)>140)return;
-  const controller=new AbortController(),signal=controller.signal;
-  const ghost=document.createElement('span'),copy=new Image();
-  let vt;
-  function clear(){
-   if(signal.aborted)return;
-   controller.abort();
-   clearTimeout(deadline);
-   ghost.remove();
-   box.removeAttribute('data-sa-shot');
-   box.removeAttribute('data-sa-waiting');
-   delete root.dataset.saTravel;
-   release=null;
-  }
-  release=()=>{vt?.skipTransition();clear()};
-  const deadline=setTimeout(release,310);
-  for(const name of ['pointerdown','keydown','wheel','touchstart','pagehide']){
-   window.addEventListener(name,release,{signal,passive:true,capture:true});
-  }
-  // Mobile Chromium also fires resize while committing its initial viewport.
-  const width=innerWidth,height=innerHeight;
-  const resized=()=>{if(innerWidth!==width||innerHeight!==height)release?.()};
-  window.addEventListener('resize',resized,{signal,passive:true});
-  reduced.addEventListener('change',release,{signal});
-  ghost.className='sa-photo-source';
-  ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:frame.x+'px',top:frame.y+'px',width:frame.w+'px',height:frame.h+'px'});
-  copy.alt='';
-  Object.assign(copy.style,{objectFit:frame.fit,objectPosition:frame.position||'50% 50%',
-   boxSizing:'border-box',paddingInline:frame.padX||'0px',paddingBlock:frame.padY||'0px'});
-  copy.style.scale=String(frame.zoom);
-  copy.src=frame.src;
-  if(frame.grade){copy.dataset.grade=frame.grade;window.saStudio?.grade(copy)}
-  ghost.append(copy);
-  // Avoid late flights and empty snapshots on a slow connection. While decoding
-  // both images the real page keeps its normal loading and focus behaviour.
-  Promise.all([img.decode(),copy.decode()]).then(()=>{
-   if(signal.aborted)return;
-   requestAnimationFrame(()=>{
-    if(signal.aborted)return;
-    if(document.hidden||!box.isConnected||!visible(box.getBoundingClientRect())||reduced.matches){clear();return}
-    clearTimeout(deadline);
-    root.dataset.saTravel=back?'back':'open';
-    box.setAttribute('data-sa-waiting','');
-    ghost.setAttribute('data-sa-shot','');
-    document.body.append(ghost);
-    try{
-     vt=document.startViewTransition(()=>{
-      if(signal.aborted)return;
-      ghost.remove();
-      box.removeAttribute('data-sa-waiting');
-      box.setAttribute('data-sa-shot','');
-     });
-     vt.ready.catch(clear);
-     vt.finished.then(clear,clear);
-    }catch{clear()}
-   });
-  },clear);
- }
- function reveal(){
-  const state=read(),next=state.next;
-  if(state.returning){
-   const {pair,time}=state.returning;
-   delete state.returning;save(state);
-   if(pair.list===navigation.currentEntry?.key&&location.href===pair.src&&Date.now()-time<2200)restore(pair);
-  }
-  if(!next)return;
-  delete state.next;
-  save(state);
-  const {pair,back,time}=next;
-  const entry=navigation.currentEntry;
-  if(reduced.matches||Date.now()-time>2100||location.href!==(back?pair.src:pair.url)||
-     navigation.activation?.navigationType==='reload'||!entry?.key)return;
-  const origin=navigation.activation?.from?.key;
-  if(origin&&origin!==(back?pair.detail:pair.list))return;
-  if(back?entry.key!==pair.list:pair.detail&&entry.key!==pair.detail)return;
-  if(!back){
-   pair.detail=entry.key;
-   state.pairs=[pair,...state.pairs.filter(p=>p.list!==pair.list)].slice(0,12);
-   save(state);
-  }
-  fly(next,back?restore(pair):detail());
- }
- const arrive=()=>{try{reveal()}catch{release?.()}};
- window.addEventListener('pageswap',e=>{release?.();try{swap(e)}catch{}});
- window.addEventListener('pagehide',()=>{picked=null;release?.()});
- window.addEventListener('pageshow',e=>{if(e.persisted)arrive()});
- document.addEventListener('DOMContentLoaded',arrive,{once:true});
-})();
-
-</script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
+<link href="/shopsart-preview/shared/sign.svg" rel="icon" type="image/svg+xml"/><script id="section-flow" src="/shopsart-preview/shared/journey.js"></script><script defer src="/shopsart-preview/shared/portable.js"></script><script>
 /* Allow an offline copy to lose a high-resolution asset without losing the picture. */
 document.addEventListener('error',function(e){
  const img=e.target;
@@ -261,7 +20,7 @@ document.addEventListener('error',function(e){
 <header class="site-header">
 <div class="site-mast">
 <div class="mast-info">
-<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
+<a aria-label="Искусство интерьеров, главная" class="brand" href="/shopsart-preview/"><img data-fidelity="line" alt="Искусство интерьеров" height="72" src="/shopsart-preview/shared/3a31872663319cb8.png" width="216"/></a>
 <div class="mast-since">Работаем по всей<br/>России <strong>с 1998 года</strong></div>
 <a class="mast-address" href="/shopsart-preview/kontaktnye-dannye-kompanii-ooo-iskusstvo-intererov/">ЖК Датский Квартал, ул.<br/>Полковника Романова, 11</a>
 <div class="mast-phones">
@@ -303,20 +62,20 @@ document.addEventListener('error',function(e){
 </svg>
 <section class="split-shell"><div class="wrap split-intro">
  <div class="leadtext"><div class="crumb"><a href="/shopsart-preview/">Главная</a> <b>/</b> <a href="/shopsart-preview/catalog/">Каталог</a></div><h1>Салоны красоты</h1><p>На этой странице Вы можете ознакомиться с коллекциями мебели для салонов красоты, парикмахерских, барбершопов.</p><div class="actions"><button type="button" class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><a class="txt" href="#selection">Смотреть коллекцию <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div>
- <span class="sketch opening" style="--mobile-frame:1.500000"><img data-grade="1062,991,1004,3,49,42" fetchpriority="high" sizes="(max-width:760px) 94vw, 50vw" srcset="/shopsart-preview/shared/lite/7f4816a73b7a13f7b099-780q83.webp 780w, /shopsart-preview/media/cat/4e6634431d283010.webp 1536w" src="/shopsart-preview/media/cat/4e6634431d283010.webp" alt="3D-визуализация салона красоты: парикмахерские кресла, мойка и зона приёма"></span></div></section><div id="selection" class="wrap collection catalog-groups"><div class="catalog-tools"><div class="project-search"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"/></svg><input type="search" id="list-query" placeholder="Поиск по разделу" aria-label="Поиск по разделу"></div>
+ <span class="sketch opening" style="--mobile-frame:1.500000"><img data-fidelity="photo" width="1536" height="1024" data-grade="1062,991,1004,3,49,42" fetchpriority="high" src="/shopsart-preview/media/cat/4e6634431d283010.webp" alt="3D-визуализация салона красоты: парикмахерские кресла, мойка и зона приёма"></span></div></section><div id="selection" class="wrap collection catalog-groups"><div class="catalog-tools"><div class="project-search"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M17 17l5 5M19 10.5A8.5 8.5 0 1 1 2 10.5a8.5 8.5 0 0 1 17 0"/></svg><input type="search" id="list-query" placeholder="Поиск по разделу" aria-label="Поиск по разделу"></div>
         <details class="catalog-filter"><summary aria-label="Выбрать раздел" title="Выбрать раздел"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0"/></svg></summary>
           <div class="filters" role="group" aria-label="Разделы каталога"><button type="button" aria-pressed="true" data-filter="">Все разделы</button><button type="button" data-filter="Коллекции" aria-pressed="false">Коллекция «Лофт»<span>1</span></button><button type="button" data-filter="Интерьеры" aria-pressed="false">Дизайн интерьера<span>2</span></button></div>
         </details></div>
       <section class="catalog-band" aria-labelledby="catalog-heading-1" data-section="Коллекции">
           <div class="sec-head"><h2 id="catalog-heading-1">Коллекция «Лофт»</h2></div>
           <div class="samples "><article class="sample" data-group="Коллекции">
-   <a href="/shopsart-preview/mebel-dlya-salonov-krasoty-parikmaxerskix-barbershopov-kollekcii-loft/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.449735"><img data-grade="963,987,1011,2,48,55" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/9885b79535d49507b47e-496q80.webp 496w, /shopsart-preview/shared/lite/9885b79535d49507b47e-800q83.webp 800w" src="/shopsart-preview/media/cat/10dc88a00aa9d136.jpg" alt="Коллекция мебели “ЛОФТ” для салонов красоты, парикмахерских, барбершопов" data-photo-view="print"></span><span class="sample-caption"><strong>Лофт</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/mebel-dlya-salonov-krasoty-parikmaxerskix-barbershopov-kollekcii-loft/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.449735"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/9885b79535d49507b47e-496q80.webp 496w, /shopsart-preview/media/cat/10dc88a00aa9d136.jpg 822w" data-fidelity="fine" width="822" height="567" data-grade="963,987,1011,2,48,55" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/10dc88a00aa9d136.jpg" alt="Коллекция мебели “ЛОФТ” для салонов красоты, парикмахерских, барбершопов" data-photo-view="print"></span><span class="sample-caption"><strong>Лофт</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article></div></section><section class="catalog-band" aria-labelledby="catalog-heading-2" data-section="Интерьеры">
           <div class="sec-head"><h2 id="catalog-heading-2">Дизайн интерьера</h2><a class="txt" href="/shopsart-preview/dizajn-interera-dlya-salonov-krasoty-parikmaxerskix-barbershopov/">Все интерьеры <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
           <div class="samples duo"><article class="sample" data-group="Интерьеры">
-   <a href="/shopsart-preview/dizajn-interera-dlya-salonov-krasoty-parikmaxerskix-barbershopov-kollekciya-mebeli-loft/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.449735"><img data-grade="963,1060,1005,2,47,46" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/346031d3975db08b8c75-496q80.webp 496w, /shopsart-preview/shared/lite/346031d3975db08b8c75-800q83.webp 800w" src="/shopsart-preview/media/cat/989a80e70c008ed1.jpg" alt="Дизайн интерьера для салонов красоты, парикмахерских, барбершопов на основе коллекции мебели “ЛОФТ”" data-photo-view="print"></span><span class="sample-caption"><strong>Лофт № 1</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-dlya-salonov-krasoty-parikmaxerskix-barbershopov-kollekciya-mebeli-loft/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.449735"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/346031d3975db08b8c75-496q80.webp 496w, /shopsart-preview/media/cat/989a80e70c008ed1.jpg 822w" data-fidelity="fine" width="822" height="567" data-grade="963,1060,1005,2,47,46" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/989a80e70c008ed1.jpg" alt="Дизайн интерьера для салонов красоты, парикмахерских, барбершопов на основе коллекции мебели “ЛОФТ”" data-photo-view="print"></span><span class="sample-caption"><strong>Лофт № 1</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article><article class="sample" data-group="Интерьеры">
-   <a href="/shopsart-preview/dizajn-interera-2-dlya-salonov-krasoty-parikmaxerskix-barbershopov-kollekciya-mebeli-loft/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.449735"><img data-grade="1062,1080,965,0,55,42" loading="lazy" decoding="async" sizes="(max-width:760px) 94vw, (max-width:1100px) 46vw, 34vw" srcset="/shopsart-preview/shared/lite/8385603bdc4edc45fd0f-496q80.webp 496w, /shopsart-preview/shared/lite/8385603bdc4edc45fd0f-800q83.webp 800w" src="/shopsart-preview/media/cat/ff88ff3e3bcc9805.jpg" alt="Дизайн интерьера 2 для салонов красоты, парикмахерских, барбершопов на основе коллекции мебели “ЛОФТ”" data-photo-view="print"></span><span class="sample-caption"><strong>Лофт № 2</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
+   <a href="/shopsart-preview/dizajn-interera-2-dlya-salonov-krasoty-parikmaxerskix-barbershopov-kollekciya-mebeli-loft/" class="piece" data-photo-link><span class="sketch " style="--mobile-frame:1.449735"><img sizes="(max-width:760px) 92vw, (max-width:1100px) 55vw, min(43vw, 730px)" srcset="/shopsart-preview/shared/lite/8385603bdc4edc45fd0f-496q80.webp 496w, /shopsart-preview/media/cat/ff88ff3e3bcc9805.jpg 822w" data-fidelity="fine" width="822" height="567" data-grade="1062,1080,965,0,55,42" loading="lazy" decoding="async" src="/shopsart-preview/media/cat/ff88ff3e3bcc9805.jpg" alt="Дизайн интерьера 2 для салонов красоты, парикмахерских, барбершопов на основе коллекции мебели “ЛОФТ”" data-photo-view="print"></span><span class="sample-caption"><strong>Лофт № 2</strong><svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span></a>
   </article></div></section><div hidden class="no-projects"><p>По вашему запросу ничего не найдено.</p><button class="under" data-reset>Сбросить фильтры</button></div></div><div class="wrap next-links"><a class="txt" href="/shopsart-preview/catalog/">Каталог <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="txt" href="/shopsart-preview/rasstanovka-torgovogo-oborudovaniya-v-3d-v-magazine/">Расстановка оборудования в 3D — бесплатно <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="txt" href="/shopsart-preview/portfolio-kompanii-ooo-iskusstvo-intererov/">Наши работы <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div><dialog id="album" aria-label="Просмотр фотографии"><button class="dismiss" data-close aria-label="Закрыть"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button><div class="enlarged"><button data-turn="-1" aria-label="Предыдущая фотография"><svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg></button><img alt=""><button data-turn="1" aria-label="Следующая фотография"><svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div><div class="album-caption"><div><strong></strong><p></p></div><span></span><button type="button" class="primary" data-open="quote">Запросить расчёт <svg aria-hidden="true" class="i i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></dialog><div class="wrap fold-list"><details class="more-info"><summary>Подробное описание<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><p>На этой странице Вы можете ознакомиться с коллекциями мебели для салонов красоты, парикмахерских, барбершопов. Мебель на основе этих коллекций разработала компания “Искусство интерьеров”.</p><p>Узнать больше о наших коллекциях мебели для магазинов Вы можете на странице торгового оборудования для магазинов.</p><p>На производстве мы можем изготовить мебель для салона красоты на заказ, конкретно для вашего помещения – по индивидуальному проекту, в нужном размере, а также изменить дизайн и цвет мебели следуя вашим пожеланиям.</p><p>Сегодня бьюти-индустрия популярна, как никогда ранее. Салоны красоты, парикмахерские, барбершопы – заведений, в которых человек может привести свою внешность в порядок, хоть отбавляй. Однако большое количество коммерческих объектов, занятых в бьюти-сфере, рождает сильную конкуренцию. Если вы считаете, что такой бизнес вам по зубам, то дерзайте! Скажем сразу: одним из лучших помощников в этом деле станет функциональная и стильная мебель для салона красоты. К тому же, правильно оборудованное место маникюра или, к примеру, стол визажиста просто необходимы в заведениях, предлагающих услуги такого рода.</p><p>Однако функциональное оснащение нужно не только в салоне красоты или в парикмахерской. В последнее время все больше возрастает потребность общества в барбершопах. Как говорится, спрос рождает предложение. Поэтому сегодня барбершопы открывают не только в мегаполисах, но и в малых городах.</p><h3>Как выбрать мебель для салона красоты парикмахерской барбершопа</h3><p>Чтобы место парикмахера или маникюрный столик не только обеспечивали комфортные условия труда бьюти-мастерам, но также были удобными и привлекательными для клиентов заведения, следует купить оборудование для салона красоты или барбершопа у надежного производителя, известного высоким качеством выпускаемых конструкций. Так зарекомендовала себя на отечественном рынке компания «Искусство интерьеров». Мы не только производим прочную и стильную торговую мебель для магазинов, но также изготавливаем качественное и привлекательное оснащение для бьюти-заведений. У нас можно заказать мебель для парикмахерской или барбершопа с оригинальным дизайном.</p><p>Такой подход обеспечит индивидуальный имидж коммерческому объекту.</p><p>Не секрет, что многие женщины и мужчины посещают бьюти-заведения не только для того, чтобы доверить уход за своей внешностью профессионалам. Для них это отличная возможность совместить приятное с полезным. Пока мастер выполняет свою работу, он, как правило, общается с клиентом или клиенткой. Такие разговоры позволяют расслабиться и отстраниться от рутинной жизни.</p><p>Именно поэтому так важно подобрать для оснащения салона красоты или барбершопа стильное оборудование, привлекающее своей эстетикой. Если все составляющие интерьера заведения красиво сочетаются друг с другом, в такое место охотно будут возвращаться посетители. Даже полки для аксессуаров и косметических средств должны быть выполнены в том же стиле, что и общее оснащение салона.</p><h3>Почему стоит купить оборудование для салона красоты парикмахерской барбершопа у нас</h3><p>В нашей компании вы можете заказать косметический стол и многое другое для функционального оснащения вашего заведения, не переплачивая, ведь мы производители, а не перекупщики. Для оформления заказа достаточно связаться с нашими менеджерами по контактным данным, которые размещены на сайте. Также вы можете получить консультацию по ассортименту продукции. Специалисты нашей компании готовы помочь с выбором тем заказчикам, которые затрудняются подобрать подходящий вариант оснащения. У нас заказывают оборудование специализированные центры красоты, косметологические клиники, барбершопы, салоны и студии красоты из разных регионов России. Мы выполняем изготовление заказа и его доставку.</p><p>Также у нас можно заказать дизайн интерьера бьюти-заведения. И все это- по выгодным ценам!</p><p>Поскольку мы работаем не только по Москве и Московской области, но и с другими российскими регионами, обратиться к нам могут предприниматели, открывшие бьюти-заведения далеко за пределами мегаполисов. Мы не просто предлагаем заказать у нас мебель. Компания «Искусство интерьеров» гарантирует со своей стороны безупречную работу и ответственное выполнение своих обязательств. Обратившись к нам, вы получите прочное и стильное оборудование.</p><p>Одним из преимуществ нашей продукции является её высокое качество. Для изготовления мебели применяются износостойкие материалы. Это значит, что, заказав оборудование один раз, вы сможете использовать его многие годы.</p><p>Как уже было сказано выше, у нас можно не только заказать мебель для салонов красоты, парикмахерских, барбершопов. В компании работают опытные дизайнеры, способные сделать интерьер бьюти-заведения привлекательным и узнаваемым. Другим словами, у нас можно заказать разработку дизайн-проекта и оснащение объекта мебелью «под ключ». Данные услуги очень удобны для тех предпринимателей, которые хотят открыть коммерческий объект в короткие сроки. Приобретая оснащение для салона красоты или барбершопа в компании «Искусство интерьеров», вы доверяете имидж бьюти-заведения надежному партнеру с отличной деловой репутацией.</p><p>Конечно, сегодня интернет пестрит заманчивыми предложениями. Однако не стоит забывать, что при выборе оснащения ключевым фактором является прочность и качество конструкций. А оригинальный дизайн мебели поможет вашему заведению «не затеряться» среди конкурентов и стать узнаваемым среди клиентской аудитории. Таким образом, правильно подобранное оборудование может стать эффективным инструментом привлечения посетителей.</p><p>У нас нет более качественной или менее прочной мебели. Независимо от того, какую серию конструкций вы выберите, результатом станет стильное и долговечное оснащение вашего заведения. Такое оборудование создаст комфортные условия труда мастерам и позволит придать очаровательную эстетику интерьеру салона. С ассортиментом производимой нами продукции вы можете ознакомиться в каталоге. Здесь вы найдете мебель, необходимую для качественного оснащения рабочих мест в вашем заведении.</p><p>Не забывайте, что салон красоты, парикмахерская и барбершоп – это особый мир. Это королевство красоты, где все происходит во имя одной цели – создания ухоженного и привлекательного образа. Даже мелодия, играющая в течение рабочего дня в таких заведениях, и интерьер помогают настроиться на предвкушение того, ради чего человек посетил салон, – на положительные изменения во внешности. А если клиентам понравится обстановка в салоне, то в дальнейшем они будут обращаться за услугами парикмахеров и других мастеров исключительно сюда. Не пренебрегайте выбором оснащения, ведь купленное вами оборудование впоследствии работает на ваш бизнес долгое время.</p><p>Наша компания предлагает стильную мебель для салонов красоты и парикмахерских любой формы, и наполнения. Вы можете выбрать недорогие типовые изделия или заказать уникальные элементы интерьера по вашим личным пожеланиям. Покажите нашим мастерам готовый эскиз того, какие предметы интерьера вы хотели бы видеть, или поручите нашим дизайнерам создать проект под вашим чутким руководством. В результате вы получите комплект мебели для салона красоты, который будет полностью отвечать потребностям мастеров и клиентов. Мы производим мебель и торговое оборудование на заказ с учетом всех нюансов.</p><h3>Наша компания предлагает заказать мебель для салона красоты</h3><p>В нашей компании вы можете заказать изготовление мебели для парикмахерских под ключ, то есть все предметы, которые потребуются для успешной работы, выполненные в едином стиле:</p><ul><li>мебель для рабочих мест парикмахеров;</li><li>специальные столы для маникюра;</li><li>стол визажиста;</li><li>косметический стол;</li><li>тележки для парикмахеров;</li><li>тележки для косметологов;</li><li>стойки на ресепшн;</li><li>удобные и эргономичные места хранения оборудования, косметических средств.</li></ul><p>Закажите и любую другую мебель для парикмахерских или барбершопа, которую хотели бы видеть в своём салоне.</p><p>Преимущества работы с нами – это:</p><ul><li>собственное производство мебели на заказ для вашего салона красоты, соответственно — доступные цены по сравнению с перекупщиками;</li><li>удобная логистика: оперативное изготовление и доставка, монтаж в любое время суток;</li><li>возможна продажа парикмахерской мебели под ключ: все необходимое вы приобретете в одном месте.</li></ul><p>Мебель нашего производства будет удобна каждому работнику салона и непременно понравятся внешне его посетителям. Так, для барбершопа подойдет сдержанный брутальный стиль, а салон маникюра лучше оформить в светлых тонах с яркими акцентами.</p><p>Наша компания занимается также производством торгового оборудования на заказ. Если вы не только оказываете бьюти-услуги, но и продаете профессиональную косметику, приборы, аксессуары, то вы можете оформить торговую зону в едином стиле с салоном или наоборот, выделите её с помощью оригинального оформления.</p></div></details><details class="more-info"><summary>Производство, доставка и монтаж<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><h3>ПРОИЗВОДСТВО МЕБЕЛИ ДЛЯ САЛОНОВ КРАСОТЫ</h3><p>МАТЕРИАЛ: Окрашенный МДФ, высокоглянцевый МДФ, ЛДСП, отделка мебели массивом дерева, стекло 8мм, сварная квадратная труба 25х25мм. (возможны другие размеры трубы).</p><p>ПОКРЫТИЕ: Порошковая краска матового или глянцевого цвета по палитре цветов RAL.</p><p>ПРИМЕЧАНИЕ: Конструктив, размеры мебели, цвет окраски МДФ, цвет тонировки дерева могут быть изготовлены ЛЮБЫЕ, согласно плану и дизайну Вашего салона красоты, барбершопа или парикмахерской.</p><h3>ПРОДАЖА МЕБЕЛИ ДЛЯ САЛОНОВ КРАСОТЫ</h3><p>СРОКИ ПОСТАВКИ: Сроки изготовления мебели для салона красоты от 2,5 недель.</p><p>МОНТАЖ: Произведем разгрузку и монтаж мебели в Вашем салоне красоты. Возможны ночные работы.</p><p>ГАРАНТИЯ: Гарантия 1 год. Постгарантийное обслуживание.</p><p>ПОСТАВКА В РЕГИОНЫ: Работаем с регионами. Отправляем мебель для салонов красоты транспортными компаниями. При необходимости можем произвести отправку в разобранном (кроме сварных и неразборных конструкций) и упакованном виде, стекло – в ящиках из ДСП.</p></div></details><details class="more-info"><summary>Связанные страницы<svg aria-hidden="true" class="i " viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary><div class="more-content"><div class="archive-links"><a href="/shopsart-preview/proizvodstvo-torgovogo-oborudovaniya/">Производством торгового оборудования на заказ <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-dlya-salonov-krasoty-parikmaxerskix-barbershopov/">На страницу дизайна интерьера салонов красоты барбершопов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/mebel-dlya-salonov-krasoty-parikmaxerskix-barbershopov-kollekcii-loft/">Коллекция мебели “ЛОФТ” для салонов красоты, парикмахерских, барбершопов <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-dlya-salonov-krasoty-parikmaxerskix-barbershopov-kollekciya-mebeli-loft/">Дизайн интерьера для салонов красоты, парикмахерских, барбершопов на основе коллекции мебели “ЛОФТ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="/shopsart-preview/dizajn-interera-2-dlya-salonov-krasoty-parikmaxerskix-barbershopov-kollekciya-mebeli-loft/">Дизайн интерьера 2 для салонов красоты, парикмахерских, барбершопов на основе коллекции мебели “ЛОФТ” <svg aria-hidden="true" class="i i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div></details></div></main>
 <footer id="contacts"><div class="wrap">
 <div class="sec-head"><h2>Обсудим ваш магазин?</h2><button class="primary" data-open="quote">Получить расчёт <svg aria-hidden="true" class="i i-go" focusable="false" viewbox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"></path></svg></button></div>
