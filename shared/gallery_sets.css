@@ -1,0 +1,27 @@
+/* Alternate section links belong to the same album. No duplicate media. */
+.thumbnails [data-shot-repeat][hidden]{display:none!important}
+.set-peer,.set-overview{font:450 14px/1.45 'Golos Text',sans-serif;color:#64635e;text-align:left;overflow-wrap:anywhere}
+.set-peer{border-top:1px solid #e8e6e1;margin-top:12px;padding-top:10px}
+.leadtext .set-peer{margin-top:24px;padding-top:17px}
+.set-peer a,.set-pair a{display:block;color:#22211f;text-decoration:underline;text-decoration-color:#c8c6be;text-underline-offset:.22em;padding:6px 0;transition:color .2s}
+.set-peer a:focus-visible,.set-pair a:focus-visible,.set-overview summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.set-overview{margin:-8px 0 clamp(20px,2.1vw,30px);border-block:1px solid #e9e7e2}
+.set-overview>summary{cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:8px 18px;font-size:15px;flex-wrap:wrap;list-style:none;padding:11px 0}
+.set-overview>summary::-webkit-details-marker{display:none}
+.set-overview>summary span{display:inline-flex;align-items:center;gap:12px;color:#22211f}
+.set-overview>summary span:after{display:block;content:'';border:solid currentColor;border-width:0 1.5px 1.5px 0;width:7px;height:7px;transform:rotate(45deg);margin:0 5px 4px 0}
+.set-overview[open]>summary span:after{transform:rotate(225deg);margin:4px 5px 0 0}
+.set-overview>p{margin:8px 0 18px;font-size:14px;max-width:70ch}
+.set-overview .set-pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;padding:0}
+.set-overview .set-pair{display:grid;grid-template-columns:clamp(64px,9vw,112px) 1fr;grid-template-rows:auto auto 1fr;column-gap:16px;border-top:1px solid #e9e7e2;padding:17px 0;animation:none}
+.set-pair img{grid-row:1/4;align-self:start;aspect-ratio:1.12;width:100%;object-fit:cover;border-radius:5px}
+.set-pair strong{display:block;color:#22211f;font:610 18px/1.28 'Inter Tight',sans-serif;margin-bottom:8px;letter-spacing:-.01em}
+@media (hover:hover){.set-peer a:hover,.set-pair a:hover,.set-overview>summary:hover span{color:var(--accent);text-decoration-color:currentColor}}
+@media(max-width:680px){
+ .set-overview .set-pairs{grid-template-columns:1fr}
+ .set-overview .set-pair{column-gap:12px}
+ .set-overview>summary{font-size:14px}
+ .set-peer a,.set-pair a{padding:10px 0}
+ .sample .set-peer{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){.set-overview .set-pairs{animation:none}}

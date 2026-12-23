@@ -796,7 +796,7 @@ main section h2::after{content:"";margin-right:-.175em}
 .category-photo{width:min(100%,var(--cat-img));aspect-ratio:1;display:block;position:relative;overflow:hidden;border-radius:clamp(9px,.74vw,14px);background:#efefeb;isolation:isolate}
 .category-photo img{width:100%;height:100%;object-fit:cover;transform:scale(1.055);transition:transform .6s var(--ease)}
 .category-photo:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #14130e0b;pointer-events:none}
-.category-name{max-width:100%;display:block;overflow-wrap:anywhere;hyphens:auto;font-size:clamp(15px,1.16vw,18px);font-weight:520;letter-spacing:-.027em;text-wrap:balance;transition:color .25s}
+.category-name{max-width:100%;display:block;overflow-wrap:anywhere;hyphens:none;font-size:clamp(15px,1.16vw,18px);font-weight:520;letter-spacing:-.027em;text-wrap:balance;transition:color .25s}
 .category:focus-visible .category-name,.catalog-list:focus-visible,.directory-empty button{color:var(--cat-red)}
 .category:focus-visible .category-photo img{transform:scale(1.12)}
 #directory-info:not(.visually-hidden){font-size:15px;color:#62635e;margin-bottom:18px;line-height:1.4}
@@ -1213,13 +1213,30 @@ body:not(.inner) #plan {align-items:center}
 
 
 /* Калька не перехватывает мышь, сенсорные жесты или фокус. Все координаты берутся со страницы. */
-.draft-sheet,.draft-edges,.draft-pending body::before{
- position:fixed;inset:0 auto auto 0;pointer-events:none;user-select:none;display:block;
- z-index:20;margin:0;padding:0;max-width:none;max-height:none
+.draft-sheet,.draft-cap,.draft-catalog,.draft-edges,.draft-pending body::before{
+ position:absolute;inset:0 auto auto 0;pointer-events:none;user-select:none;display:block;
+ z-index:11;margin:0;padding:0;max-width:none;max-height:none
 }
+.site-header .draft-cap{z-index:5}
+.panorama .wall>.draft-sheet{z-index:2}
+.draft-active .panorama .showfoot{z-index:3}
+/* The browser always typesets the real copy. A mask fills each row behind the pen. */
+.draft-active .panorama :is(.intro .row,#replay-draft,.actions a,.scene-credit,.scene-nav button){
+ opacity:var(--pen-opacity,0);transition:none;
+ -webkit-mask-image:var(--pen-mask,none);mask-image:var(--pen-mask,none)
+}
+.draft-active .panorama :is(#headline .row>span,#replay-draft,.actions .hero-plan,.scene-credit,.scene-nav button){
+ color:var(--pen-ink,#303839);text-shadow:var(--pen-shadow,none)
+}
+.draft-active .panorama :is(.scene-count,.scene-number,.scene-name,.count-of,.hero-plan span){color:inherit}
+.draft-active .panorama .scene-nav button{
+ border-color:color-mix(in srgb,var(--pen-ink,#303839) 70%,transparent);
+ background:rgb(23 21 18 / calc(.22 * var(--pen-glass,0)))
+}
+.draft-active .panorama .scene-count{opacity:.83}
 .draft-edges{position:absolute;z-index:4}
 .draft-pending body::before{
- content:"";width:100%;height:100%;
+ content:"";width:100%;height:100vh;z-index:20;
  background-color:#fcfbf7;
  background-image:linear-gradient(#acb4b10e 1px,transparent 1px),linear-gradient(90deg,#acb4b10e 1px,transparent 1px);
  background-size:24px 24px;
@@ -1249,10 +1266,10 @@ body:not(.inner) #plan {align-items:center}
  #replay-draft .replay-icon{transition:transform .55s var(--ease),opacity .24s}
  #replay-draft:is(:hover,:focus-visible) .replay-icon{transform:rotate(-60deg);opacity:1}
 }
-:is(.draft-active,.draft-pending){scroll-behavior:auto}
+:is(.draft-active,.draft-pending):not(.ink-story){scroll-behavior:auto}
 :is(.draft-active,.draft-pending) .panorama .shot:first-child .scene-photo{animation:none}
 @media(prefers-reduced-motion:reduce){
- html:not(.draft-requested) .draft-sheet,.draft-edges,html.draft-pending:not(.draft-requested) body::before{display:none}
+ html:not(.draft-requested) :is(.draft-sheet,.draft-cap,.draft-catalog),.draft-edges,html.draft-pending:not(.draft-requested) body::before{display:none}
 }
 
 /* Лист привязан к своей фотографии и движется вместе с ней. Интерфейс остаётся активным. */

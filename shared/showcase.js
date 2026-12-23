@@ -24,7 +24,7 @@
   <div class="cs-layout">
    <div class="cs-left">
     <div class="cs-stage" role="group" aria-label="Разбор ювелирной витрины">
-     <img class="cs-still" alt="Ювелирная витрина" src="${root+asset.stills[0]}">
+     <img class="cs-still" loading="lazy" alt="Ювелирная витрина" src="${root+asset.stills[0]}">
      <video muted playsinline disablepictureinpicture preload="none" aria-hidden="true"></video>
      <video muted playsinline disablepictureinpicture preload="none" aria-hidden="true"></video>
     </div>
@@ -125,7 +125,8 @@
   if(!clip.getAttribute('src')){
    clip.muted=true;clip.preload='auto';
    clip.onloadedmetadata=seek;
-   clip.src=root+(rev?asset.reverse:asset.video);
+   const url=root+(rev?asset.reverse:asset.video);
+   clip.src=window.saClip?.(url)||url;
   }else if(clip.readyState>=1)seek();
   else clip.onloadedmetadata=seek;
  }
