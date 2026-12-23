@@ -1,7 +1,7 @@
 /* WebKit and browsers without the snapshot/Navigation APIs. No interception of link clicks. */
 (()=>{
  if(window.shopsartNativePhoto)return;
- const key='studio-pair-v2',reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const key='studio-pair-v3',reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const selector='a.piece:is([data-photo-link],[data-project]),a.related-item[data-sa-link]';
  const root=document.documentElement;
  const matches=a=>a.matches(selector)&&!a.hasAttribute('download')&&a.origin===location.origin&&
@@ -26,19 +26,24 @@
   const a=e.target.closest?.(selector);
   if(!a||!matches(a)||e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||e.button||reduced.matches)return;
   const frame=capture(a.querySelector('.sketch,.related-photo'));if(!frame)return;
-  write({list:location.href,detail:a.href,frame,index:cards().indexOf(a),time:Date.now(),scroll:scrollY,
+  write({list:location.href,detail:a.href,departed:location.href,frame,index:cards().indexOf(a),time:Date.now(),scroll:scrollY,
    row:a.closest('.related-row')?.scrollLeft,filter:document.querySelector('.filters [aria-pressed=true]')?.dataset.filter||'',
    query:document.querySelector('#list-query')?.value||''});
  });
  window.addEventListener('pagehide',()=>{
   stop?.();
-  if(state.detail===location.href)write({...state,back:capture(big()),time:Date.now()});
+  // Some engines report a refresh as a new push after history.forward().
+  // Require the immediately preceding document to be the opposite endpoint.
+  if(state.detail===location.href)write({...state,departed:location.href,back:capture(big()),time:Date.now()});
+  else if(state.list===location.href)write({...state,departed:location.href,time:Date.now()});
+  else write({});
  });
  function show(cached){
   try{state=JSON.parse(sessionStorage.getItem(key))||{}}catch{return}
   const travel=performance.getEntriesByType('navigation')[0]?.type;
   if(reduced.matches||!state.time||Date.now()-state.time>2800||(!cached&&travel==='reload'))return;
   const back=location.href===state.list&&(cached||travel==='back_forward');
+  if(state.departed!==(back?state.detail:state.list))return;
   if(!back&&location.href!==state.detail)return;
   if(back){
    const q=document.querySelector('#list-query');
