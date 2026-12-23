@@ -1095,6 +1095,7 @@ const prepareQuote=(()=>{
   const url=reference(current);
   const parts=['Здравствуйте! Меня интересует '+type.value[0].toLowerCase()+type.value.slice(1)+'.','',
                current.title,current.local?url.pathname+url.search+url.hash:url.href,...detailsFor(current)];
+  if(current.contact)parts.push('',current.contact);
   if(note)parts.push('',note);
   letter.textContent=parts.join('\n');
  }
@@ -1114,6 +1115,14 @@ const prepareQuote=(()=>{
   const previous=current;
   if(current)drafts.set(current.key,{kind:type.selectedIndex,note:brief.value,variant:picker.value});
   current=selection(trigger);
+  const contact=trigger.closest('.sa-contact');
+  if(contact){
+   current.key+=':contact';
+   current.contact=[...contact.querySelectorAll('input,textarea')].flatMap(field=>{
+    const value=field.value.trim();
+    return value?[field.labels[0].firstChild.textContent.trim()+': '+value]:[];
+   }).join('\n');
+  }
   const saved=drafts.get(current.key);
   const similar=current.group&&current.group===previous?.group;
   type.selectedIndex=saved?.kind??(similar?type.selectedIndex:current.kind);
@@ -1124,7 +1133,7 @@ const prepareQuote=(()=>{
   const selected=current.card?.dataset.selectedVariant;
   const index=current.options.findIndex(row=>row.ref===selected);
   picker.value=selected===undefined?(saved?.variant??''):index<0?'':String(index);
-  preview.open=false;
+  preview.open=!!current.contact;
   showReference(current);
   update();
  };

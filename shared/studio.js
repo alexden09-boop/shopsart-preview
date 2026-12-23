@@ -596,3 +596,154 @@ drawings();
  }
 })();
 
+
+;/* Native scrolling keeps links, keyboard focus and swipe available without JS. */
+(() => {
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ for(const link of document.querySelectorAll('[data-article-shot]')){
+  link.addEventListener('click',e=>{
+   if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.defaultPrevented)return;
+   const thumb=document.querySelector('button[data-select="'+link.dataset.articleShot+'"]');
+   const viewer=document.querySelector('button.big-photo');
+   if(!thumb||!viewer)return;
+   e.preventDefault();
+   thumb.click();
+   viewer.click();
+   document.querySelector('#album')?.addEventListener('close',()=>link.focus({preventScroll:true}),{once:true});
+  });
+ }
+ for(const form of document.querySelectorAll('.sa-contact')){
+  form.addEventListener('submit',e=>{
+   e.preventDefault();
+   form.querySelector('[data-open="quote"]').click();
+   document.querySelector('#quote[open]')?.addEventListener('close',()=>{
+    form.querySelector('[type=submit]').focus({preventScroll:true});
+   },{once:true});
+  });
+ }
+ for(const container of document.querySelectorAll('.sa-carousel')){
+  const track=container.querySelector(':scope > .sa-reel');
+  const controls=track.nextElementSibling;
+  const [prev,dots,next]=controls.children;
+  const cards=[...track.children];
+  let stops=[],active=0,desired,scheduled=0,reset;
+  function paint(){
+   scheduled=0;
+   if(!stops.length)return;
+   active=stops.reduce((best,n,j)=>Math.abs(n-track.scrollLeft)<Math.abs(stops[best]-track.scrollLeft)?j:best,0);
+   Array.from(dots.children).forEach((b,j)=>{
+    if(j===active)b.setAttribute('aria-current','true');
+    else b.removeAttribute('aria-current');
+   });
+  }
+  function move(j){
+   if(!stops.length)return;
+   const dest=(j+stops.length)%stops.length;
+   desired=dest;
+   const jump=Math.abs(stops[dest]-track.scrollLeft)>track.clientWidth*1.25;
+   track.scrollTo({left:stops[dest],behavior:reduced.matches||jump?'instant':'smooth'});
+   clearTimeout(reset);reset=setTimeout(()=>desired=undefined,550);
+  }
+  function rebuild(){
+   const width=track.clientWidth;
+   if(!width||!cards.length)return;
+   const step=Number(getComputedStyle(container).getPropertyValue('--per'))||1;
+   const x0=cards[0].offsetLeft, max=track.scrollWidth-width;
+   stops=[];
+   for(let i=0;i<cards.length;i+=step)stops.push(Math.min(cards[i].offsetLeft-x0,max));
+   controls.hidden=max<2;
+   dots.replaceChildren();
+   if(!controls.hidden){
+    stops.forEach((value,i)=>{
+     const button=document.createElement('button');
+     button.type='button';
+     button.setAttribute('aria-label','Показать '+(i+1)+' из '+stops.length);
+     button.onclick=()=>move(i);
+     dots.appendChild(button);
+    });
+   }
+   paint();
+  }
+  prev.onclick=()=>move((desired??active)-1);
+  next.onclick=()=>move((desired??active)+1);
+  track.addEventListener('scroll',()=>{if(!scheduled)scheduled=requestAnimationFrame(paint)},{passive:true});
+  track.addEventListener('pointerdown',()=>desired=undefined,{passive:true});
+  track.addEventListener('keydown',e=>{
+   if(e.target!==track||e.metaKey||e.altKey||e.ctrlKey)return;
+   const current=desired??active;
+   const to={ArrowLeft:current-1,ArrowRight:current+1,Home:0,End:stops.length-1}[e.key];
+   if(to!==undefined){e.preventDefault();move(to)}
+  });
+  new ResizeObserver(rebuild).observe(track);
+  rebuild();
+ }
+})();
+
+;/* Native horizontal overflow is also the no-script gallery. */
+(() => {
+ const reel=document.querySelector('.rf-reel');
+ if(!reel)return;
+ const track=reel.querySelector('.rf-track');
+ const nav=reel.querySelector('.rf-transport');
+ const counter=nav.querySelector('.rf-count');
+ const captions=reel.querySelector('.rf-legend').children;
+ const dots=Array.from(nav.querySelectorAll('.rf-dots button'));
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ const size=dots.length;
+ let target=null, index=0, timer;
+ const width=()=>track.getBoundingClientRect().width;
+ function show(n){
+  if(n===index)return;
+  dots[index].setAttribute('aria-pressed','false');
+  captions[index].hidden=true;
+  index=n;
+  captions[n].hidden=false;
+  dots[n].setAttribute('aria-pressed','true');
+  counter.textContent=String(n+1).padStart(2,'0')+' / '+size;
+ }
+ function position(){
+  return Math.max(0,Math.min(size-1,Math.round(track.scrollLeft/(width()||1))));
+ }
+ function settle(){
+  target=null;
+  show(position());
+ }
+ function go(n){
+  target=(n+size)%size;
+  const left=target*width();
+  clearTimeout(timer);
+  const distance=Math.abs(left-track.scrollLeft);
+  const animate=!reduce.matches && distance>1 && distance<=1.5*width();
+  track.scrollTo({left,behavior:animate?'smooth':'instant'});
+  if(!animate){settle();return}
+  timer=setTimeout(settle,850);
+ }
+ function step(delta){go((target??index)+delta)}
+ nav.firstElementChild.onclick=()=>step(-1);
+ nav.lastElementChild.onclick=()=>step(1);
+ dots.forEach((dot,i)=>{dot.onclick=()=>go(i)});
+ reel.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
+  switch(e.key){
+   case 'ArrowLeft':step(-1);break;
+   case 'ArrowRight':step(1);break;
+   case 'Home':go(0);break;
+   case 'End':go(size-1);break;
+   default:return;
+  }
+  e.preventDefault();
+  if(e.target.closest('.rf-dots'))dots[target??index].focus({preventScroll:true});
+ });
+ track.addEventListener('scroll',()=>{
+  clearTimeout(timer);
+  timer=setTimeout(settle,110);
+ },{passive:true});
+ track.addEventListener('pointerdown',settle,{passive:true});
+ if(window.ResizeObserver)new ResizeObserver(()=>{
+  const n=target??index;
+  track.scrollLeft=width()*n;
+  settle();
+ }).observe(track);
+ nav.hidden=false;
+ settle();
+})();
